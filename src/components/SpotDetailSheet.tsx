@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Link2,
   MapPin,
   ParkingSquare,
@@ -30,6 +33,12 @@ interface SpotDetailSheetProps {
   onJumpRoomByCode?: (code: string) => void;
 }
 
+function getSelectedKey(selected: SelectedSpot): string {
+  if (selected.kind === 'room') return `room:${selected.room.id}`;
+  if (selected.kind === 'parking') return `parking:${selected.spot.id}`;
+  return `facility:${selected.facility.id}`;
+}
+
 export function SpotDetailSheet({
   selected,
   copiedSpotKey,
@@ -38,15 +47,29 @@ export function SpotDetailSheet({
   onFocusParking,
   onJumpRoomByCode,
 }: SpotDetailSheetProps) {
+  const selectionKey = getSelectedKey(selected);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const isMobileExpanded = expandedKey === selectionKey;
+
+  const toggleMobileExpand = () => {
+    setExpandedKey((prev) => (prev === selectionKey ? null : selectionKey));
+  };
+
   if (selected.kind === 'room') {
     const { room } = selected;
     const cat = ROOM_CATEGORY_META[room.category];
     const nearbyParking = PARKING_SPOTS.find((p) => p.id === room.nearbyParkingId);
     const spotKey = room.code;
     const isCopied = copiedSpotKey === spotKey;
+    const compactPrice = room.rateTiers
+      ? `平日 NT$ ${room.rateTiers[0].standardRate.toLocaleString()} 起`
+      : `平日 $${room.standardRate.toLocaleString()} ／ 假日 $${room.weekendRate.toLocaleString()}`;
 
     return (
-      <aside className="guide-sheet" aria-label={`${room.name} 詳細介紹`}>
+      <aside
+        className={`guide-sheet ${isMobileExpanded ? 'is-mobile-expanded' : ''}`}
+        aria-label={`${room.name} 詳細介紹`}
+      >
         <div className="guide-sheet-head">
           <div className="guide-sheet-title-wrap">
             <span
@@ -56,15 +79,35 @@ export function SpotDetailSheet({
               {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟'}
             </span>
             <h3>{room.name}</h3>
+            <div className="guide-sheet-compact-meta">
+              <span>
+                標準 {room.standardCapacity} 人
+                {room.maxCapacity > room.standardCapacity ? `（最多 ${room.maxCapacity}）` : ''}
+              </span>
+              <span>·</span>
+              <strong>{compactPrice}</strong>
+            </div>
           </div>
-          <button
-            type="button"
-            className="guide-icon-close"
-            aria-label="關閉房型介紹"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+
+          <div className="guide-sheet-head-actions">
+            <button
+              type="button"
+              className="guide-sheet-expand-btn"
+              aria-expanded={isMobileExpanded}
+              onClick={toggleMobileExpand}
+            >
+              <span>{isMobileExpanded ? '收合' : '詳情'}</span>
+              {isMobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+            </button>
+            <button
+              type="button"
+              className="guide-icon-close"
+              aria-label="關閉房型介紹"
+              onClick={onClose}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="guide-sheet-body">
@@ -154,22 +197,39 @@ export function SpotDetailSheet({
     const isCopied = copiedSpotKey === spot.id;
 
     return (
-      <aside className="guide-sheet" aria-label={`${spot.title} 停車資訊`}>
+      <aside
+        className={`guide-sheet ${isMobileExpanded ? 'is-mobile-expanded' : ''}`}
+        aria-label={`${spot.title} 停車資訊`}
+      >
         <div className="guide-sheet-head">
           <div className="guide-sheet-title-wrap">
             <span className="guide-sheet-pill is-parking">
               停車場 P・約 {spot.capacity} 車位
             </span>
             <h3>{spot.title}</h3>
+            <div className="guide-sheet-compact-meta">
+              <span>{spot.bestFor}</span>
+            </div>
           </div>
-          <button
-            type="button"
-            className="guide-icon-close"
-            aria-label="關閉停車資訊"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+          <div className="guide-sheet-head-actions">
+            <button
+              type="button"
+              className="guide-sheet-expand-btn"
+              aria-expanded={isMobileExpanded}
+              onClick={toggleMobileExpand}
+            >
+              <span>{isMobileExpanded ? '收合' : '詳情'}</span>
+              {isMobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+            </button>
+            <button
+              type="button"
+              className="guide-icon-close"
+              aria-label="關閉停車資訊"
+              onClick={onClose}
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="guide-sheet-body">
@@ -198,20 +258,34 @@ export function SpotDetailSheet({
   const isCopied = copiedSpotKey === facility.id;
 
   return (
-    <aside className="guide-sheet" aria-label={`${facility.title} 設施介紹`}>
+    <aside
+      className={`guide-sheet ${isMobileExpanded ? 'is-mobile-expanded' : ''}`}
+      aria-label={`${facility.title} 設施介紹`}
+    >
       <div className="guide-sheet-head">
         <div className="guide-sheet-title-wrap">
           <span className="guide-sheet-pill is-facility">{facility.badge}</span>
           <h3>{facility.title}</h3>
         </div>
-        <button
-          type="button"
-          className="guide-icon-close"
-          aria-label="關閉設施介紹"
-          onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        <div className="guide-sheet-head-actions">
+          <button
+            type="button"
+            className="guide-sheet-expand-btn"
+            aria-expanded={isMobileExpanded}
+            onClick={toggleMobileExpand}
+          >
+            <span>{isMobileExpanded ? '收合' : '詳情'}</span>
+            {isMobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          </button>
+          <button
+            type="button"
+            className="guide-icon-close"
+            aria-label="關閉設施介紹"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </div>
       </div>
 
       <div className="guide-sheet-body">

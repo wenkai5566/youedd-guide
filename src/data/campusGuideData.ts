@@ -82,31 +82,31 @@ export const ROOM_CATEGORY_META: Record<
 > = {
   lodge_4: {
     label: '本館 4 人山景房',
-    hex: 0x2a9d8f,
-    cssFill: '#2A9D8F',
+    hex: 0x1f7a6e,
+    cssFill: '#1F7A6E',
     cssText: '#FFFFFF',
-    cssSoft: '#E6F6F4',
+    cssSoft: '#E5F3F0',
   },
   lodge_2: {
     label: '本館 2 人套房',
-    hex: 0x3b82f6,
-    cssFill: '#3B82F6',
+    hex: 0x3b6e9c,
+    cssFill: '#3B6E9C',
     cssText: '#FFFFFF',
-    cssSoft: '#EAF2FF',
+    cssSoft: '#E8F0F7',
   },
   villa: {
     label: '獨棟包棟別墅',
-    hex: 0xd97706,
-    cssFill: '#D97706',
+    hex: 0xb46528,
+    cssFill: '#B46528',
     cssText: '#FFFFFF',
-    cssSoft: '#FEF3C7',
+    cssSoft: '#F8EDE2',
   },
   cabin: {
     label: '獨棟景觀木屋',
-    hex: 0x4d7c0f,
-    cssFill: '#4D7C0F',
+    hex: 0x527345,
+    cssFill: '#527345',
     cssText: '#FFFFFF',
-    cssSoft: '#ECFCCB',
+    cssSoft: '#EBF2E8',
   },
 };
 
@@ -398,8 +398,8 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 10,
     detail: '園區上層左側主停車場，緊鄰獨棟別墅與獨棟木屋，空間寬敞好迴轉。',
     bestFor: '推薦給：獨棟別墅、獨棟木屋、本館 1F～2F 旅客',
-    cameraPos: [-21.5, 13.5, 15.5],
-    cameraTarget: [-15.0, 3.2, -0.4],
+    cameraPos: [-25.5, 22.5, 31.0],
+    cameraTarget: [-9.5, 3.2, 0.4],
   },
   {
     id: 'parking-lower',
@@ -408,8 +408,8 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 2,
     detail: '位於景觀四人兩房木屋階梯下方平緩空地延伸至道路，可前後停放 2 台車，卸行李最近。',
     bestFor: '推薦給：景觀四人兩房木屋、景觀四人木屋旅客',
-    cameraPos: [-12.5, 10.5, 18.5],
-    cameraTarget: [-9.8, 0.8, 7.2],
+    cameraPos: [-21.5, 19.5, 35.5],
+    cameraTarget: [-6.5, 1.8, 5.8],
   },
   {
     id: 'parking-rear',
@@ -418,8 +418,8 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 2,
     detail: '沿後方斜坡車道開至最上方小平台（約本館 3F 高度），可由空橋或本館右側樓梯直達 3F 客房。',
     bestFor: '推薦給：本館 3F（E、E1、F）旅客搬行李',
-    cameraPos: [10.0, 17.5, 9.0],
-    cameraTarget: [16.5, 8.2, -9.6],
+    cameraPos: [25.0, 26.5, 21.5],
+    cameraTarget: [11.0, 6.8, -6.0],
   },
 ];
 
@@ -431,8 +431,8 @@ export const PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '本館右側獨立餐廳空間，早晨在此享用熱騰騰民宿早餐；下方設有半戶外遮雨烹煮區與長桌。',
     highlights: ['供應每日中西式早餐', '可提前告知蛋奶素需求', '棚下烹煮區遮風避雨'],
     zoneId: 'dining-cook',
-    cameraPos: [18.5, 11.8, 22.0],
-    cameraTarget: [15.5, 1.5, 2.5],
+    cameraPos: [7.5, 22.0, 34.5],
+    cameraTarget: [16.0, 3.0, -0.4],
   },
   {
     id: 'deck',
@@ -441,8 +441,8 @@ export const PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '園區中央高架觀景露台，面向正南方 180° 拉拉山谷，早晨看雲海日出、傍晚看夕陽晚霞、夜晚賞無光害星空。',
     highlights: ['180° 無遮蔽山谷景觀', '夜間賞星首選位置', '連通上層與下層木屋動線'],
     zoneId: 'lower-cabins',
-    cameraPos: [-6.0, 12.0, 24.0],
-    cameraTarget: [-3.5, 2.2, 4.0],
+    cameraPos: [-11.0, 21.5, 37.0],
+    cameraTarget: [1.2, 3.0, 4.8],
   },
   {
     id: 'cook-areas',
@@ -451,8 +451,8 @@ export const PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '除了餐廳下方與右側帳棚公共烹煮區，獨棟別墅、獨棟木屋及兩棟下層景觀木屋均配有專屬戶外烹煮／休憩區。',
     highlights: ['共 6 處分散式烹煮點，不擁擠', '適合煮火鍋、泡拉拉山高山茶', '使用完畢請協助簡易整理'],
     zoneId: 'dining-cook',
-    cameraPos: [20.0, 14.0, 22.0],
-    cameraTarget: [10.0, 2.0, 1.0],
+    cameraPos: [-9.5, 24.5, 38.5],
+    cameraTarget: [4.2, 3.0, 2.0],
   },
 ];
 
@@ -461,20 +461,68 @@ export const ZONE_TABS: Array<{ id: HighlightZoneId; label: string }> = [
   { id: 'lodge-3F', label: '本館 3F' },
   { id: 'lodge-2F', label: '本館 2F' },
   { id: 'lodge-1F', label: '本館 1F' },
-  { id: 'upper-cabins', label: '上層別墅/木屋' },
-  { id: 'lower-cabins', label: '下層景觀木屋' },
-  { id: 'dining-cook', label: '餐廳/烹煮區' },
+  { id: 'upper-cabins', label: '上層木屋' },
+  { id: 'lower-cabins', label: '下層木屋' },
+  { id: 'dining-cook', label: '餐廳烹煮' },
 ];
 
 export const ZONE_CAMERA_PRESETS: Record<
   HighlightZoneId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  all: { pos: [-10.5, 22.0, 29.0], target: [2.2, 3.8, 0.2] },
-  'lodge-3F': { pos: [-1.5, 16.5, 13.5], target: [5.0, 9.5, -1.0] },
-  'lodge-2F': { pos: [-2.0, 13.5, 14.0], target: [5.0, 6.8, -1.0] },
-  'lodge-1F': { pos: [-2.0, 11.0, 14.8], target: [5.0, 4.3, -0.8] },
-  'upper-cabins': { pos: [-13.5, 12.5, 15.0], target: [-5.5, 3.8, 0.2] },
-  'lower-cabins': { pos: [-7.5, 10.8, 19.0], target: [0.5, 2.0, 6.0] },
-  'dining-cook': { pos: [13.5, 13.5, 16.5], target: [19.5, 2.8, 0.0] },
+  all: { pos: [-11.5, 23.5, 33.5], target: [2.2, 3.2, 1.2] },
+  'lodge-3F': { pos: [-7.5, 24.5, 32.5], target: [4.2, 6.8, 0.2] },
+  'lodge-2F': { pos: [-8.0, 23.0, 33.0], target: [4.2, 5.6, 0.2] },
+  'lodge-1F': { pos: [-8.0, 21.5, 33.5], target: [4.2, 4.4, 0.4] },
+  'upper-cabins': { pos: [-17.5, 21.5, 33.0], target: [-3.5, 3.6, 0.8] },
+  'lower-cabins': { pos: [-11.5, 20.5, 36.5], target: [0.8, 2.6, 5.2] },
+  'dining-cook': { pos: [7.5, 22.0, 34.5], target: [16.0, 3.0, -0.4] },
 };
+
+/**
+ * Exact 3D world centers of all 15 rooms, blended cleanly with campus center
+ * so focusing a room shows BOTH the exact orange-highlighted room AND where it sits in the campus.
+ */
+const ROOM_WORLD_CENTERS: Record<string, [number, number, number]> = {
+  A: [2.58, 4.3, 0.64],
+  B: [7.42, 4.3, 0.64],
+  A1: [2.78, 4.3, -2.74],
+  B1: [7.22, 4.3, -2.74],
+  C: [2.58, 7.0, 0.64],
+  D: [7.42, 7.0, 0.64],
+  C1: [2.78, 7.0, -2.74],
+  D1: [7.22, 7.0, -2.74],
+  E: [2.58, 9.6, 0.64],
+  F: [7.42, 9.6, 0.64],
+  E1: [5.0, 9.6, -2.74],
+  獨棟別墅: [-7.8, 4.3, -1.1],
+  獨棟木屋: [-2.5, 4.2, -1.0],
+  景觀四人兩房木屋: [-2.05, 1.4, 7.15],
+  景觀四人木屋: [3.45, 1.4, 7.15],
+};
+
+export function getRoomFocusCamera(room: GuestRoom): {
+  pos: [number, number, number];
+  target: [number, number, number];
+} {
+  const center = ROOM_WORLD_CENTERS[room.code];
+  if (!center) {
+    return ZONE_CAMERA_PRESETS[room.zoneId];
+  }
+
+  // Blend 58% exact room center + 42% campus center so guests immediately see
+  // both the highlighted room AND its position relative to the whole campus!
+  const tx = center[0] * 0.58 + 2.2 * 0.42;
+  const ty = center[1] * 0.6 + 3.4 * 0.4;
+  const tz = center[2] * 0.58 + 1.2 * 0.42;
+
+  const isRearLodge = room.building === 'xinyue' && room.code.endsWith('1');
+  const offsetX = room.building !== 'xinyue' ? -12.5 : -10.5;
+  const offsetY = isRearLodge ? 20.5 : 18.5;
+  const offsetZ = 31.5;
+
+  return {
+    pos: [tx + offsetX, ty + offsetY, tz + offsetZ],
+    target: [tx, ty, tz],
+  };
+}

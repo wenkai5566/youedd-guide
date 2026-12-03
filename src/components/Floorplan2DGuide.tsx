@@ -36,8 +36,7 @@ export function Floorplan2DGuide({
         type="button"
         className={`guide-2d-tile ${isSelected ? 'is-selected' : ''}`}
         style={{
-          borderLeftColor: meta.cssFill,
-          backgroundColor: isSelected ? meta.cssSoft : '#ffffff',
+          borderLeftColor: isSelected ? '#D97706' : meta.cssFill,
         }}
         onClick={() => onSelectRoom(room)}
       >
@@ -77,7 +76,35 @@ export function Floorplan2DGuide({
       </div>
 
       <div className="guide-2d-buildings">
-        {/* Xinyue Main Lodge */}
+        {/* Youde Garden (West / Left side of campus) */}
+        <section className="guide-2d-card" aria-label="侑德園獨棟木屋區">
+          <div className="guide-2d-card-head">
+            <div>
+              <h2>侑德園（獨棟別墅與景觀木屋）</h2>
+              <span>共 4 棟獨立木屋・附專屬景觀庭園與戶外烹煮區</span>
+            </div>
+          </div>
+
+          <div className="guide-2d-youde-zone">
+            <div className="guide-2d-zone-label">上層區（緊鄰上層大停車場）</div>
+            <div className="guide-2d-grid">
+              {YOUDE_UPPER_CODES.map(renderTile)}
+            </div>
+          </div>
+
+          <div className="guide-2d-deck-divider">
+            <span>─── 大觀景平台（180° 山谷雲海） ───</span>
+          </div>
+
+          <div className="guide-2d-youde-zone">
+            <div className="guide-2d-zone-label">下層區（緊鄰景觀木屋前停車場）</div>
+            <div className="guide-2d-grid">
+              {YOUDE_LOWER_CODES.map(renderTile)}
+            </div>
+          </div>
+        </section>
+
+        {/* Xinyue Main Lodge (East / Right side of campus) */}
         <section className="guide-2d-card" aria-label="侑德心悅本館配置">
           <div className="guide-2d-card-head">
             <div>
@@ -109,34 +136,6 @@ export function Floorplan2DGuide({
             ))}
           </div>
           <div className="guide-2d-view-bar">▼ 拉拉山 180° 山谷雲海方向</div>
-        </section>
-
-        {/* Youde Garden */}
-        <section className="guide-2d-card" aria-label="侑德園獨棟木屋區">
-          <div className="guide-2d-card-head">
-            <div>
-              <h2>侑德園（獨棟別墅與景觀木屋）</h2>
-              <span>共 4 棟獨立木屋・附專屬景觀庭園與戶外烹煮區</span>
-            </div>
-          </div>
-
-          <div className="guide-2d-youde-zone">
-            <div className="guide-2d-zone-label">上層區（緊鄰上層大停車場）</div>
-            <div className="guide-2d-grid">
-              {YOUDE_UPPER_CODES.map(renderTile)}
-            </div>
-          </div>
-
-          <div className="guide-2d-deck-divider">
-            <span>─── 大觀景平台（180° 山谷雲海） ───</span>
-          </div>
-
-          <div className="guide-2d-youde-zone">
-            <div className="guide-2d-zone-label">下層區（緊鄰景觀木屋前停車場）</div>
-            <div className="guide-2d-grid">
-              {YOUDE_LOWER_CODES.map(renderTile)}
-            </div>
-          </div>
         </section>
       </div>
     </div>

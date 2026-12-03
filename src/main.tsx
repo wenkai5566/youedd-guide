@@ -3,6 +3,13 @@ import { createRoot } from 'react-dom/client';
 import './styles/guide.css';
 import { App } from './App';
 
+if (
+  typeof HTMLElement !== 'undefined' &&
+  !Object.hasOwn(HTMLElement.prototype, 'popover')
+) {
+  void import('@oddbird/popover-polyfill');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

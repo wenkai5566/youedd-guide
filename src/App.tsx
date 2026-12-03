@@ -7,11 +7,11 @@ import {
   Share2,
 } from 'lucide-react';
 import {
+  getRoomFocusCamera,
   GUEST_ROOMS,
   PARKING_SPOTS,
   PROPERTY_INFO,
   PUBLIC_FACILITIES,
-  ZONE_CAMERA_PRESETS,
   type GuestRoom,
   type HighlightZoneId,
   type ParkingSpotInfo,
@@ -48,13 +48,13 @@ function parseInitialParams(): {
         r.id.toLowerCase() === spotParam.toLowerCase()
     );
     if (matchedRoom) {
-      const preset = ZONE_CAMERA_PRESETS[matchedRoom.zoneId];
+      const cam = getRoomFocusCamera(matchedRoom);
       return {
         tab,
         allowEditor,
         initialSpot: { kind: 'room', room: matchedRoom },
         initialZone: matchedRoom.zoneId,
-        initialFocus: { pos: preset.pos, target: preset.target, nonce: 1 },
+        initialFocus: { pos: cam.pos, target: cam.target, nonce: 1 },
       };
     }
 
@@ -137,15 +137,20 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [selectedSpot]);
 
+  const handleClearSelection = () => {
+    setSelectedSpot(null);
+    syncSpotUrl(null);
+  };
+
   const handleSelectRoom = (room: GuestRoom, switchTo3D = false) => {
     if (switchTo3D) setActiveTab('3d');
     setActiveZone(room.zoneId);
     setSelectedSpot({ kind: 'room', room });
     syncSpotUrl(room.code);
-    const preset = ZONE_CAMERA_PRESETS[room.zoneId];
+    const cam = getRoomFocusCamera(room);
     setFocusRequest({
-      pos: preset.pos,
-      target: preset.target,
+      pos: cam.pos,
+      target: cam.target,
       nonce: Date.now(),
     });
   };
@@ -251,41 +256,51 @@ export function App() {
             type="button"
             role="tab"
             aria-selected={activeTab === '3d'}
+            aria-current={activeTab === '3d' ? 'page' : undefined}
             className={`guide-nav-btn ${activeTab === '3d' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('3d')}
           >
-            <Box size={15} />
+            <Box size={15} aria-hidden="true" />
             <span>3D 園區</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === '2d'}
+            aria-current={activeTab === '2d' ? 'page' : undefined}
             className={`guide-nav-btn ${activeTab === '2d' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('2d')}
           >
-            <LayoutGrid size={15} />
+            <LayoutGrid size={15} aria-hidden="true" />
             <span>2D 平面</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'directory'}
+            aria-current={activeTab === 'directory' ? 'page' : undefined}
             className={`guide-nav-btn ${activeTab === 'directory' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('directory')}
           >
-            <List size={15} />
+            <List size={15} aria-hidden="true" />
             <span>房型設施</span>
           </button>
         </nav>
 
         <button
           type="button"
-          className="guide-header-share"
+          className={`guide-header-share ${copiedPageLink ? 'is-copied' : ''}`}
+          aria-label="分享園區導覽連結"
           onClick={() => void handleSharePage()}
         >
-          {copiedPageLink ? <Check size={14} /> : <Share2 size={14} />}
-          <span>{copiedPageLink ? '已複製' : '分享連結'}</span>
+          {copiedPageLink ? (
+            <Check size={14} aria-hidden="true" />
+          ) : (
+            <Share2 size={14} aria-hidden="true" />
+          )}
+          <span className="guide-header-share-label">
+            {copiedPageLink ? '已複製' : '分享'}
+          </span>
         </button>
       </header>
 
@@ -295,7 +310,7 @@ export function App() {
             <Suspense
               fallback={
                 <div className="guide-loading">
-                  <span>正在載入 3D 園區模型…</span>
+                  <span>正在載入 3D 山坡園區模型…</span>
                 </div>
               }
             >
@@ -303,6 +318,7 @@ export function App() {
                 rooms={GUEST_ROOMS}
                 selectedRoomId={selectedRoomId}
                 selectedParkingId={selectedParkingId}
+                hasSelectedSpot={Boolean(selectedSpot)}
                 activeZone={activeZone}
                 focusRequest={focusRequest}
                 allowEditor={init.allowEditor}
@@ -310,6 +326,7 @@ export function App() {
                 onSelectRoom={(room) => handleSelectRoom(room, false)}
                 onSelectParking={(spot) => handleSelectParking(spot, false)}
                 onSelectFacility={(id) => handleSelectFacility(id, false)}
+                onClearSelection={handleClearSelection}
               />
             </Suspense>
           </div>
@@ -338,10 +355,7 @@ export function App() {
           <SpotDetailSheet
             selected={selectedSpot}
             copiedSpotKey={copiedSpotKey}
-            onClose={() => {
-              setSelectedSpot(null);
-              syncSpotUrl(null);
-            }}
+            onClose={handleClearSelection}
             onShareSpot={(key, title) => void handleShareSpot(key, title)}
             onFocusParking={(spot) => handleSelectParking(spot, true)}
             onJumpRoomByCode={(code) => {
