@@ -426,10 +426,10 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
 export const PUBLIC_FACILITIES: FacilityInfo[] = [
   {
     id: 'dining',
-    title: '餐廳（早餐區）與棚下烹煮區',
-    badge: '餐飲休憩',
-    detail: '本館右側獨立餐廳空間，早晨在此享用熱騰騰民宿早餐；下方設有半戶外遮雨烹煮區與長桌。',
-    highlights: ['供應每日中西式早餐', '可提前告知蛋奶素需求', '棚下烹煮區遮風避雨'],
+    title: '餐廳（早餐／烹煮區）與棚下區',
+    badge: '餐飲烹煮',
+    detail: '本館右側獨立餐廳空間，早晨享用民宿早餐，其餘時段餐廳內與下方半戶外遮雨棚下皆可供自炊烹煮與聚餐。',
+    highlights: ['供應每日中西式早餐', '餐廳與棚下皆可烹煮聚餐', '可提前告知蛋奶素需求'],
     zoneId: 'dining-cook',
     cameraPos: [7.5, 22.0, 34.5],
     cameraTarget: [16.0, 3.0, -0.4],

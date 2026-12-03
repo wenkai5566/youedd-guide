@@ -32,7 +32,9 @@ export interface LayerMaterialRecord {
   baseDepthWrite: boolean;
   baseCastShadow: boolean;
   edgeMat?: THREE.LineBasicMaterial;
+  baseEdgeColor?: THREE.Color;
   baseEdgeOpacity?: number;
+  isRoof?: boolean;
 }
 
 export interface ArchMaterialRegistry {
@@ -225,7 +227,9 @@ export function addPitchedGableRoof(
       baseDepthWrite: true,
       baseCastShadow: true,
       edgeMat,
+      baseEdgeColor: edgeMat.color.clone(),
       baseEdgeOpacity: 0.45,
+      isRoof: true,
     });
   }
 
@@ -233,7 +237,7 @@ export function addPitchedGableRoof(
   return mesh;
 }
 
-/** Architectural window with recessed sky-tinted glass pane & crisp charcoal frame */
+/** Architectural window with bright sunlit sky-tinted glass pane & crisp 3D warm-white frame/mullions */
 export function addArchitecturalWindow(
   parent: THREE.Object3D,
   w: number,
@@ -250,38 +254,86 @@ export function addArchitecturalWindow(
   group.position.set(x, y, z);
   group.rotation.y = rotY;
 
+  // High-opacity sunlit sky-blue glass prevents complementary orange wood walls underneath from mixing into muddy gray
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x5c7c92,
-    roughness: 0.24,
-    metalness: 0.14,
+    color: 0xa6d0eb,
+    roughness: 0.2,
+    metalness: 0.08,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.94,
     side: THREE.DoubleSide,
   });
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
   glass.renderOrder = 3;
   group.add(glass);
 
+  // Subtle upper sky reflection sheen band inside the glass so windows read unmistakably as glass
+  const sheenMat = new THREE.MeshStandardMaterial({
+    color: 0xeaf6fd,
+    roughness: 0.15,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, h * 0.28), sheenMat);
+  sheen.position.set(0, h * 0.26, 0.004);
+  sheen.renderOrder = 3;
+  group.add(sheen);
+  if (registry) {
+    registry.layerRecords.push({
+      layer,
+      mesh: sheen,
+      material: sheenMat,
+      baseColor: sheenMat.color.clone(),
+      baseOpacity: 0.36,
+      baseTransparent: true,
+      baseDepthWrite: false,
+      baseCastShadow: false,
+    });
+  }
+
+  // Crisp 3D warm-white outer frame & vertical mullion bars
+  const frameT = 0.055;
+  const frameD = 0.032;
+  const mullionT = 0.038;
+  const frameColor = 0xf5f2ea;
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: frameColor,
+    roughness: 0.72,
+    metalness: 0.02,
+    transparent: false,
+    opacity: 1,
+  });
+  const addBar = (bw: number, bh: number, bx: number, by: number) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, frameD), frameMat);
+    bar.position.set(bx, by, frameD * 0.45);
+    bar.renderOrder = 4;
+    group.add(bar);
+    if (registry) {
+      registry.layerRecords.push({
+        layer,
+        mesh: bar,
+        material: frameMat,
+        baseColor: new THREE.Color(frameColor),
+        baseOpacity: 1,
+        baseTransparent: false,
+        baseDepthWrite: true,
+        baseCastShadow: false,
+      });
+    }
+  };
   const hw = w / 2;
   const hh = h / 2;
-  const pts: number[] = [
-    -hw, -hh, 0.008, hw, -hh, 0.008,
-    hw, -hh, 0.008, hw, hh, 0.008,
-    hw, hh, 0.008, -hw, hh, 0.008,
-    -hw, hh, 0.008, -hw, -hh, 0.008,
-  ];
+  addBar(w + frameT, frameT, 0, hh); // top frame
+  addBar(w + frameT, frameT, 0, -hh); // bottom sill
+  addBar(frameT, h, -hw, 0); // left jamb
+  addBar(frameT, h, hw, 0); // right jamb
   for (let i = 1; i < panels; i++) {
     const px = -hw + (w * i) / panels;
-    pts.push(px, -hh, 0.008, px, hh, 0.008);
+    addBar(mullionT, h - frameT, px, 0);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  const frameMat = new THREE.LineBasicMaterial({
-    color: 0x2c3844,
-    transparent: true,
-    opacity: 0.75,
-  });
-  group.add(new THREE.LineSegments(geo, frameMat));
 
   if (registry) {
     registry.layerRecords.push({
@@ -289,12 +341,10 @@ export function addArchitecturalWindow(
       mesh: glass,
       material: glassMat,
       baseColor: glassMat.color.clone(),
-      baseOpacity: 0.8,
+      baseOpacity: 0.94,
       baseTransparent: true,
       baseDepthWrite: false,
       baseCastShadow: false,
-      edgeMat: frameMat,
-      baseEdgeOpacity: 0.75,
     });
   }
 
@@ -515,9 +565,9 @@ export function addDescendingRetainingStairs(
   const dy = (topY - botY) / steps;
   const stepW = Math.abs(dx);
   const anchorBot = botY - 0.35;
-  const fillCol = style === 'wood' ? 0x9e6e46 : 0xe0dcd2;
-  const edgeCol = style === 'wood' ? 0x6b4628 : 0x8e8679;
-  const railCol = style === 'wood' ? 0x825736 : 0x566475;
+  const fillCol = style === 'wood' ? 0xc6935d : 0xe0dcd2;
+  const edgeCol = style === 'wood' ? 0x8c633b : 0x8e8679;
+  const railCol = style === 'wood' ? 0x996d43 : 0x566475;
 
   for (let i = 0; i < steps; i++) {
     const sx = topX + dx * (i + 0.5);

@@ -233,6 +233,8 @@ export function App() {
     selectedSpot?.kind === 'room' ? selectedSpot.room.id : null;
   const selectedParkingId =
     selectedSpot?.kind === 'parking' ? selectedSpot.spot.id : null;
+  const selectedFacilityId =
+    selectedSpot?.kind === 'facility' ? selectedSpot.facility.id : null;
 
   return (
     <div className="guide-app">
@@ -318,6 +320,7 @@ export function App() {
                 rooms={GUEST_ROOMS}
                 selectedRoomId={selectedRoomId}
                 selectedParkingId={selectedParkingId}
+                selectedFacilityId={selectedFacilityId}
                 hasSelectedSpot={Boolean(selectedSpot)}
                 activeZone={activeZone}
                 focusRequest={focusRequest}

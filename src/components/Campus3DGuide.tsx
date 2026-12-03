@@ -15,6 +15,7 @@ import {
   Sliders,
   Tag,
   Trees,
+  Utensils,
   X,
 } from 'lucide-react';
 import * as THREE from 'three';
@@ -67,6 +68,7 @@ interface Campus3DGuideProps {
   rooms: GuestRoom[];
   selectedRoomId: string | null;
   selectedParkingId: ParkingSpotId | null;
+  selectedFacilityId: string | null;
   hasSelectedSpot: boolean;
   activeZone: HighlightZoneId;
   focusRequest: CameraFocusRequest | null;
@@ -106,14 +108,14 @@ interface EditableObjectMeta {
 }
 
 const LAYOUT_STORAGE_KEY = 'youedd-guide-3d-layout-v3';
-const APPEARANCE_STORAGE_KEY = 'youedd-guide-3d-appearance-v4';
+const APPEARANCE_STORAGE_KEY = 'youedd-guide-3d-appearance-v5';
 
 const DEFAULT_APPEARANCE: AppearanceConfig = {
   grassFlat: DEFAULT_TERRAIN_PALETTE.grassFlat,
   grassSlope: DEFAULT_TERRAIN_PALETTE.grassSlope,
   roadSurface: DEFAULT_TERRAIN_PALETTE.roadSurface,
   lodgeWallColor: '#E5DAC9',
-  cabinWallColor: '#A47250',
+  cabinWallColor: '#D4A066',
   roofColor: '#617080',
   treeColor: '#567F4E',
 };
@@ -257,6 +259,7 @@ export function Campus3DGuide({
   rooms,
   selectedRoomId,
   selectedParkingId,
+  selectedFacilityId,
   hasSelectedSpot,
   activeZone,
   focusRequest,
@@ -303,6 +306,7 @@ export function Campus3DGuide({
 
   const activeZoneRef = useRef<HighlightZoneId>(activeZone);
   const selectedRoomIdRef = useRef<string | null>(selectedRoomId);
+  const selectedFacilityIdRef = useRef<string | null>(selectedFacilityId);
   const hoveredRoomIdRef = useRef<string | null>(hoveredRoomId);
   const isEditModeRef = useRef<boolean>(isEditMode);
   const showFacilityLabelsRef = useRef<boolean>(showFacilityLabels);
@@ -327,6 +331,7 @@ export function Campus3DGuide({
   useEffect(() => {
     activeZoneRef.current = activeZone;
     selectedRoomIdRef.current = selectedRoomId;
+    selectedFacilityIdRef.current = selectedFacilityId;
     hoveredRoomIdRef.current = hoveredRoomId;
     isEditModeRef.current = isEditMode;
     showFacilityLabelsRef.current = showFacilityLabels;
@@ -339,6 +344,7 @@ export function Campus3DGuide({
   }, [
     activeZone,
     selectedRoomId,
+    selectedFacilityId,
     hoveredRoomId,
     isEditMode,
     showFacilityLabels,
@@ -669,14 +675,14 @@ export function Campus3DGuide({
 
     /* ==================== 3. ARCHITECTURAL DIORAMA OBJECTS ==================== */
 
-    // 3.1 入口招牌 — grounded cleanly onto the smooth roadside slope
-    const signGroundY = terrain.getHeight(7.55, 10.8);
+    // 3.1 入口招牌 — grounded right at the lowest point beside the gently descending entrance road
+    const signGroundY = terrain.getHeight(7.55, 11.15);
     const signboardGroup = createEditableGroup(
       'signboard',
       '入口招牌',
       7.55,
       signGroundY,
-      10.8,
+      11.15,
       -5
     );
     {
@@ -703,7 +709,6 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'structures',
       });
-      addLandmarkAnchor('signboard', '入口招牌', 0, 1.9, 0.1, signboardGroup);
     }
 
     // 3.2 下層停車場（景觀四人兩房木屋前 — 前後停 2 台車標線！）
@@ -774,28 +779,28 @@ export function Campus3DGuide({
     // Checkered tile texture shared by Grand Deck & Side Deck
     const checkeredDeckTex = createCheckeredTileTexture();
 
-    // 3.4 獨棟別墅 (8~10人) — Sunlit Warm Ivory Wall (#F0EBE1) + Serene Slate-Blue Roof (#6B80A1)
+    // 3.4 獨棟別墅 (8~10人) — Crisp Sunlit Warm Ivory-White (#FAF6EE) + Slate-Blue Roof (#627BA2) contrasting cool gray roads
     const villaGroup = createEditableGroup('villa', '獨棟別墅', -7.8, 3.0, -1.1, 0);
     {
       const vw = 5.4;
       const vd = 4.4;
       const vh = 2.45;
       addDioramaBox(villaGroup, vw + 0.24, 0.24, vd + 0.24, 0, 0.06, 0, {
-        fill: 0xd3cec4,
+        fill: 0xdcd3c3,
         noEdges: true,
         registry: archRegistry,
         layer: 'villa',
       });
       addDioramaBox(villaGroup, vw, vh, vd, 0, vh / 2 + 0.12, 0, {
-        fill: 0xf0ebe1,
-        edgeColor: 0x9c9689,
-        edgeOpacity: 0.38,
+        fill: 0xfaf6ee,
+        edgeColor: 0x9b9282,
+        edgeOpacity: 0.42,
         registry: archRegistry,
         layer: 'villa',
       });
       addPitchedGableRoof(villaGroup, vw + 0.56, vd + 0.56, 1.38, 0, vh + 0.12, 0, {
-        roofColor: 0x6b80a1,
-        edgeColor: 0x455670,
+        roofColor: 0x627ba2,
+        edgeColor: 0x3f5475,
         registry: archRegistry,
         layer: 'villa',
       });
@@ -818,22 +823,22 @@ export function Campus3DGuide({
       addLandmarkAnchor('cook-villa', '烹煮區', 0, 1.05, 3.3, villaGroup, 'upper-cabins');
     }
 
-    // 3.5 獨棟木屋 (2~4人) — Warm Sunlit Cinnamon-Cedar (#A47250) + Soft Charcoal-Slate Roof (#5E6B78)
+    // 3.5 獨棟木屋 (2~4人) — Warm Honey-Cedar (#D4A066 matching Dining Hall) + Soft Charcoal-Slate Roof (#5E6B78)
     const cabinGroup = createEditableGroup('cabin', '獨棟木屋', -2.5, 3.0, -1.0, 0);
     {
       const cw = 3.4;
       const cd = 3.7;
       const ch = 2.3;
       addDioramaBox(cabinGroup, cw + 0.22, 0.24, cd + 0.22, 0, 0.06, 0, {
-        fill: 0xcfcac0,
+        fill: 0xd6cfc2,
         noEdges: true,
         registry: archRegistry,
         layer: 'cabin',
       });
       addDioramaBox(cabinGroup, cw, ch, cd, 0, ch / 2 + 0.12, 0, {
-        fill: 0xa47250,
-        edgeColor: 0x6e4930,
-        edgeOpacity: 0.42,
+        fill: 0xd4a066,
+        edgeColor: 0x8f663c,
+        edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'cabin',
         role: 'cabin',
@@ -862,7 +867,7 @@ export function Campus3DGuide({
       addLandmarkAnchor('cook-cabin', '烹煮區', 0, 1.05, 3.1, cabinGroup, 'upper-cabins');
     }
 
-    // 3.6 大觀景平台 + 下層兩棟連體景觀木屋（寬敞上層前庭步道空間＋明亮格紋平台＋溫潤原木木屋）
+    // 3.6 大觀景平台 + 下層兩棟連體景觀木屋（寬敞上層前庭步道空間＋明亮格紋平台＋淡暖蜂蜜木色木屋）
     const deckGroup = createEditableGroup(
       'deck-cabins',
       '大觀景平台＋下層木屋',
@@ -875,8 +880,8 @@ export function Campus3DGuide({
       // Checkered tile grand viewing deck (ghosts transparently when inspecting lower cabins!)
       const deckSlab = addDioramaBox(deckGroup, 11.6, 0.24, 4.6, 0, 2.94, 0, {
         fill: 0xffffff,
-        edgeColor: 0x865a38,
-        edgeOpacity: 0.48,
+        edgeColor: 0x996d43,
+        edgeOpacity: 0.46,
         registry: archRegistry,
         layer: 'grand-deck-slab',
       });
@@ -886,7 +891,7 @@ export function Campus3DGuide({
       // Warm teak perimeter railing
       const railY = 3.74;
       const woodRailMat = new THREE.LineBasicMaterial({
-        color: 0x865a38,
+        color: 0x996d43,
         transparent: true,
         opacity: 0.88,
       });
@@ -917,17 +922,17 @@ export function Campus3DGuide({
       addDeckUmbrellaTable(deckGroup, 0.0, 3.06, 0.25, 0x3f8f5c, true, archRegistry, 'grand-deck-slab');
       addDeckUmbrellaTable(deckGroup, 3.5, 3.06, 0.25, 0x3f8f5c, true, archRegistry, 'grand-deck-slab');
 
-      // Lower twin view cabins body — bright warm sunlit cedar (rooted -0.35 into lower terrace)
+      // Lower twin view cabins body — bright warm honey-cedar matching Dining Hall (rooted -0.35 into lower terrace)
       addDioramaBox(deckGroup, 11.0, 3.17, 4.1, 0, 1.235, 0, {
-        fill: 0xa47250,
-        edgeColor: 0x6e4930,
-        edgeOpacity: 0.42,
+        fill: 0xd4a066,
+        edgeColor: 0x8f663c,
+        edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'lower-cabins',
         role: 'cabin',
       });
       addDioramaBox(deckGroup, 0.14, 2.78, 4.04, 0.6, 1.41, 0, {
-        fill: 0x8a5c3d,
+        fill: 0xb8854f,
         noEdges: true,
         registry: archRegistry,
         layer: 'lower-cabins',
@@ -965,7 +970,6 @@ export function Campus3DGuide({
 
       addTimberPatio(deckGroup, -6.7, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3f8f5c);
       addTimberPatio(deckGroup, 6.85, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3f8f5c);
-      addLandmarkAnchor('deck', '大觀景平台', 0, 4.75, 0.25, deckGroup);
       addLandmarkAnchor('cook-lower-l', '烹煮區', -6.7, 1.45, 0.35, deckGroup, 'lower-cabins');
       addLandmarkAnchor('cook-lower-r', '烹煮區', 6.85, 1.45, 0.35, deckGroup, 'lower-cabins');
     }
@@ -1007,8 +1011,8 @@ export function Campus3DGuide({
       // Deck top flush with Grand Deck & Upper Terrace (Y = 2.94 -> top 3.05)
       const sideSlab = addDioramaBox(sideDeckGroup, sdw, 0.22, sdd, 0, 2.94, 0, {
         fill: 0xffffff,
-        edgeColor: 0x865a38,
-        edgeOpacity: 0.48,
+        edgeColor: 0x996d43,
+        edgeOpacity: 0.46,
         registry: archRegistry,
         layer: 'side-deck',
       });
@@ -1024,39 +1028,53 @@ export function Campus3DGuide({
             new THREE.Vector3(sdw / 2 - 0.05, sdRailY, sdd / 2 - 0.05),
             new THREE.Vector3(sdw / 2 - 0.05, sdRailY, -sdd / 2 + 0.05),
           ]),
-          new THREE.LineBasicMaterial({ color: 0x865a38, transparent: true, opacity: 0.85 })
+          new THREE.LineBasicMaterial({ color: 0x996d43, transparent: true, opacity: 0.85 })
         )
       );
       addDeckUmbrellaTable(sideDeckGroup, 0, 3.05, 0.15, 0x3f8f5c, true, archRegistry, 'side-deck');
-      // Grounded warm-cedar lower body extending -0.65 deep into lower slope so it NEVER floats
+      // Grounded warm honey-cedar lower body extending -0.65 deep into lower slope so it NEVER floats
       addDioramaBox(sideDeckGroup, sdw - 0.28, 3.48, sdd - 0.32, 0, 1.09, 0, {
-        fill: 0x9f6e4d,
-        edgeColor: 0x6e4930,
-        edgeOpacity: 0.42,
+        fill: 0xcf9c63,
+        edgeColor: 0x8f663c,
+        edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'side-deck',
         role: 'cabin',
       });
-      addSlidingGlassDoor(
+      // Balanced twin windows so warm wood front wall reads clearly instead of a solid gray glass wall
+      addArchitecturalWindow(
         sideDeckGroup,
-        sdw - 0.72,
-        2.32,
-        0,
-        0.16,
+        1.35,
+        1.1,
+        -1.05,
+        1.48,
         (sdd - 0.32) / 2 + 0.02,
-        3,
+        0,
+        2,
+        archRegistry,
+        'side-deck'
+      );
+      addArchitecturalWindow(
+        sideDeckGroup,
+        1.35,
+        1.1,
+        1.05,
+        1.48,
+        (sdd - 0.32) / 2 + 0.02,
+        0,
+        2,
         archRegistry,
         'side-deck'
       );
     }
 
-    // 3.9 小觀景台右側樓梯
+    // 3.9 小觀景台右側樓梯（緊貼小觀景台東側外壁往下延伸，不與平台重疊）
     const sideDeckStairsGroup = createEditableGroup(
       'side-deck-stairs',
       '小觀景台右側樓梯',
-      13.85,
+      14.3,
       0.0,
-      5.25,
+      5.55,
       21
     );
     addForwardDescendingStairs(
@@ -1149,8 +1167,71 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'lodge-1F',
       });
-      addTimberPatio(lodgeGroup, -2.4, 0, 3.9, 3.4, 0.95, true, archRegistry);
-      addTimberPatio(lodgeGroup, 2.4, 0, 3.9, 3.4, 0.95, true, archRegistry);
+      // Unified stone front courtyard + warm wood outdoor tables
+      const yardHalfW = lw / 2 + 0.55; // 4.95
+      const yardFrontZ = lz1 + 1.26; // 4.66 (leaves clean 1.2m upper walkway before Grand Deck)
+      addDioramaBox(lodgeGroup, yardHalfW * 2, 0.12, 1.32, 0, 0.05, lz1 + 0.64, {
+        fill: 0xe5e1d8,
+        edgeColor: 0xa8a193,
+        edgeOpacity: 0.38,
+        registry: archRegistry,
+        layer: 'structures',
+      });
+      for (const bx of [-2.4, 2.4]) {
+        addDioramaBox(lodgeGroup, 1.22, 0.42, 0.6, bx, 0.32, lz1 + 0.62, {
+          fill: 0xa87449,
+          edgeColor: 0x734c2c,
+          edgeOpacity: 0.4,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
+
+      // One continuous wooden front courtyard fence matching real photos (front patio ONLY, not wrapping around the building sides/back)
+      const fenceH = 0.68;
+      const fenceColor = 0x996d43;
+      const fenceEdge = 0x6e4b2b;
+      const patioDepth = yardFrontZ - lz1; // 1.26 (front patio depth only)
+      const patioMidZ = (yardFrontZ + lz1) / 2;
+      // Front & short patio-edge horizontal rails (top + mid)
+      for (const railY of [fenceH, fenceH * 0.52]) {
+        // Full continuous front rail spanning the entire Main Lodge front patio
+        addDioramaBox(lodgeGroup, yardHalfW * 2 + 0.08, 0.065, 0.065, 0, railY, yardFrontZ, {
+          fill: fenceColor,
+          edgeColor: fenceEdge,
+          edgeOpacity: 0.35,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+        // Short West & East returns enclosing ONLY the front patio depth (stopping flush at Main Lodge front corners)
+        for (const sx of [-yardHalfW, yardHalfW]) {
+          addDioramaBox(lodgeGroup, 0.065, 0.065, patioDepth, sx, railY, patioMidZ, {
+            fill: fenceColor,
+            edgeColor: fenceEdge,
+            edgeOpacity: 0.35,
+            registry: archRegistry,
+            layer: 'structures',
+          });
+        }
+      }
+      // Vertical wooden fence posts along the front fence & front patio corners
+      for (let i = 0; i <= 6; i++) {
+        const px = -yardHalfW + (yardHalfW * 2 * i) / 6;
+        addDioramaBox(lodgeGroup, 0.085, fenceH + 0.08, 0.085, px, (fenceH + 0.08) / 2, yardFrontZ, {
+          fill: fenceColor,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
+      for (const sx of [-yardHalfW, yardHalfW]) {
+        addDioramaBox(lodgeGroup, 0.085, fenceH + 0.08, 0.085, sx, (fenceH + 0.08) / 2, lz1 + 0.06, {
+          fill: fenceColor,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
 
       const buildMainLodgeFloor = (
         floorIndex: 0 | 1 | 2,
@@ -1446,9 +1527,9 @@ export function Campus3DGuide({
     );
     {
       addDioramaBox(rightRidgeGroup, 10.6, 3.62, 0.34, -1.7, 1.8, 0.62, {
-        fill: 0xd0cbc0,
-        edgeColor: 0x948d80,
-        edgeOpacity: 0.35,
+        fill: 0xe2dbce,
+        edgeColor: 0xa1998a,
+        edgeOpacity: 0.34,
         registry: archRegistry,
         layer: 'dining',
       });
@@ -1546,17 +1627,13 @@ export function Campus3DGuide({
     scene.add(mountainForestGroup);
     {
       const ridgeTrees: Array<[number, number, number, number, 'cedar' | 'round', number]> = [
-        [-22.5, -12.8, 6.6, 1.45, 'cedar', 0x4f7848],
-        [-18.0, -13.5, 5.8, 1.35, 'round', 0x679055],
-        [-13.2, -14.2, 7.2, 1.5, 'cedar', 0x4b7244],
-        [-8.0, -14.0, 6.2, 1.35, 'cedar', 0x557f4d],
-        [-3.2, -14.5, 7.0, 1.45, 'cedar', 0x4e7647],
-        [1.8, -14.2, 5.8, 1.3, 'round', 0x6b9459],
-        [6.5, -14.6, 7.4, 1.55, 'cedar', 0x4a7043],
-        [11.4, -14.5, 6.4, 1.4, 'cedar', 0x57814f],
-        [18.2, -14.4, 6.8, 1.45, 'cedar', 0x4f7748],
-        [23.2, -13.6, 7.2, 1.5, 'cedar', 0x4c7445],
-        [27.4, -11.4, 6.0, 1.35, 'round', 0x658e53],
+        [-22.5, -11.6, 6.2, 1.4, 'cedar', 0x4f7848],
+        [-18.0, -11.8, 5.5, 1.3, 'round', 0x679055],
+        [-13.2, -12.0, 6.6, 1.45, 'cedar', 0x4b7244],
+        [-8.4, -11.9, 5.6, 1.3, 'cedar', 0x557f4d],
+        [20.2, -11.9, 6.4, 1.4, 'cedar', 0x4f7748],
+        [23.8, -11.6, 6.8, 1.45, 'cedar', 0x4c7445],
+        [27.4, -11.0, 6.0, 1.35, 'round', 0x658e53],
         [30.2, -8.2, 6.5, 1.4, 'cedar', 0x537d4b],
         [30.6, -3.5, 5.4, 1.25, 'round', 0x6c955a],
         [-26.2, -8.5, 6.4, 1.4, 'cedar', 0x517a49],
@@ -1752,33 +1829,48 @@ export function Campus3DGuide({
         ? allRooms.find((r) => r.id === hoveredId) ?? null
         : null;
 
-      // Determine which architectural shell layers should become ghost glass (X-Ray)
-      // ONLY when a room is actually selected or hovered so the orange spotlight is 100% unobstructed!
+      // Preserve full 3-story spatial reference when inspecting Main Lodge rooms:
+      // - Front rooms (A-F): keep all other floors SOLID; only softly open the active floor so relative floor position is unmistakable!
+      // - Rear rooms (A1-E1): use readable frosted glass on obstructing upper floors so building structure stays clear while the orange room glows inside!
+      // - Detached Villa / Cabin: tint the pitched gable roof warm orange too!
       const ghostLayers = new Set<ArchLayerTag>();
       const softShellLayers = new Set<ArchLayerTag>();
 
       const inspectRoom = selectedRoomObj ?? hoveredRoomObj;
       const inspectZone = inspectRoom?.zoneId ?? null;
+      const isRearLodgeInspect =
+        inspectRoom?.building === 'xinyue' && inspectRoom.code.endsWith('1');
+      const highlightRoofLayer: ArchLayerTag | null =
+        inspectRoom?.code === '獨棟別墅'
+          ? 'villa'
+          : inspectRoom?.code === '獨棟木屋'
+            ? 'cabin'
+            : null;
+      const isSelectedRoof = Boolean(selectedRoomObj && highlightRoofLayer);
 
       if (inspectZone === 'lodge-1F') {
-        ghostLayers.add('lodge-2F');
-        ghostLayers.add('lodge-3F');
-        ghostLayers.add('lodge-roof');
+        if (isRearLodgeInspect) {
+          ghostLayers.add('lodge-2F');
+          ghostLayers.add('lodge-3F');
+          ghostLayers.add('lodge-roof');
+        }
         softShellLayers.add('lodge-1F');
       } else if (inspectZone === 'lodge-2F') {
-        ghostLayers.add('lodge-3F');
-        ghostLayers.add('lodge-roof');
+        if (isRearLodgeInspect) {
+          ghostLayers.add('lodge-3F');
+          ghostLayers.add('lodge-roof');
+        }
         softShellLayers.add('lodge-2F');
       } else if (inspectZone === 'lodge-3F') {
-        ghostLayers.add('lodge-roof');
+        if (isRearLodgeInspect) {
+          ghostLayers.add('lodge-roof');
+        }
         softShellLayers.add('lodge-3F');
       } else if (inspectZone === 'lower-cabins') {
         ghostLayers.add('grand-deck-slab');
         softShellLayers.add('lower-cabins');
-      } else if (inspectRoom?.code === '獨棟別墅') {
-        softShellLayers.add('villa');
-      } else if (inspectRoom?.code === '獨棟木屋') {
-        softShellLayers.add('cabin');
+      } else if (highlightRoofLayer) {
+        softShellLayers.add(highlightRoofLayer);
       }
 
       const hasFocus = Boolean(selectedRoomObj);
@@ -1786,34 +1878,63 @@ export function Campus3DGuide({
 
       archRegistry.layerRecords.forEach((rec) => {
         const isGlassPane = rec.baseTransparent;
-        if (ghostLayers.has(rec.layer)) {
-          // Ultra-clean X-Ray glass for obstructing upper floors/decks & their windows
+        if (rec.isRoof && highlightRoofLayer && rec.layer === highlightRoofLayer) {
+          // Detached Villa / Upper Cabin roof turns glowing warm orange together with the walls!
+          rec.material.color.setHex(
+            isSelectedRoof ? SPOTLIGHT_AMBER_HEX : HOVER_AMBER_HEX
+          );
+          rec.material.transparent = true;
+          rec.material.opacity = isSelectedRoof ? 0.9 : 0.78;
+          rec.material.depthWrite = true;
+          rec.mesh.castShadow = true;
+          if (rec.edgeMat) {
+            rec.edgeMat.color.setHex(SPOTLIGHT_RIM_HEX);
+            rec.edgeMat.opacity = 0.95;
+          }
+        } else if (ghostLayers.has(rec.layer)) {
+          // Frosted architectural glass for obstructing floors/decks so 3-story structure stays clearly legible!
+          const isDeckSlab = rec.layer === 'grand-deck-slab';
           rec.material.color.copy(rec.baseColor);
           rec.material.transparent = true;
-          rec.material.opacity = isGlassPane ? 0.05 : 0.11;
+          rec.material.opacity = isDeckSlab
+            ? isGlassPane
+              ? 0.08
+              : 0.16
+            : isGlassPane
+              ? 0.18
+              : 0.34;
           rec.material.depthWrite = false;
           rec.mesh.castShadow = false;
-          if (rec.edgeMat) rec.edgeMat.opacity = isGlassPane ? 0.1 : 0.16;
+          if (rec.edgeMat) {
+            if (rec.baseEdgeColor) rec.edgeMat.color.copy(rec.baseEdgeColor);
+            rec.edgeMat.opacity = isDeckSlab ? 0.2 : 0.46;
+          }
         } else if (softShellLayers.has(rec.layer)) {
-          // Soft translucent shell on the active floor/cabin so the glowing orange volume pops unmistakably
+          // Balanced translucent shell on the active floor/cabin so the glowing orange volume pops while keeping floor boundaries crisp
           rec.material.color.copy(rec.baseColor);
           rec.material.transparent = true;
-          rec.material.opacity = isGlassPane ? 0.16 : 0.3;
+          rec.material.opacity = isGlassPane ? 0.22 : 0.44;
           rec.material.depthWrite = false;
           rec.mesh.castShadow = false;
-          if (rec.edgeMat) rec.edgeMat.opacity = isGlassPane ? 0.24 : 0.4;
+          if (rec.edgeMat) {
+            if (rec.baseEdgeColor) rec.edgeMat.color.copy(rec.baseEdgeColor);
+            rec.edgeMat.opacity = isGlassPane ? 0.28 : 0.56;
+          }
         } else {
-          // Restore solid opaque architecture; softly desaturate non-focused buildings when inspecting
+          // Solid opaque architecture — keeps full building silhouette & spatial context crystal clear
           rec.material.color.copy(rec.baseColor);
           if (hasFocus && rec.layer !== 'structures' && !isGlassPane) {
-            rec.material.color.lerp(dimColor, 0.22);
+            rec.material.color.lerp(dimColor, 0.18);
           }
           rec.material.transparent = rec.baseTransparent;
           rec.material.opacity = rec.baseOpacity;
           rec.material.depthWrite = rec.baseDepthWrite;
           rec.mesh.castShadow = rec.baseCastShadow;
-          if (rec.edgeMat && rec.baseEdgeOpacity !== undefined) {
-            rec.edgeMat.opacity = rec.baseEdgeOpacity;
+          if (rec.edgeMat) {
+            if (rec.baseEdgeColor) rec.edgeMat.color.copy(rec.baseEdgeColor);
+            if (rec.baseEdgeOpacity !== undefined) {
+              rec.edgeMat.opacity = rec.baseEdgeOpacity;
+            }
           }
         }
         rec.material.needsUpdate = true;
@@ -2049,17 +2170,31 @@ export function Campus3DGuide({
         beaconRing.scale.setScalar(ringScale);
       }
 
+      // Adaptive polar-angle clearance: when orbiting toward the uphill rear (-Z),
+      // smoothly raise the camera elevation floor so the mountain slope & north plinth
+      // never block sightlines to Main Lodge rear rooms (A1-E1), skybridges, or stairs.
+      const relCamX = camera.position.x - controls.target.x;
+      const relCamZ = camera.position.z - controls.target.z;
+      const horizCamDist = Math.hypot(relCamX, relCamZ);
+      const rearCos = horizCamDist > 0.001 ? -relCamZ / horizCamDist : 0;
+      const rearT = Math.max(0, Math.min(1, (rearCos + 0.15) / 1.05));
+      const rearSmooth = rearT * rearT * (3 - 2 * rearT);
+      controls.maxPolarAngle = (Math.PI / 2 - 0.1) * (1 - rearSmooth) + 1.0 * rearSmooth;
+
       controls.update();
       renderer.render(scene, camera);
 
       const cwPx = container.clientWidth;
       const chPx = container.clientHeight;
-      const zone = activeZoneRef.current;
       const selectedId = selectedRoomIdRef.current;
+      const selectedFacId = selectedFacilityIdRef.current;
       const editingNow = isEditModeRef.current;
       const facilitiesOn = showFacilityLabelsRef.current;
       const { byCode: codeMap } = callbacksRef.current;
-      const viewingFromFront = camera.position.z > 2.5;
+      // Camera Z relative to Main Lodge center (z = -1.0)
+      const camRelLodgeZ = camera.position.z - -1.0;
+      const viewingFrontOfLodge = camRelLodgeZ > 4.0;
+      const viewingRearOfLodge = camRelLodgeZ < -4.0;
 
       roomEntries.forEach((entry, code) => {
         const el = labelRefs.current.get(code);
@@ -2075,13 +2210,24 @@ export function Campus3DGuide({
 
         const room = codeMap.get(code);
         const isSel = Boolean(room && selectedId === room.id);
-        const isRearRoom = code.endsWith('1');
-        const isZoneDimmed = zone !== 'all' && entry.zoneTag !== zone;
-        const isOtherRoomDimmed = Boolean(selectedId) && !isSel;
-        const isRearOccluded =
-          viewingFromFront && isRearRoom && !isSel && zone !== entry.zoneTag;
+        const isLodgeRoom = room?.building === 'xinyue';
+        const isRearRoom = isLodgeRoom && code.endsWith('1');
+        const isFrontFacingRoom =
+          (isLodgeRoom && !isRearRoom) || entry.zoneTag === 'lower-cabins';
 
-        el.classList.toggle('is-rear-occluded', isRearOccluded);
+        // Hide unselected far-side rooms so front & rear labels never pile up on opposite facades!
+        const isFarSideHidden =
+          !isSel &&
+          ((viewingFrontOfLodge && isRearRoom) ||
+            (viewingRearOfLodge && isFrontFacingRoom));
+
+        if (isFarSideHidden) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+
+        const isOtherRoomDimmed = Boolean(selectedId) && !isSel;
 
         const sx = (projVec.x * 0.5 + 0.5) * cwPx;
         const sy = (-projVec.y * 0.5 + 0.5) * chPx;
@@ -2090,13 +2236,9 @@ export function Campus3DGuide({
           ? '0.25'
           : isSel
             ? '1'
-            : isZoneDimmed
-              ? '0.24'
-              : isOtherRoomDimmed
-                ? '0.48'
-                : isRearOccluded
-                  ? '0.62'
-                  : '1';
+            : isOtherRoomDimmed
+              ? '0.34'
+              : '1';
         el.style.pointerEvents = editingNow ? 'none' : 'auto';
       });
 
@@ -2105,21 +2247,39 @@ export function Campus3DGuide({
         if (!el) return;
         if (!facilitiesOn) {
           el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
           return;
         }
         lm.anchorObj.getWorldPosition(projVec);
         projVec.project(camera);
         if (projVec.z > 1) {
           el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
           return;
         }
-        const isDimmed =
-          Boolean(selectedId) ||
-          (zone !== 'all' && lm.zoneTag !== undefined && lm.zoneTag !== zone);
+        const lmFacId =
+          lm.id === 'dining'
+            ? 'dining'
+            : lm.id.startsWith('cook-')
+              ? 'cook-areas'
+              : null;
+        const isFacSel = Boolean(lmFacId && selectedFacId === lmFacId);
+        // Hide unselected lower front cook pins when orbited to the rear behind Main Lodge
+        if (
+          viewingRearOfLodge &&
+          !isFacSel &&
+          (lm.id === 'cook-lower-l' || lm.id === 'cook-lower-r')
+        ) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+        const isDimmed = Boolean(selectedId) || (Boolean(selectedFacId) && !isFacSel);
         const sx = (projVec.x * 0.5 + 0.5) * cwPx;
         const sy = (-projVec.y * 0.5 + 0.5) * chPx;
         el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        el.style.opacity = isDimmed ? '0.35' : '0.96';
+        el.style.opacity = isFacSel ? '1' : isDimmed ? '0.28' : '0.96';
+        el.style.pointerEvents = lmFacId && !editingNow ? 'auto' : 'none';
       });
 
       parkingAnchors.forEach((anchor, id) => {
@@ -2432,6 +2592,15 @@ export function Campus3DGuide({
                 <span className="campus3d-switch" aria-hidden="true" />
               </button>
             </div>
+            <div className="campus3d-layer-legend">
+              <span>
+                <strong className="campus3d-legend-p">P</strong> 停車場
+              </span>
+              <span>
+                <Utensils size={11} className="campus3d-legend-cook" /> 烹煮區
+              </span>
+              <span>旋轉可看本館後排房</span>
+            </div>
           </div>
 
           {allowEditor && (
@@ -2663,39 +2832,64 @@ export function Campus3DGuide({
           </aside>
         )}
 
-        {/* Facility & Parking Labels */}
+        {/* Facility & Parking Markers (Clean Icons for Parking & Cooking; Dining Hall includes Utensils icon) */}
         <div
           className={`campus3d-overlay ${showFacilityLabels ? '' : 'is-hidden'}`}
           aria-hidden={!showFacilityLabels}
         >
           {[
-            { id: 'signboard', label: '入口招牌', kind: 'subtle', facilityId: null },
-            { id: 'deck', label: '大觀景平台', kind: 'landmark', facilityId: 'deck' },
-            { id: 'dining', label: '餐廳（早餐區）', kind: 'landmark', facilityId: 'dining' },
-            { id: 'lodge', label: '侑德心悅（本館）', kind: 'hero', facilityId: null },
-            { id: 'cook-main', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-            { id: 'cook-tent', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-            { id: 'cook-villa', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-            { id: 'cook-cabin', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-            { id: 'cook-lower-l', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-            { id: 'cook-lower-r', label: '烹煮區', kind: 'subtle', facilityId: 'cook-areas' },
-          ].map((lm) =>
-            lm.facilityId ? (
-              <button
-                key={lm.id}
-                type="button"
-                ref={(el) => {
-                  if (el) landmarkRefs.current.set(lm.id, el);
-                  else landmarkRefs.current.delete(lm.id);
-                }}
-                className={`campus3d-landmark-tag is-clickable ${
-                  lm.kind === 'subtle' ? 'is-cook' : ''
-                }`}
-                onClick={() => onSelectFacility(lm.facilityId!)}
-              >
-                {lm.label}
-              </button>
-            ) : (
+            { id: 'dining', label: '餐廳（早餐區）', kind: 'landmark', facilityId: 'dining', withCookIcon: true },
+            { id: 'lodge', label: '侑德心悅（本館）', kind: 'hero', facilityId: null, withCookIcon: false },
+            { id: 'cook-main', label: '餐廳棚下烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+            { id: 'cook-tent', label: '帳棚烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+            { id: 'cook-villa', label: '別墅戶外烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+            { id: 'cook-cabin', label: '獨棟木屋烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+            { id: 'cook-lower-l', label: '下層木屋烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+            { id: 'cook-lower-r', label: '下層木屋烹煮區', kind: 'cook-icon', facilityId: 'cook-areas', withCookIcon: true },
+          ].map((lm) => {
+            const isSelectedFac = Boolean(lm.facilityId && selectedFacilityId === lm.facilityId);
+            if (lm.kind === 'cook-icon') {
+              return (
+                <button
+                  key={lm.id}
+                  type="button"
+                  ref={(el) => {
+                    if (el) landmarkRefs.current.set(lm.id, el);
+                    else landmarkRefs.current.delete(lm.id);
+                  }}
+                  className={`campus3d-icon-pin is-cook-icon ${
+                    isSelectedFac ? 'is-selected' : ''
+                  }`}
+                  aria-label={lm.label}
+                  title={lm.label}
+                  data-tip={lm.label}
+                  onClick={() => onSelectFacility(lm.facilityId!)}
+                >
+                  <Utensils size={11.5} aria-hidden="true" />
+                </button>
+              );
+            }
+            if (lm.facilityId) {
+              return (
+                <button
+                  key={lm.id}
+                  type="button"
+                  ref={(el) => {
+                    if (el) landmarkRefs.current.set(lm.id, el);
+                    else landmarkRefs.current.delete(lm.id);
+                  }}
+                  className={`campus3d-landmark-tag is-clickable ${
+                    isSelectedFac ? 'is-selected' : ''
+                  }`}
+                  title={lm.withCookIcon ? `${lm.label}・可烹煮` : lm.label}
+                  onClick={() => onSelectFacility(lm.facilityId!)}
+                >
+                  {lm.withCookIcon && <Utensils size={11} aria-hidden="true" />}
+                  {lm.label}
+                </button>
+              );
+            }
+            return (
               <div
                 key={lm.id}
                 ref={(el) => {
@@ -2703,17 +2897,13 @@ export function Campus3DGuide({
                   else landmarkRefs.current.delete(lm.id);
                 }}
                 className={`campus3d-landmark-tag ${
-                  lm.kind === 'hero'
-                    ? 'is-hero'
-                    : lm.kind === 'subtle'
-                      ? 'is-cook'
-                      : ''
+                  lm.kind === 'hero' ? 'is-hero' : ''
                 }`}
               >
                 {lm.label}
               </div>
-            )
-          )}
+            );
+          })}
 
           {PARKING_SPOTS.map((spot) => (
             <button
@@ -2726,10 +2916,13 @@ export function Campus3DGuide({
               className={`campus3d-parking-pin ${
                 selectedParkingId === spot.id ? 'is-selected' : ''
               }`}
+              aria-label={`${spot.title}（${spot.capacity}車位）`}
               title={`${spot.title}（${spot.capacity}車位）`}
+              data-tip={`${spot.shortTitle}`}
               onClick={() => handleSelectParking(spot)}
             >
-              P {spot.capacity}車
+              <span className="campus3d-parking-p">P</span>
+              <span className="campus3d-parking-cap">{spot.capacity}</span>
             </button>
           ))}
         </div>
@@ -2806,7 +2999,10 @@ export function Campus3DGuide({
 
             <div className="campus3d-finder-body">
               <div className="campus3d-finder-section">
-                <div className="campus3d-finder-label">侑德心悅・本館套房</div>
+                <div className="campus3d-finder-label">
+                  侑德心悅・本館套房
+                  <span className="campus3d-finder-hint">尾碼 1 為後排樹林景</span>
+                </div>
                 <div className="campus3d-finder-floor-row">
                   <span className="campus3d-floor-tag">3F</span>
                   <div className="campus3d-finder-chips">

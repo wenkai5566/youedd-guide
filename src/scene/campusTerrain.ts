@@ -11,11 +11,11 @@ import * as THREE from 'three';
 export const TERRAIN_BOUNDS = {
   minX: -34,
   maxX: 40,
-  minZ: -20,
+  minZ: -13.2,
   maxZ: 17.5,
   baseY: -3.4,
   segX: 168,
-  segZ: 100,
+  segZ: 96,
 } as const;
 
 export interface TerrainPalette {
@@ -32,10 +32,10 @@ export const DEFAULT_TERRAIN_PALETTE: TerrainPalette = {
   grassFlat: '#9BBE7E',
   grassSlope: '#7FA565',
   grassRidge: '#678C50',
-  stoneCut: '#B5B0A4',
-  roadSurface: '#DBD7CE',
-  parkingSurface: '#E4E0D7',
-  plinthSide: '#D5D0C6',
+  stoneCut: '#B0B4B8',
+  roadSurface: '#C7CCD1',
+  parkingSurface: '#D3D7DC',
+  plinthSide: '#C9CDD1',
 };
 
 export interface RoadSample {
@@ -139,10 +139,10 @@ function organicHillNoise(x: number, z: number): number {
  */
 export function createTerrainEvaluator() {
   const accessRoadCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(11.5, -1.52, 12.15),
-    new THREE.Vector3(8.5, -1.35, 11.85),
-    new THREE.Vector3(1.2, -1.28, 12.4),
-    new THREE.Vector3(-7.4, -0.68, 11.15),
+    new THREE.Vector3(8.2, -2.05, 11.95), // Lowest point right at the entrance signboard (road ends here!)
+    new THREE.Vector3(4.2, -1.72, 12.25),
+    new THREE.Vector3(-1.5, -1.28, 12.05),
+    new THREE.Vector3(-8.2, -0.68, 10.95),
     new THREE.Vector3(-14.8, 0.0, 8.35),
     new THREE.Vector3(-20.8, 1.45, 2.8),
     new THREE.Vector3(-21.0, 2.98, -3.5),
@@ -180,17 +180,21 @@ export function createTerrainEvaluator() {
   const evaluate = (x: number, z: number) => {
     // 1. Base continuous mountain slope rising smoothly from South (+Z valley) to North (-Z ridge)
     //    with a natural west-to-east grade on the upper mountainside matching the rear driveway.
-    const northSlope = (-z + 5.6) * 0.46;
+    //    Cap the climb right behind the rear driveway (z = -10.2) and gently taper the back rim
+    //    so orbiting behind Main Lodge NEVER gets blocked by a tall rear mountain wall!
+    const effectiveNorthZ = Math.max(z, -10.2);
+    const northSlope = (-effectiveNorthZ + 5.6) * 0.46;
     const eastRearRise =
-      clamp01((-z - 2.0) / 14.0) * clamp01((x + 14.0) / 30.0) * 2.35;
+      clamp01((-effectiveNorthZ - 2.0) / 14.0) * clamp01((x + 14.0) / 30.0) * 2.15;
     const valleyDrop =
       z > 13.4 ? -Math.pow(z - 13.4, 1.3) * 0.36 : 0;
     const westFlankDrop =
       x < -24.5 ? -Math.pow(-24.5 - x, 1.22) * 0.14 : 0;
     const eastFlankGentle =
       x > 30.5 ? -Math.pow(x - 30.5, 1.2) * 0.12 : 0;
-    const backRidgeBoost =
-      z < -11.0 ? Math.pow(-11.0 - z, 1.2) * 0.34 : 0;
+    // Gentle rear roll-off behind the rear driveway (z < -10.5) for clear 360° rear inspection
+    const rearSightlineRollOff =
+      z < -10.5 ? -smootherstep(-10.5, -13.2, z) * 1.45 : 0;
 
     let h =
       northSlope +
@@ -198,14 +202,14 @@ export function createTerrainEvaluator() {
       valleyDrop +
       westFlankDrop +
       eastFlankGentle +
-      backRidgeBoost +
+      rearSightlineRollOff +
       organicHillNoise(x, z);
 
     // Clamp minimum valley rim cleanly above plinth base
     h = Math.max(TERRAIN_BOUNDS.baseY + 0.65, h);
 
     // 2. Lower Terrace (Y = 0.0): lower parking yard, lower cabins, front valley lawn, side deck base, lower dining cook yard
-    const dLowerCabins = sdRoundedBox(x, z, 0.2, 7.55, 8.8, 2.95, 1.4, 0);
+    const dLowerCabins = sdRoundedBox(x, z, 0.8, 7.65, 9.2, 2.95, 1.3, 0);
     const dLowerParking = sdRoundedBox(x, z, -11.0, 7.15, 3.6, 2.1, 1.0, 0);
     const dSideDeckBase = sdRoundedBox(x, z, 12.4, 6.75, 3.8, 2.6, 0.9, SIDE_DECK_ROT);
     const dDiningLower = sdRoundedBox(x, z, 25.55, -0.45, 5.8, 2.55, 0.9, DINING_ROT);
@@ -223,23 +227,23 @@ export function createTerrainEvaluator() {
 
     // 3. Upper Main Terrace (Y = 3.0): 10-car parking lot, Villa, Upper Cabin, Main Lodge, wide front walkway corridor, Tent Cook & Side Deck approach
     const dUpperMainPark = sdRoundedBox(x, z, -15.3, -1.0, 4.3, 3.6, 1.4, 0);
-    const dUpperBuildings = sdRoundedBox(x, z, 0.8, 0.25, 10.9, 4.7, 1.2, 0);
-    const dUpperTent = sdRoundedBox(x, z, 12.6, 1.4, 2.6, 2.3, 0.8, 0);
-    // Seamless upper terrace extension tying directly into the north/west back edge of Side Deck (小觀景台)
-    const dUpperSideDeckTie = sdRoundedBox(x, z, 10.9, 4.55, 3.1, 1.65, 0.75, SIDE_DECK_ROT);
+    const dUpperBuildings = sdRoundedBox(x, z, 1.2, 0.25, 10.4, 4.7, 1.2, 0);
+    const dUpperTent = sdRoundedBox(x, z, 12.6, 1.25, 2.5, 2.1, 0.8, 0);
+    // Seamless upper terrace extension tying directly into the north/west back edge of Side Deck WITHOUT spilling over Side Deck's East stairs!
+    const dUpperSideDeckTie = sdRoundedBox(x, z, 10.1, 4.55, 2.35, 1.55, 0.65, SIDE_DECK_ROT);
     const dUpperAll = Math.min(dUpperMainPark, dUpperBuildings, dUpperTent, dUpperSideDeckTie);
 
     // Tighter front embankment behind lower cabins / grand deck / side deck so upper grass meets deck edges flush
-    const upperFeather = z > 3.6 && x > -9.2 && x < 13.6 ? 1.15 : 2.85;
+    const upperFeather = z > 3.6 && x > -9.2 && x < 13.0 ? 1.1 : 2.8;
     const wUpper = 1 - smootherstep(0, upperFeather, dUpperAll);
     h = lerp(h, 3.0, wUpper);
 
-    // 4. Dining Hall Upper Terrace (Y = 3.6, rotated 38°)
-    const dDiningUpper = sdRoundedBox(x, z, 21.64, -2.24, 6.2, 1.85, 0.65, DINING_ROT);
+    // 4. Dining Hall Upper Terrace (Y = 3.6, rotated 38°) — tucked cleanly behind the retaining wall
+    const dDiningUpper = sdRoundedBox(x, z, 21.35, -2.58, 6.0, 1.65, 0.55, DINING_ROT);
     const dxD = x - 23.8;
     const dzD = z - -2.4;
     const localDiningZ = dxD * Math.sin(DINING_ROT) + dzD * Math.cos(DINING_ROT);
-    const diningFeather = localDiningZ > 0.45 ? 0.8 : 3.2;
+    const diningFeather = localDiningZ > 0.15 ? 0.55 : 3.2;
     const wDiningUpper = 1 - smootherstep(0, diningFeather, dDiningUpper);
     h = lerp(h, 3.6, wDiningUpper);
 
@@ -259,7 +263,7 @@ export function createTerrainEvaluator() {
     const rearHit = closestOnRoad(x, z, rearSamples);
 
     const accessHalfW = 1.25;
-    const accessShoulder = 2.1;
+    const accessShoulder = 1.85;
     const wAccess = 1 - smootherstep(accessHalfW, accessHalfW + accessShoulder, accessHit.dist);
     if (wAccess > 0) {
       h = lerp(h, accessHit.y, wAccess);
@@ -273,15 +277,16 @@ export function createTerrainEvaluator() {
     }
 
     // 8. Re-lock critical flat building footprints so nearby slopes/roads NEVER tilt a building base
-    const dLockLowerCabins = sdRoundedBox(x, z, 0.4, 7.15, 7.6, 2.2, 0.4, 0);
+    //    Includes front lawn rim up to z=9.85 so the wooden fence behind the signboard sits level with lower cabins at Y=0.0!
+    const dLockLowerCabins = sdRoundedBox(x, z, 0.8, 7.55, 8.8, 2.45, 0.4, 0);
     const dLockLowerPark = sdRoundedBox(x, z, -11.0, 7.15, 2.7, 1.65, 0.6, 0);
-    const dLockSideDeckBase = sdRoundedBox(x, z, 11.9, 7.45, 2.4, 1.25, 0.35, SIDE_DECK_ROT);
+    const dLockSideDeckBase = sdRoundedBox(x, z, 12.1, 7.45, 2.6, 1.35, 0.35, SIDE_DECK_ROT);
     const dLockDiningLower = sdRoundedBox(x, z, 25.55, -0.42, 4.7, 1.95, 0.3, DINING_ROT);
     const wLockLower =
       1 -
       smootherstep(
         0,
-        0.7,
+        0.65,
         Math.min(dLockLowerCabins, dLockLowerPark, dLockSideDeckBase, dLockDiningLower)
       );
     if (wLockLower > 0) h = lerp(h, 0.0, wLockLower);
@@ -289,15 +294,15 @@ export function createTerrainEvaluator() {
     const dLockLodge = sdRoundedBox(x, z, 5.0, -0.8, 4.7, 3.9, 0.3, 0);
     const dLockVillaCabin = sdRoundedBox(x, z, -5.6, -0.5, 5.2, 3.6, 0.5, 0);
     // Lock spacious front walkway corridor between Upper Cabins / Main Lodge & Grand Deck / Side Deck flat at Y = 3.0
-    const dLockUpperCorridor = sdRoundedBox(x, z, 1.4, 3.85, 11.4, 1.15, 0.4, 0);
-    const dLockSideDeckApproach = sdRoundedBox(x, z, 10.6, 4.35, 2.8, 1.35, 0.4, SIDE_DECK_ROT);
+    const dLockUpperCorridor = sdRoundedBox(x, z, 2.2, 3.85, 9.6, 1.1, 0.4, 0);
+    const dLockSideDeckApproach = sdRoundedBox(x, z, 10.0, 4.35, 2.15, 1.25, 0.35, SIDE_DECK_ROT);
     const dLockMainPark = sdRoundedBox(x, z, -15.3, -0.8, 3.8, 3.1, 0.8, 0);
     const dLockTent = sdRoundedBox(x, z, 13.15, 0.85, 1.4, 1.4, 0.3, 0);
     const wLockUpper =
       1 -
       smootherstep(
         0,
-        0.75,
+        0.7,
         Math.min(
           dLockLodge,
           dLockVillaCabin,
@@ -309,8 +314,28 @@ export function createTerrainEvaluator() {
       );
     if (wLockUpper > 0) h = lerp(h, 3.0, wLockUpper);
 
-    const dLockDiningUpper = sdRoundedBox(x, z, 21.8, -2.3, 5.6, 1.6, 0.3, DINING_ROT);
-    const wLockDining = 1 - smootherstep(0, 0.65, dLockDiningUpper);
+    // 8B. Clean sloped stair-bed clearance under Grand Deck stairs & Side Deck stairs so zero treads get buried!
+    const dGrandStairPad = sdRoundedBox(x, z, -7.15, 5.35, 2.05, 0.85, 0.35, 0);
+    const wGrandStair = 1 - smootherstep(0, 1.1, dGrandStairPad);
+    if (wGrandStair > 0) {
+      const stairT = clamp01((x - -8.9) / (-5.4 - -8.9)); // 0 at bottom (-8.9) -> 1 at top (-5.4)
+      const targetStairY = stairT * 2.55;
+      h = Math.min(h, lerp(h, targetStairY, wGrandStair));
+    }
+
+    const dSideStairPad = sdRoundedBox(x, z, 14.3, 5.55, 0.9, 2.1, 0.35, SIDE_DECK_ROT);
+    const wSideStair = 1 - smootherstep(0, 1.15, dSideStairPad);
+    if (wSideStair > 0) {
+      const dxS = x - 14.3;
+      const dzS = z - 5.55;
+      const localStairZ = dxS * Math.sin(SIDE_DECK_ROT) + dzS * Math.cos(SIDE_DECK_ROT);
+      const stairT = clamp01((1.75 - localStairZ) / 3.0); // 1 at top (-1.25) -> 0 at bottom (+1.75)
+      const targetStairY = stairT * 2.55;
+      h = Math.min(h, lerp(h, targetStairY, wSideStair));
+    }
+
+    const dLockDiningUpper = sdRoundedBox(x, z, 21.45, -2.58, 5.4, 1.45, 0.3, DINING_ROT);
+    const wLockDining = 1 - smootherstep(0, 0.45, dLockDiningUpper);
     if (wLockDining > 0) h = lerp(h, 3.6, wLockDining);
 
     const dLockWalkway = sdRoundedBox(x, z, 5.5, -7.25, 5.0, 0.85, 0.2, 0);
@@ -708,19 +733,19 @@ export function buildCampusTerrain(
     );
   }
 
-  // Authentic warm-teak valley-rim fence along the lower lawn
+  // Authentic warm-teak valley-rim fence sitting level on the Y=0.0 lower cabin lawn behind the signboard
   const woodFenceMat = new THREE.LineBasicMaterial({
-    color: 0x865a38,
+    color: 0x996d43,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
   });
   const valleyRailPts: THREE.Vector3[] = [];
   const valleyMidPts: THREE.Vector3[] = [];
   for (let i = 0; i <= 24; i++) {
     const t = i / 24;
-    const vx = lerp(-7.2, 11.4, t);
-    const vz = 10.25 + Math.sin(t * Math.PI) * 0.25;
-    const gy = evaluator.getHeight(vx, vz);
+    const vx = lerp(-7.2, 9.5, t);
+    const vz = 9.72 + Math.sin(t * Math.PI) * 0.08;
+    const gy = Math.max(0.0, evaluator.getHeight(vx, vz));
     valleyRailPts.push(new THREE.Vector3(vx, gy + 0.68, vz));
     valleyMidPts.push(new THREE.Vector3(vx, gy + 0.36, vz));
   }
