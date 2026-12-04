@@ -157,9 +157,9 @@ const EDITABLE_CATALOG: Array<{ id: string; label: string }> = [
   { id: 'trees-grove', label: '本館與餐廳間樹林' },
 ];
 
-const SPOTLIGHT_AMBER_HEX = 0xf59e0b;
-const SPOTLIGHT_RIM_HEX = 0xea580c;
-const HOVER_AMBER_HEX = 0xfbbf24;
+const SPOTLIGHT_AMBER_HEX = 0x00d4c8;
+const SPOTLIGHT_RIM_HEX = 0xffffff;
+const HOVER_AMBER_HEX = 0x5ef2e6;
 
 const MACRO_VIEW_SHORTCUTS: Array<{
   id: string;
@@ -254,6 +254,8 @@ interface Room3DEntry {
   floorMat: THREE.MeshBasicMaterial;
   volumeMat: THREE.MeshBasicMaterial;
   wireMat: THREE.LineBasicMaterial;
+  cageGroup: THREE.Group;
+  cageMat: THREE.MeshBasicMaterial;
   hitMesh: THREE.Mesh;
   anchorObj: THREE.Object3D;
   beaconAnchorObj: THREE.Object3D;
@@ -654,6 +656,49 @@ export function Campus3DGuide({
       const wireLines = new THREE.LineSegments(new THREE.EdgesGeometry(volGeo), wireMat);
       wireLines.renderOrder = 6;
       hitMesh.add(wireLines);
+
+      // Real 3D thick luminous outer border cage (12 crisp BoxGeometry beams visible even from 45m away!)
+      const cageGroup = new THREE.Group();
+      cageGroup.visible = false;
+      const cageMat = new THREE.MeshBasicMaterial({
+        color: SPOTLIGHT_RIM_HEX,
+        transparent: true,
+        opacity: 0.96,
+        depthWrite: false,
+      });
+      const bw = w + 0.08;
+      const bh = h + 0.08;
+      const bd = d + 0.08;
+      const t = 0.11;
+      const xBarGeo = new THREE.BoxGeometry(bw + t, t, t);
+      const yBarGeo = new THREE.BoxGeometry(t, bh + t, t);
+      const zBarGeo = new THREE.BoxGeometry(t, t, bd + t);
+      for (const sy of [-bh / 2, bh / 2]) {
+        for (const sz of [-bd / 2, bd / 2]) {
+          const bar = new THREE.Mesh(xBarGeo, cageMat);
+          bar.position.set(0, sy, sz);
+          bar.renderOrder = 10;
+          cageGroup.add(bar);
+        }
+      }
+      for (const sx of [-bw / 2, bw / 2]) {
+        for (const sz of [-bd / 2, bd / 2]) {
+          const bar = new THREE.Mesh(yBarGeo, cageMat);
+          bar.position.set(sx, 0, sz);
+          bar.renderOrder = 10;
+          cageGroup.add(bar);
+        }
+      }
+      for (const sx of [-bw / 2, bw / 2]) {
+        for (const sy of [-bh / 2, bh / 2]) {
+          const bar = new THREE.Mesh(zBarGeo, cageMat);
+          bar.position.set(sx, sy, 0);
+          bar.renderOrder = 10;
+          cageGroup.add(bar);
+        }
+      }
+      hitMesh.add(cageGroup);
+
       parent.add(hitMesh);
       hitMeshes.push(hitMesh);
 
@@ -662,7 +707,7 @@ export function Campus3DGuide({
       parent.add(anchorObj);
 
       const beaconAnchorObj = new THREE.Object3D();
-      beaconAnchorObj.position.set(cx, baseY + h + 0.95, cz);
+      beaconAnchorObj.position.set(cx, baseY + h + 1.15, cz);
       parent.add(beaconAnchorObj);
 
       roomEntries.set(code, {
@@ -672,6 +717,8 @@ export function Campus3DGuide({
         floorMat,
         volumeMat,
         wireMat,
+        cageGroup,
+        cageMat,
         hitMesh,
         anchorObj,
         beaconAnchorObj,
@@ -681,33 +728,70 @@ export function Campus3DGuide({
     /* ==================== 2B. 3D PULSING SPOTLIGHT BEACON ==================== */
     const beaconGroup = new THREE.Group();
     beaconGroup.visible = false;
+    const beaconConeGeo = new THREE.ConeGeometry(0.56, 1.12, 4);
     const beaconCone = new THREE.Mesh(
-      new THREE.ConeGeometry(0.42, 0.82, 4),
+      beaconConeGeo,
       new THREE.MeshBasicMaterial({
         color: SPOTLIGHT_AMBER_HEX,
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.98,
       })
     );
     beaconCone.rotation.x = Math.PI; // points downward toward the selected room
-    beaconCone.position.y = 0.48;
-    beaconCone.renderOrder = 10;
+    beaconCone.position.y = 0.72;
+    beaconCone.renderOrder = 12;
+    const beaconConeEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(beaconConeGeo),
+      new THREE.LineBasicMaterial({ color: SPOTLIGHT_RIM_HEX })
+    );
+    beaconConeEdges.renderOrder = 13;
+    beaconCone.add(beaconConeEdges);
     beaconGroup.add(beaconCone);
 
+    // Subtle vertical light stem linking the floating diamond down to the room
+    const beaconBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.14, 1.15, 10),
+      new THREE.MeshBasicMaterial({
+        color: SPOTLIGHT_AMBER_HEX,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      })
+    );
+    beaconBeam.position.y = -0.35;
+    beaconBeam.renderOrder = 10;
+    beaconGroup.add(beaconBeam);
+
     const beaconRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.46, 0.64, 28),
+      new THREE.RingGeometry(0.58, 0.84, 32),
       new THREE.MeshBasicMaterial({
         color: SPOTLIGHT_RIM_HEX,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.9,
         depthWrite: false,
       })
     );
     beaconRing.rotation.x = -Math.PI / 2;
-    beaconRing.position.y = 0.05;
-    beaconRing.renderOrder = 9;
+    beaconRing.position.y = 0.08;
+    beaconRing.renderOrder = 11;
     beaconGroup.add(beaconRing);
+
+    const beaconInnerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.46, 28),
+      new THREE.MeshBasicMaterial({
+        color: SPOTLIGHT_AMBER_HEX,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      })
+    );
+    beaconInnerRing.rotation.x = -Math.PI / 2;
+    beaconInnerRing.position.y = 0.09;
+    beaconInnerRing.renderOrder = 11;
+    beaconGroup.add(beaconInnerRing);
+
     scene.add(beaconGroup);
 
     /* ==================== 3. ARCHITECTURAL DIORAMA OBJECTS ==================== */
@@ -2199,6 +2283,7 @@ export function Campus3DGuide({
 
     /* ==================== 6. SPOTLIGHT HIGHLIGHTING + SMART LODGE X-RAY ==================== */
     let activeBeaconAnchor: THREE.Object3D | null = null;
+    let activeCageMat: THREE.MeshBasicMaterial | null = null;
     const beaconWorldPos = new THREE.Vector3();
 
     const updateVisualHighlight = () => {
@@ -2214,9 +2299,9 @@ export function Campus3DGuide({
         : null;
 
       // Preserve full 3-story spatial reference when inspecting Main Lodge rooms:
-      // - Front rooms (A-F): keep all other floors SOLID; only softly open the active floor so relative floor position is unmistakable!
-      // - Rear rooms (A1-E1): use readable frosted glass on obstructing upper floors so building structure stays clear while the orange room glows inside!
-      // - Detached Villa / Cabin: tint the pitched gable roof warm orange too!
+      // - Front rooms (A-F): keep all other floors SOLID; open active floor shell clearly so luminous cyan-teal volume + 3D white cage shine right through!
+      // - Rear rooms (A1-E1): frosted architectural glass on obstructing upper floors so building structure stays legible while target glows unmistakably inside!
+      // - Detached Villa / Cabin: tint the pitched gable roof electric cyan-teal too!
       const ghostLayers = new Set<ArchLayerTag>();
       const softShellLayers = new Set<ArchLayerTag>();
 
@@ -2258,22 +2343,22 @@ export function Campus3DGuide({
       }
 
       const hasFocus = Boolean(selectedRoomObj);
-      const dimColor = new THREE.Color(0xe6e2da);
+      const dimColor = new THREE.Color(0xcbd2cf);
 
       archRegistry.layerRecords.forEach((rec) => {
         const isGlassPane = rec.baseTransparent;
         if (rec.isRoof && highlightRoofLayer && rec.layer === highlightRoofLayer) {
-          // Detached Villa / Upper Cabin roof turns glowing warm orange together with the walls!
+          // Detached Villa / Upper Cabin roof glows electric cyan-teal with pure-white edges!
           rec.material.color.setHex(
             isSelectedRoof ? SPOTLIGHT_AMBER_HEX : HOVER_AMBER_HEX
           );
           rec.material.transparent = true;
-          rec.material.opacity = isSelectedRoof ? 0.9 : 0.78;
+          rec.material.opacity = isSelectedRoof ? 0.92 : 0.78;
           rec.material.depthWrite = true;
           rec.mesh.castShadow = true;
           if (rec.edgeMat) {
             rec.edgeMat.color.setHex(SPOTLIGHT_RIM_HEX);
-            rec.edgeMat.opacity = 0.95;
+            rec.edgeMat.opacity = 1.0;
           }
         } else if (ghostLayers.has(rec.layer)) {
           // Frosted architectural glass for obstructing floors/decks so 3-story structure stays clearly legible!
@@ -2282,33 +2367,33 @@ export function Campus3DGuide({
           rec.material.transparent = true;
           rec.material.opacity = isDeckSlab
             ? isGlassPane
-              ? 0.08
-              : 0.16
+              ? 0.06
+              : 0.14
             : isGlassPane
-              ? 0.18
-              : 0.34;
+              ? 0.12
+              : 0.24;
           rec.material.depthWrite = false;
           rec.mesh.castShadow = false;
           if (rec.edgeMat) {
             if (rec.baseEdgeColor) rec.edgeMat.color.copy(rec.baseEdgeColor);
-            rec.edgeMat.opacity = isDeckSlab ? 0.2 : 0.46;
+            rec.edgeMat.opacity = isDeckSlab ? 0.2 : 0.42;
           }
         } else if (softShellLayers.has(rec.layer)) {
-          // Balanced translucent shell on the active floor/cabin so the glowing orange volume pops while keeping floor boundaries crisp
+          // Ultra-clear X-ray shell on the active floor/cabin so the glowing cyan volume & 3D white frame jump off the screen!
           rec.material.color.copy(rec.baseColor);
           rec.material.transparent = true;
-          rec.material.opacity = isGlassPane ? 0.22 : 0.44;
+          rec.material.opacity = isGlassPane ? 0.12 : 0.22;
           rec.material.depthWrite = false;
           rec.mesh.castShadow = false;
           if (rec.edgeMat) {
             if (rec.baseEdgeColor) rec.edgeMat.color.copy(rec.baseEdgeColor);
-            rec.edgeMat.opacity = isGlassPane ? 0.28 : 0.56;
+            rec.edgeMat.opacity = isGlassPane ? 0.2 : 0.42;
           }
         } else {
-          // Solid opaque architecture — keeps full building silhouette & spatial context crystal clear
+          // Solid opaque architecture — subtly desaturated when a room is focused so the target commands attention
           rec.material.color.copy(rec.baseColor);
           if (hasFocus && rec.layer !== 'structures' && !isGlassPane) {
-            rec.material.color.lerp(dimColor, 0.18);
+            rec.material.color.lerp(dimColor, 0.34);
           }
           rec.material.transparent = rec.baseTransparent;
           rec.material.opacity = rec.baseOpacity;
@@ -2324,8 +2409,9 @@ export function Campus3DGuide({
         rec.material.needsUpdate = true;
       });
 
-      // Update each room's spotlight volume & 3D beacon (Warm Orange ONLY — zero green/teal boxes!)
+      // Update each room's luminous electric-cyan volume, 3D thick white frame cage & 3D beacon
       activeBeaconAnchor = null;
+      activeCageMat = null;
       roomEntries.forEach((entry, code) => {
         const room = codeMap.get(code);
         if (!room) return;
@@ -2335,24 +2421,32 @@ export function Campus3DGuide({
 
         if (isSelected) {
           entry.floorMat.color.setHex(SPOTLIGHT_AMBER_HEX);
-          entry.floorMat.opacity = 0.94;
+          entry.floorMat.opacity = 0.96;
           entry.volumeMat.color.setHex(SPOTLIGHT_AMBER_HEX);
-          entry.volumeMat.opacity = 0.56;
+          entry.volumeMat.opacity = 0.68;
           entry.wireMat.color.setHex(SPOTLIGHT_RIM_HEX);
           entry.wireMat.opacity = 1.0;
+          entry.cageGroup.visible = true;
+          entry.cageMat.color.setHex(SPOTLIGHT_RIM_HEX);
+          entry.cageMat.opacity = 0.96;
           activeBeaconAnchor = entry.beaconAnchorObj;
+          activeCageMat = entry.cageMat;
         } else if (isHovered) {
           entry.floorMat.color.setHex(HOVER_AMBER_HEX);
-          entry.floorMat.opacity = 0.62;
+          entry.floorMat.opacity = 0.72;
           entry.volumeMat.color.setHex(HOVER_AMBER_HEX);
-          entry.volumeMat.opacity = 0.26;
-          entry.wireMat.color.setHex(SPOTLIGHT_AMBER_HEX);
-          entry.wireMat.opacity = 0.88;
+          entry.volumeMat.opacity = 0.36;
+          entry.wireMat.color.setHex(SPOTLIGHT_RIM_HEX);
+          entry.wireMat.opacity = 0.92;
+          entry.cageGroup.visible = true;
+          entry.cageMat.color.setHex(HOVER_AMBER_HEX);
+          entry.cageMat.opacity = 0.72;
         } else {
           // Clean zero-clutter default state: let solid architectural materials shine!
           entry.floorMat.opacity = 0;
           entry.volumeMat.opacity = 0;
           entry.wireMat.opacity = 0;
+          entry.cageGroup.visible = false;
         }
       });
 
@@ -2616,18 +2710,22 @@ export function Campus3DGuide({
         }
       }
 
-      // Gently animate the 3D spotlight beacon above the selected room
+      // Gently animate the 3D spotlight beacon & luminous 3D room cage above/around the selected room
       if (activeBeaconAnchor && beaconGroup.visible) {
         activeBeaconAnchor.getWorldPosition(beaconWorldPos);
-        const pulse = Math.sin(nowMs * 0.0045);
+        const pulse = Math.sin(nowMs * 0.0048);
+        const norm = pulse * 0.5 + 0.5;
         beaconGroup.position.set(
           beaconWorldPos.x,
-          beaconWorldPos.y + pulse * 0.16,
+          beaconWorldPos.y + pulse * 0.2,
           beaconWorldPos.z
         );
-        beaconCone.rotation.y = nowMs * 0.002;
-        const ringScale = 1 + (pulse * 0.5 + 0.5) * 0.35;
-        beaconRing.scale.setScalar(ringScale);
+        beaconCone.rotation.y = nowMs * 0.0024;
+        beaconRing.scale.setScalar(1 + norm * 0.45);
+        beaconInnerRing.scale.setScalar(0.92 + (1 - norm) * 0.25);
+        if (activeCageMat) {
+          activeCageMat.opacity = 0.78 + norm * 0.22;
+        }
       }
 
       // Adaptive polar-angle clearance: when orbiting toward the uphill rear (-Z),

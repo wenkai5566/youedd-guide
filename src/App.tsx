@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Check,
-  LayoutGrid,
+  Layers,
   List,
   Share2,
 } from 'lucide-react';
@@ -273,8 +273,8 @@ export function App() {
             className={`guide-nav-btn ${activeTab === '2d' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('2d')}
           >
-            <LayoutGrid size={15} aria-hidden="true" />
-            <span>2D 平面</span>
+            <Layers size={15} aria-hidden="true" />
+            <span>2.5D 導覽</span>
           </button>
           <button
             type="button"
@@ -351,6 +351,12 @@ export function App() {
         {activeTab === 'directory' && (
           <div className="guide-scroll-page">
             <GuestDirectory
+              selectedRoomId={selectedRoomId}
+              selectedFacilityId={selectedFacilityId}
+              selectedParkingId={selectedParkingId}
+              onPreviewRoom={(room) => handleSelectRoom(room, false)}
+              onPreviewFacility={(fac) => handleSelectFacility(fac.id, false)}
+              onPreviewParking={(spot) => handleSelectParking(spot, false)}
               onLocateRoomIn3D={(room) => handleSelectRoom(room, true)}
               onLocateParkingIn3D={(spot) => handleSelectParking(spot, true)}
               onLocateFacilityIn3D={(fac) => handleSelectFacility(fac.id, true)}

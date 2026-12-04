@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
+  Camera,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  ExternalLink,
   Link2,
   MapPin,
+  Maximize2,
   ParkingSquare,
   Share2,
   Sparkles,
@@ -39,6 +44,310 @@ function getSelectedKey(selected: SelectedSpot): string {
   return `facility:${selected.facility.id}`;
 }
 
+interface OfficialPhotoGalleryProps {
+  title: string;
+  photos: string[];
+  officialUrl?: string;
+}
+
+function OfficialPhotoGallery({
+  title,
+  photos,
+  officialUrl,
+}: OfficialPhotoGalleryProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const lightboxTitleId = useId();
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const validPhotos = photos.filter((u) => !failedUrls.has(u));
+  const safeIndex =
+    validPhotos.length > 0 ? Math.min(activeIndex, validPhotos.length - 1) : 0;
+  const activeUrl = validPhotos[safeIndex];
+
+  // Safari fallback for closedby="any" light dismiss (following modern-web-guidance dialog spec)
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const handleClose = () => {
+      dialog.returnValue = '';
+      setIsLightboxOpen(false);
+    };
+    dialog.addEventListener('close', handleClose);
+
+    if ('closedBy' in HTMLDialogElement.prototype) {
+      return () => {
+        dialog.removeEventListener('close', handleClose);
+      };
+    }
+
+    let pressedOutside = false;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
+
+  // Keyboard arrow navigation while native modal lightbox is open (Esc is handled natively by <dialog>)
+  useEffect(() => {
+    if (!isLightboxOpen || validPhotos.length <= 1) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setActiveIndex((i) => (i - 1 + validPhotos.length) % validPhotos.length);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setActiveIndex((i) => (i + 1) % validPhotos.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLightboxOpen, validPhotos.length]);
+
+  const openLightbox = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open || !activeUrl) return;
+    dialog.showModal();
+    setIsLightboxOpen(true);
+  };
+
+  const closeLightbox = () => {
+    dialogRef.current?.close();
+  };
+
+  const goPrev = () => {
+    if (validPhotos.length <= 1) return;
+    setActiveIndex((i) => (i - 1 + validPhotos.length) % validPhotos.length);
+  };
+
+  const goNext = () => {
+    if (validPhotos.length <= 1) return;
+    setActiveIndex((i) => (i + 1) % validPhotos.length);
+  };
+
+  const markFailed = (url: string) => {
+    setFailedUrls((prev) => {
+      if (prev.has(url)) return prev;
+      const next = new Set(prev);
+      next.add(url);
+      return next;
+    });
+  };
+
+  if (validPhotos.length === 0) {
+    if (!officialUrl) return null;
+    return (
+      <div className="guide-gallery-fallback">
+        <Camera size={16} aria-hidden="true" />
+        <span>實景照片暫時無法載入</span>
+        <a
+          href={officialUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="guide-gallery-fallback-link"
+        >
+          前往官網相簿
+          <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="guide-gallery">
+      <div className="guide-gallery-stage">
+        <button
+          type="button"
+          className="guide-gallery-hero-btn"
+          aria-label={`放大檢視 ${title} 官網實景照片（第 ${safeIndex + 1} 張，共 ${validPhotos.length} 張）`}
+          onClick={openLightbox}
+        >
+          <img
+            src={activeUrl}
+            alt={`${title} 官網實景照片 ${safeIndex + 1}`}
+            className="guide-gallery-hero-img"
+            referrerPolicy="no-referrer"
+            onError={() => markFailed(activeUrl)}
+          />
+          <span className="guide-gallery-zoom-badge" aria-hidden="true">
+            <Maximize2 size={12} />
+            放大
+          </span>
+        </button>
+
+        <span className="guide-gallery-counter" aria-live="polite">
+          <Camera size={11} aria-hidden="true" />
+          {safeIndex + 1} / {validPhotos.length}
+        </span>
+
+        {validPhotos.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="guide-gallery-nav is-prev"
+              aria-label="上一張照片"
+              onClick={goPrev}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="guide-gallery-nav is-next"
+              aria-label="下一張照片"
+              onClick={goNext}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {validPhotos.length > 1 && (
+        <div className="guide-gallery-thumbs" role="list" aria-label="實景相片縮圖列">
+          {validPhotos.map((url, idx) => (
+            <button
+              key={url}
+              type="button"
+              role="listitem"
+              className={`guide-gallery-thumb ${idx === safeIndex ? 'is-active' : ''}`}
+              aria-label={`切換至第 ${idx + 1} 張照片`}
+              aria-current={idx === safeIndex ? 'true' : undefined}
+              onClick={() => setActiveIndex(idx)}
+            >
+              <img
+                src={url}
+                alt=""
+                loading="lazy"
+                fetchPriority="low"
+                referrerPolicy="no-referrer"
+                onError={() => markFailed(url)}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Native <dialog> Fullscreen Photo Lightbox (modern-web-guidance dialog spec) */}
+      <dialog
+        ref={dialogRef}
+        className="guide-lightbox-dialog"
+        aria-labelledby={lightboxTitleId}
+        {...({ closedby: 'any' } as Record<string, string>)}
+      >
+        <div className="guide-lightbox-bar">
+          <h1 id={lightboxTitleId} className="guide-lightbox-title">
+            {title}
+            <span className="guide-lightbox-count">
+              {safeIndex + 1} / {validPhotos.length}
+            </span>
+          </h1>
+          <div className="guide-lightbox-actions">
+            {officialUrl && (
+              <a
+                href={officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="guide-lightbox-ext"
+              >
+                官網完整相簿
+                <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            )}
+            <button
+              type="button"
+              className="guide-lightbox-close"
+              aria-label="關閉大圖燈箱"
+              autoFocus
+              onClick={closeLightbox}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="guide-lightbox-stage">
+          {validPhotos.length > 1 && (
+            <button
+              type="button"
+              className="guide-lightbox-nav is-prev"
+              aria-label="上一張照片"
+              onClick={goPrev}
+            >
+              <ChevronLeft size={22} aria-hidden="true" />
+            </button>
+          )}
+
+          {isLightboxOpen && activeUrl && (
+            <img
+              src={activeUrl}
+              alt={`${title} 官網實景大圖 ${safeIndex + 1}`}
+              className="guide-lightbox-img"
+              referrerPolicy="no-referrer"
+            />
+          )}
+
+          {validPhotos.length > 1 && (
+            <button
+              type="button"
+              className="guide-lightbox-nav is-next"
+              aria-label="下一張照片"
+              onClick={goNext}
+            >
+              <ChevronRight size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {validPhotos.length > 1 && (
+          <div className="guide-lightbox-thumbs">
+            {validPhotos.map((url, idx) => (
+              <button
+                key={url}
+                type="button"
+                className={`guide-lightbox-thumb ${idx === safeIndex ? 'is-active' : ''}`}
+                aria-label={`查看第 ${idx + 1} 張大圖`}
+                onClick={() => setActiveIndex(idx)}
+              >
+                <img
+                  src={url}
+                  alt=""
+                  loading="lazy"
+                  fetchPriority="low"
+                  referrerPolicy="no-referrer"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+}
+
 export function SpotDetailSheet({
   selected,
   copiedSpotKey,
@@ -61,6 +370,7 @@ export function SpotDetailSheet({
     const nearbyParking = PARKING_SPOTS.find((p) => p.id === room.nearbyParkingId);
     const spotKey = room.code;
     const isCopied = copiedSpotKey === spotKey;
+    const coverPhoto = room.photos?.[0];
     const compactPrice = room.rateTiers
       ? `平日 NT$ ${room.rateTiers[0].standardRate.toLocaleString()} 起`
       : `平日 $${room.standardRate.toLocaleString()} ／ 假日 $${room.weekendRate.toLocaleString()}`;
@@ -71,21 +381,40 @@ export function SpotDetailSheet({
         aria-label={`${room.name} 詳細介紹`}
       >
         <div className="guide-sheet-head">
-          <div className="guide-sheet-title-wrap">
-            <span
-              className="guide-sheet-pill"
-              style={{ backgroundColor: cat.cssSoft, color: cat.cssFill }}
-            >
-              {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟'}
-            </span>
-            <h3>{room.name}</h3>
-            <div className="guide-sheet-compact-meta">
-              <span>
-                標準 {room.standardCapacity} 人
-                {room.maxCapacity > room.standardCapacity ? `（最多 ${room.maxCapacity}）` : ''}
+          <div className="guide-sheet-head-lead">
+            {coverPhoto && !isMobileExpanded && (
+              <button
+                type="button"
+                className="guide-sheet-mini-thumb"
+                aria-label="展開查看官網實景照片"
+                onClick={toggleMobileExpand}
+              >
+                <img
+                  src={coverPhoto}
+                  alt={`${room.name} 縮圖`}
+                  referrerPolicy="no-referrer"
+                />
+                {room.photos && room.photos.length > 1 && (
+                  <span className="guide-sheet-mini-count">{room.photos.length}</span>
+                )}
+              </button>
+            )}
+            <div className="guide-sheet-title-wrap">
+              <span
+                className="guide-sheet-pill"
+                style={{ backgroundColor: cat.cssSoft, color: cat.cssFill }}
+              >
+                {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟'}
               </span>
-              <span>·</span>
-              <strong>{compactPrice}</strong>
+              <h3>{room.name}</h3>
+              <div className="guide-sheet-compact-meta">
+                <span>
+                  標準 {room.standardCapacity} 人
+                  {room.maxCapacity > room.standardCapacity ? `（最多 ${room.maxCapacity}）` : ''}
+                </span>
+                <span>·</span>
+                <strong>{compactPrice}</strong>
+              </div>
             </div>
           </div>
 
@@ -96,7 +425,7 @@ export function SpotDetailSheet({
               aria-expanded={isMobileExpanded}
               onClick={toggleMobileExpand}
             >
-              <span>{isMobileExpanded ? '收合' : '詳情'}</span>
+              <span>{isMobileExpanded ? '收合' : '相片詳情'}</span>
               {isMobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
             </button>
             <button
@@ -111,6 +440,15 @@ export function SpotDetailSheet({
         </div>
 
         <div className="guide-sheet-body">
+          {room.photos && room.photos.length > 0 && (
+            <OfficialPhotoGallery
+              key={selectionKey}
+              title={room.name}
+              photos={room.photos}
+              officialUrl={room.officialUrl}
+            />
+          )}
+
           <p className="guide-sheet-desc">{room.description}</p>
 
           <div className="guide-sheet-tags">
@@ -174,6 +512,17 @@ export function SpotDetailSheet({
                 <ParkingSquare size={14} />
                 建議停放：{nearbyParking.title}（{nearbyParking.capacity}車）
               </button>
+            )}
+            {room.officialUrl && (
+              <a
+                href={room.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="guide-link-chip is-official"
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                前往官網查看此房型完整相簿
+              </a>
             )}
           </div>
         </div>
@@ -256,6 +605,7 @@ export function SpotDetailSheet({
 
   const { facility } = selected;
   const isCopied = copiedSpotKey === facility.id;
+  const coverPhoto = facility.photos?.[0];
 
   return (
     <aside
@@ -263,9 +613,25 @@ export function SpotDetailSheet({
       aria-label={`${facility.title} 設施介紹`}
     >
       <div className="guide-sheet-head">
-        <div className="guide-sheet-title-wrap">
-          <span className="guide-sheet-pill is-facility">{facility.badge}</span>
-          <h3>{facility.title}</h3>
+        <div className="guide-sheet-head-lead">
+          {coverPhoto && !isMobileExpanded && (
+            <button
+              type="button"
+              className="guide-sheet-mini-thumb"
+              aria-label="展開查看設施實景照片"
+              onClick={toggleMobileExpand}
+            >
+              <img
+                src={coverPhoto}
+                alt={`${facility.title} 縮圖`}
+                referrerPolicy="no-referrer"
+              />
+            </button>
+          )}
+          <div className="guide-sheet-title-wrap">
+            <span className="guide-sheet-pill is-facility">{facility.badge}</span>
+            <h3>{facility.title}</h3>
+          </div>
         </div>
         <div className="guide-sheet-head-actions">
           <button
@@ -274,7 +640,7 @@ export function SpotDetailSheet({
             aria-expanded={isMobileExpanded}
             onClick={toggleMobileExpand}
           >
-            <span>{isMobileExpanded ? '收合' : '詳情'}</span>
+            <span>{isMobileExpanded ? '收合' : '相片詳情'}</span>
             {isMobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
           </button>
           <button
@@ -289,6 +655,15 @@ export function SpotDetailSheet({
       </div>
 
       <div className="guide-sheet-body">
+        {facility.photos && facility.photos.length > 0 && (
+          <OfficialPhotoGallery
+            key={selectionKey}
+            title={facility.title}
+            photos={facility.photos}
+            officialUrl={facility.officialUrl}
+          />
+        )}
+
         <p className="guide-sheet-desc">{facility.detail}</p>
         <div className="guide-sheet-tags">
           {facility.highlights.map((h) => (
@@ -298,6 +673,20 @@ export function SpotDetailSheet({
             </span>
           ))}
         </div>
+
+        {facility.officialUrl && (
+          <div className="guide-sheet-links">
+            <a
+              href={facility.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="guide-link-chip is-official"
+            >
+              <ExternalLink size={14} aria-hidden="true" />
+              前往官網查看設施相簿
+            </a>
+          </div>
+        )}
       </div>
 
       <div className="guide-sheet-foot">

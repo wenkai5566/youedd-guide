@@ -1,3 +1,5 @@
+import { OFFICIAL_FACILITY_MEDIA, OFFICIAL_ROOM_MEDIA } from './officialMedia';
+
 export type BuildingZone = 'xinyue' | 'youde';
 
 export type RoomCategory =
@@ -41,6 +43,8 @@ export interface GuestRoom {
   nearbyParkingId: ParkingSpotId;
   highlights: string[];
   description: string;
+  officialUrl?: string;
+  photos?: string[];
 }
 
 export interface ParkingSpotInfo {
@@ -63,6 +67,8 @@ export interface FacilityInfo {
   zoneId: HighlightZoneId;
   cameraPos: [number, number, number];
   cameraTarget: [number, number, number];
+  officialUrl?: string;
+  photos?: string[];
 }
 
 export const PROPERTY_INFO = {
@@ -110,7 +116,7 @@ export const ROOM_CATEGORY_META: Record<
   },
 };
 
-export const GUEST_ROOMS: GuestRoom[] = [
+const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-a',
     code: 'A',
@@ -390,6 +396,11 @@ export const GUEST_ROOMS: GuestRoom[] = [
   },
 ];
 
+export const GUEST_ROOMS: GuestRoom[] = BASE_GUEST_ROOMS.map((room) => ({
+  ...room,
+  ...OFFICIAL_ROOM_MEDIA[room.id],
+}));
+
 export const PARKING_SPOTS: ParkingSpotInfo[] = [
   {
     id: 'parking-main',
@@ -423,7 +434,7 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
   },
 ];
 
-export const PUBLIC_FACILITIES: FacilityInfo[] = [
+const BASE_PUBLIC_FACILITIES: FacilityInfo[] = [
   {
     id: 'dining',
     title: '餐廳（早餐／烹煮區）與棚下區',
@@ -455,6 +466,11 @@ export const PUBLIC_FACILITIES: FacilityInfo[] = [
     cameraTarget: [4.2, 3.0, 2.0],
   },
 ];
+
+export const PUBLIC_FACILITIES: FacilityInfo[] = BASE_PUBLIC_FACILITIES.map((fac) => ({
+  ...fac,
+  ...OFFICIAL_FACILITY_MEDIA[fac.id],
+}));
 
 export const ZONE_TABS: Array<{ id: HighlightZoneId; label: string }> = [
   { id: 'all', label: '全園區' },
