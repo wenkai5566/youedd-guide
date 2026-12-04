@@ -339,7 +339,11 @@ export function App() {
           <div className="guide-scroll-page">
             <Floorplan2DGuide
               selectedRoomId={selectedRoomId}
+              selectedParkingId={selectedParkingId}
+              selectedFacilityId={selectedFacilityId}
               onSelectRoom={(room) => handleSelectRoom(room, false)}
+              onSelectParking={(spot) => handleSelectParking(spot, false)}
+              onSelectFacility={(id) => handleSelectFacility(id, false)}
             />
           </div>
         )}

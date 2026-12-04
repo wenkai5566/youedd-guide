@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { getWindowGlowTexture } from './lowPolyAssets';
 
 /**
- * Architectural Diorama Geometry & Material Helpers
+ * Low Poly 3D Architectural Diorama Helpers (步道版 1 質感精修｜融合空拍實景)
  *
- * Uses lit MeshStandardMaterial with soft shadows, tactile matte roughness,
- * crisp low-opacity architectural ink lines, and layer-tagged ghosting (X-Ray)
- * so upper lodge floors or decks automatically become translucent when inspecting
- * rooms underneath.
+ * Uses crisp flat-shaded MeshStandardMaterial with soft directional shadows,
+ * subtle architectural edge lines, gradient glowing window glass, wooden cabin doors,
+ * 3-tier alpine pine trees, and layer-tagged ghosting (X-Ray) so upper lodge floors
+ * or decks become translucent when inspecting rooms underneath.
  */
 
 export type ArchLayerTag =
@@ -43,6 +44,7 @@ export interface ArchMaterialRegistry {
   roofMats: THREE.MeshStandardMaterial[];
   buildingEdgeMats: THREE.LineBasicMaterial[];
   treeCanopyMats: THREE.MeshStandardMaterial[];
+  windowGlassMats: THREE.MeshStandardMaterial[];
   layerRecords: LayerMaterialRecord[];
 }
 
@@ -53,6 +55,7 @@ export function createArchRegistry(): ArchMaterialRegistry {
     roofMats: [],
     buildingEdgeMats: [],
     treeCanopyMats: [],
+    windowGlassMats: [],
     layerRecords: [],
   };
 }
@@ -84,10 +87,10 @@ export function addDioramaBox(
 ): THREE.Mesh {
   const {
     fill = 0xfaf8f4,
-    roughness = 0.88,
+    roughness = 0.86,
     opacity = 1,
-    edgeColor = 0x3b4856,
-    edgeOpacity = 0.34,
+    edgeColor = 0x5c5347,
+    edgeOpacity = 0.24,
     noEdges = false,
     castShadow = opacity >= 0.85,
     receiveShadow = true,
@@ -103,6 +106,7 @@ export function addDioramaBox(
     color: fill,
     roughness,
     metalness: 0.02,
+    flatShading: true,
     transparent: isTransparent,
     opacity,
     depthWrite: !isTransparent,
@@ -117,13 +121,14 @@ export function addDioramaBox(
   mesh.receiveShadow = receiveShadow;
   mesh.renderOrder = renderOrder;
 
+  const cleanEdgeOpacity = Math.min(0.36, edgeOpacity);
   let edgeMat: THREE.LineBasicMaterial | undefined;
   if (!noEdges) {
     const edges = new THREE.EdgesGeometry(geo, 20);
     edgeMat = new THREE.LineBasicMaterial({
       color: edgeColor,
       transparent: true,
-      opacity: edgeOpacity,
+      opacity: cleanEdgeOpacity,
     });
     mesh.add(new THREE.LineSegments(edges, edgeMat));
     if (registry && (role === 'lodge' || role === 'cabin' || role === 'roof')) {
@@ -146,7 +151,8 @@ export function addDioramaBox(
       baseDepthWrite: !isTransparent,
       baseCastShadow: castShadow,
       edgeMat,
-      baseEdgeOpacity: edgeOpacity,
+      baseEdgeColor: edgeMat ? edgeMat.color.clone() : undefined,
+      baseEdgeOpacity: cleanEdgeOpacity,
     });
   }
 
@@ -171,7 +177,7 @@ export function addPitchedGableRoof(
 ): THREE.Mesh {
   const {
     roofColor = 0x5c5650,
-    edgeColor = 0x35312e,
+    edgeColor = 0x3b3530,
     registry,
     layer = 'structures',
   } = opts;
@@ -194,8 +200,9 @@ export function addPitchedGableRoof(
 
   const mat = new THREE.MeshStandardMaterial({
     color: roofColor,
-    roughness: 0.86,
+    roughness: 0.82,
     metalness: 0.04,
+    flatShading: true,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
@@ -210,7 +217,7 @@ export function addPitchedGableRoof(
   const edgeMat = new THREE.LineBasicMaterial({
     color: edgeColor,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.34,
   });
   mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(extrudeGeo, 18), edgeMat));
 
@@ -228,7 +235,7 @@ export function addPitchedGableRoof(
       baseCastShadow: true,
       edgeMat,
       baseEdgeColor: edgeMat.color.clone(),
-      baseEdgeOpacity: 0.45,
+      baseEdgeOpacity: 0.34,
       isRoof: true,
     });
   }
@@ -237,7 +244,7 @@ export function addPitchedGableRoof(
   return mesh;
 }
 
-/** Architectural window with bright sunlit sky-tinted glass pane & crisp 3D warm-white frame/mullions */
+/** Architectural window with gradient warm-glow / morning-sky glass & deep 3D frame */
 export function addArchitecturalWindow(
   parent: THREE.Object3D,
   w: number,
@@ -254,61 +261,40 @@ export function addArchitecturalWindow(
   group.position.set(x, y, z);
   group.rotation.y = rotY;
 
-  // High-opacity sunlit sky-blue glass prevents complementary orange wood walls underneath from mixing into muddy gray
+  // Gradient glowing interior window glass (switches map & emissive cleanly with time-of-day mode)
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0xa6d0eb,
-    roughness: 0.2,
-    metalness: 0.08,
+    color: 0xffffff,
+    map: getWindowGlowTexture('sunset'),
+    emissive: 0xe6952e,
+    emissiveIntensity: 0.44,
+    roughness: 0.24,
+    metalness: 0.05,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.96,
     side: THREE.DoubleSide,
   });
+  if (registry) registry.windowGlassMats.push(glassMat);
+
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
   glass.renderOrder = 3;
   group.add(glass);
 
-  // Subtle upper sky reflection sheen band inside the glass so windows read unmistakably as glass
-  const sheenMat = new THREE.MeshStandardMaterial({
-    color: 0xeaf6fd,
-    roughness: 0.15,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.38,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.92, h * 0.28), sheenMat);
-  sheen.position.set(0, h * 0.26, 0.004);
-  sheen.renderOrder = 3;
-  group.add(sheen);
-  if (registry) {
-    registry.layerRecords.push({
-      layer,
-      mesh: sheen,
-      material: sheenMat,
-      baseColor: sheenMat.color.clone(),
-      baseOpacity: 0.36,
-      baseTransparent: true,
-      baseDepthWrite: false,
-      baseCastShadow: false,
-    });
-  }
-
-  // Crisp 3D warm-white outer frame & vertical mullion bars
-  const frameT = 0.055;
-  const frameD = 0.032;
-  const mullionT = 0.038;
-  const frameColor = 0xf5f2ea;
+  // Crisp deeper 3D warm-cream outer frame & vertical mullion bars for sculptural shadow relief
+  const frameT = 0.062;
+  const frameD = 0.062;
+  const mullionT = 0.04;
+  const frameColor = 0xf4eee3;
   const frameMat = new THREE.MeshStandardMaterial({
     color: frameColor,
-    roughness: 0.72,
-    metalness: 0.02,
+    roughness: 0.82,
+    metalness: 0.0,
+    flatShading: true,
     transparent: false,
     opacity: 1,
   });
   const addBar = (bw: number, bh: number, bx: number, by: number) => {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, frameD), frameMat);
-    bar.position.set(bx, by, frameD * 0.45);
+    bar.position.set(bx, by, frameD * 0.48);
     bar.renderOrder = 4;
     group.add(bar);
     if (registry) {
@@ -326,10 +312,10 @@ export function addArchitecturalWindow(
   };
   const hw = w / 2;
   const hh = h / 2;
-  addBar(w + frameT, frameT, 0, hh); // top frame
-  addBar(w + frameT, frameT, 0, -hh); // bottom sill
-  addBar(frameT, h, -hw, 0); // left jamb
-  addBar(frameT, h, hw, 0); // right jamb
+  addBar(w + frameT, frameT, 0, hh);
+  addBar(w + frameT, frameT, 0, -hh);
+  addBar(frameT, h, -hw, 0);
+  addBar(frameT, h, hw, 0);
   for (let i = 1; i < panels; i++) {
     const px = -hw + (w * i) / panels;
     addBar(mullionT, h - frameT, px, 0);
@@ -341,7 +327,7 @@ export function addArchitecturalWindow(
       mesh: glass,
       material: glassMat,
       baseColor: glassMat.color.clone(),
-      baseOpacity: 0.94,
+      baseOpacity: 0.96,
       baseTransparent: true,
       baseDepthWrite: false,
       baseCastShadow: false,
@@ -349,6 +335,350 @@ export function addArchitecturalWindow(
   }
 
   parent.add(group);
+}
+
+/**
+ * Crisp Low Poly architectural door supporting front, left (-PI/2), and right (+PI/2) walls
+ * in three authentic campus styles: 'cabin', 'villa' (optional red doormat), and 'lodge-glass'.
+ */
+export function addWoodenCabinDoor(
+  parent: THREE.Object3D,
+  w: number,
+  h: number,
+  x: number,
+  baseY: number,
+  z: number,
+  registry?: ArchMaterialRegistry,
+  layer: ArchLayerTag = 'lower-cabins',
+  rotY = 0,
+  style: 'cabin' | 'villa' | 'lodge-glass' = 'cabin',
+  hasRedMat = false
+) {
+  const group = new THREE.Group();
+  group.position.set(x, baseY + h * 0.5, z);
+  group.rotation.y = rotY;
+
+  const isLodgeGlass = style === 'lodge-glass';
+  const isVilla = style === 'villa';
+  const frameColor = isLodgeGlass ? 0x3b444f : 0xf4eee3;
+
+  const panelMat = isLodgeGlass
+    ? new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: getWindowGlowTexture('sunset'),
+        emissive: 0xe6952e,
+        emissiveIntensity: 0.44,
+        roughness: 0.24,
+        metalness: 0.06,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshStandardMaterial({
+        color: isVilla ? 0xe9e2d6 : 0x7b5d44,
+        roughness: 0.86,
+        metalness: 0.0,
+        flatShading: true,
+      });
+
+  if (isLodgeGlass && registry) {
+    registry.windowGlassMats.push(panelMat);
+  }
+
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, h - 0.08, 0.04), panelMat);
+  panel.position.z = 0.012;
+  panel.renderOrder = 3;
+  group.add(panel);
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: frameColor,
+    roughness: 0.82,
+    metalness: 0.0,
+    flatShading: true,
+  });
+  const addBar = (bw: number, bh: number, bx: number, by: number, bd = 0.068) => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), frameMat);
+    bar.position.set(bx, by, bd * 0.45);
+    bar.renderOrder = 4;
+    group.add(bar);
+    if (registry) {
+      registry.layerRecords.push({
+        layer,
+        mesh: bar,
+        material: frameMat,
+        baseColor: new THREE.Color(frameColor),
+        baseOpacity: 1,
+        baseTransparent: false,
+        baseDepthWrite: true,
+        baseCastShadow: false,
+      });
+    }
+  };
+  const hw = w / 2;
+  const hh = h / 2;
+  const ft = 0.065;
+  addBar(w + ft, ft, 0, hh);
+  addBar(w + ft, ft, 0, -hh);
+  addBar(ft, h, -hw, 0);
+  addBar(ft, h, hw, 0);
+
+  if (isLodgeGlass) {
+    // Double glass lobby door center mullion + transom rail
+    addBar(0.055, h - ft, 0, 0, 0.062);
+    addBar(w - ft, 0.045, 0, hh * 0.45, 0.055);
+  } else if (isVilla) {
+    // Clean villa door brass knob
+    const knob = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.14, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0xb88c4a, roughness: 0.45, flatShading: true })
+    );
+    knob.position.set(hw * 0.56, -0.05, 0.055);
+    group.add(knob);
+  } else {
+    // Cabin door subtle lattice crossbars
+    addBar(w - ft, 0.032, 0, 0.14, 0.045);
+    addBar(w - ft, 0.032, 0, -0.32, 0.045);
+    addBar(0.032, h - ft, 0, 0, 0.045);
+  }
+
+  if (hasRedMat) {
+    const matMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.96, 0.03, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0xb83830, roughness: 0.92, flatShading: true })
+    );
+    matMesh.position.set(0, -hh + 0.02, 0.34);
+    matMesh.receiveShadow = true;
+    group.add(matMesh);
+  }
+
+  if (registry) {
+    registry.layerRecords.push({
+      layer,
+      mesh: panel,
+      material: panelMat,
+      baseColor: panelMat.color.clone(),
+      baseOpacity: isLodgeGlass ? 0.96 : 1,
+      baseTransparent: isLodgeGlass,
+      baseDepthWrite: !isLodgeGlass,
+      baseCastShadow: false,
+    });
+  }
+
+  parent.add(group);
+}
+
+/**
+ * Authentic OPEN-UNDERSIDE (floating stringer) wooden staircase beside the lower view cabins.
+ * Completely transparent underneath so the lawn & Tier 2 stone retaining wall behind it stay 100% visible!
+ */
+export function addOpenWoodenStairs(
+  parent: THREE.Object3D,
+  xTop: number,
+  xBot: number,
+  yTop: number,
+  yBot: number,
+  z: number,
+  width = 1.12,
+  steps = 10,
+  registry?: ArchMaterialRegistry
+) {
+  const dx = xBot - xTop;
+  const dy = yBot - yTop;
+  const runLen = Math.hypot(dx, dy);
+  const pitch = Math.atan2(dy, dx);
+  const midX = (xTop + xBot) * 0.5;
+  const midY = (yTop + yBot) * 0.5;
+
+  const woodFill = 0x99653a;
+  const treadFill = 0xb57d4a;
+  const railFill = 0x7d4e29;
+
+  // Twin sloped open wooden side stringers (zero solid fill underneath!)
+  for (const dz of [-width * 0.44, width * 0.44]) {
+    const stringer = new THREE.Mesh(
+      new THREE.BoxGeometry(runLen + 0.16, 0.2, 0.1),
+      new THREE.MeshStandardMaterial({
+        color: woodFill,
+        roughness: 0.86,
+        flatShading: true,
+      })
+    );
+    stringer.position.set(midX, midY - 0.06, z + dz);
+    stringer.rotation.z = pitch;
+    stringer.castShadow = true;
+    stringer.receiveShadow = true;
+    parent.add(stringer);
+  }
+
+  // Individual floating wooden stair treads (open gap between every tread!)
+  const stepDx = dx / steps;
+  const stepDy = dy / steps;
+  const treadW = Math.abs(stepDx) * 0.92;
+  for (let i = 0; i < steps; i++) {
+    const sx = xTop + stepDx * (i + 0.5);
+    const sy = yTop + stepDy * (i + 0.5);
+    addDioramaBox(parent, treadW, 0.075, width, sx, sy, z, {
+      fill: treadFill,
+      edgeColor: 0x6b4322,
+      edgeOpacity: 0.35,
+      registry,
+      layer: 'structures',
+    });
+  }
+
+  // Slim twin vertical support posts ONLY near top landing so middle & lower underside remain completely open
+  for (const dz of [-width * 0.42, width * 0.42]) {
+    addDioramaBox(parent, 0.1, yTop - yBot, 0.1, xTop - Math.sign(dx) * 0.1, (yTop + yBot) * 0.5, z + dz, {
+      fill: railFill,
+      noEdges: true,
+      registry,
+      layer: 'structures',
+    });
+  }
+
+  // Sloped 3D wooden handrails + balusters on both sides
+  const railH = 0.78;
+  for (const dz of [-width * 0.46, width * 0.46]) {
+    const handrail = new THREE.Mesh(
+      new THREE.BoxGeometry(runLen + 0.18, 0.065, 0.065),
+      new THREE.MeshStandardMaterial({
+        color: railFill,
+        roughness: 0.86,
+        flatShading: true,
+      })
+    );
+    handrail.position.set(midX, midY + railH, z + dz);
+    handrail.rotation.z = pitch;
+    handrail.castShadow = true;
+    parent.add(handrail);
+
+    const midRail = handrail.clone();
+    midRail.position.y = midY + railH * 0.52;
+    parent.add(midRail);
+
+    for (let p = 0; p <= 4; p++) {
+      const t = p / 4;
+      const px = xTop + dx * t;
+      const py = yTop + dy * t;
+      addDioramaBox(parent, 0.065, railH + 0.06, 0.065, px, py + railH * 0.5, z + dz, {
+        fill: railFill,
+        noEdges: true,
+        registry,
+        layer: 'structures',
+      });
+    }
+  }
+}
+
+/**
+ * Option B: Open-underside Side Deck stairs shifted east with a top connecting landing bridge
+ * so the owner's right-side entrance door has a wide, completely unobstructed entry walkway!
+ */
+export function addOffsetOpenSideStairs(
+  parent: THREE.Object3D,
+  width: number,
+  zTop: number,
+  zBot: number,
+  yTop: number,
+  yBot: number,
+  bridgeSpanX: number,
+  steps = 10,
+  registry?: ArchMaterialRegistry
+) {
+  const dz = zBot - zTop;
+  const dy = yBot - yTop;
+  const runLen = Math.hypot(dz, dy);
+  const pitch = Math.atan2(dy, dz);
+  const midZ = (zTop + zBot) * 0.5;
+  const midY = (yTop + yBot) * 0.5;
+
+  // 1. Top connecting bridge landing from Side Deck East edge (-bridgeSpanX) to stair top (0)
+  const bridgeLen = bridgeSpanX + width * 0.5;
+  addDioramaBox(parent, bridgeLen, 0.16, 1.12, -bridgeSpanX * 0.5, yTop - 0.06, zTop - 0.45, {
+    fill: 0xd9d4ca,
+    edgeColor: 0x736c62,
+    edgeOpacity: 0.4,
+    registry,
+    layer: 'structures',
+  });
+  // Support legs on the outer east edge of the landing (zero blockage in front of the owner's door on the west!)
+  for (const lz of [zTop - 0.92, zTop + 0.02]) {
+    addDioramaBox(parent, 0.11, yTop - yBot, 0.11, width * 0.44, (yTop + yBot) * 0.5, lz, {
+      fill: 0x6b7280,
+      noEdges: true,
+      registry,
+      layer: 'structures',
+    });
+  }
+  // Landing guardrail along back & outer edge
+  addDioramaBox(parent, bridgeLen, 0.055, 0.055, -bridgeSpanX * 0.5, yTop + 0.72, zTop - 0.96, {
+    fill: 0x996d43,
+    noEdges: true,
+    registry,
+    layer: 'structures',
+  });
+
+  // 2. Open-underside sloped side stringers descending forward (+Z)
+  for (const sx of [-width * 0.44, width * 0.44]) {
+    const stringer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.2, runLen + 0.14),
+      new THREE.MeshStandardMaterial({
+        color: 0x8f8a80,
+        roughness: 0.88,
+        flatShading: true,
+      })
+    );
+    stringer.position.set(sx, midY - 0.06, midZ);
+    stringer.rotation.x = -pitch;
+    stringer.castShadow = true;
+    stringer.receiveShadow = true;
+    parent.add(stringer);
+  }
+
+  // 3. Individual floating stone-gray treads (open underside!)
+  const stepDz = dz / steps;
+  const stepDy = dy / steps;
+  const treadD = Math.abs(stepDz) * 0.92;
+  for (let i = 0; i < steps; i++) {
+    const sz = zTop + stepDz * (i + 0.5);
+    const sy = yTop + stepDy * (i + 0.5);
+    addDioramaBox(parent, width, 0.075, treadD, 0, sy, sz, {
+      fill: 0xded9cf,
+      edgeColor: 0x736c62,
+      edgeOpacity: 0.36,
+      registry,
+      layer: 'structures',
+    });
+  }
+
+  // 4. Clean handrails along both sides of the descending open stairs
+  const railH = 0.76;
+  for (const sx of [-width * 0.46, width * 0.46]) {
+    const handrail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, 0.055, runLen + 0.16),
+      new THREE.MeshStandardMaterial({
+        color: 0x996d43,
+        roughness: 0.86,
+        flatShading: true,
+      })
+    );
+    handrail.position.set(sx, midY + railH, midZ);
+    handrail.rotation.x = -pitch;
+    handrail.castShadow = true;
+    parent.add(handrail);
+
+    for (let p = 0; p <= 4; p++) {
+      const t = p / 4;
+      const pz = zTop + dz * t;
+      const py = yTop + dy * t;
+      addDioramaBox(parent, 0.055, railH + 0.04, 0.055, sx, py + railH * 0.5, pz, {
+        fill: 0x996d43,
+        noEdges: true,
+        registry,
+        layer: 'structures',
+      });
+    }
+  }
 }
 
 /** Full-height panoramic sliding glass door */
@@ -705,49 +1035,46 @@ export function addHillsideSlopeSteps(
 
   const run = Math.abs(endZ - startZ);
   const rise = endY - startY;
-  const slopeLen = Math.hypot(run, rise);
-  const angle = Math.atan2(rise, run);
-  const slopePlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(width + 0.2, slopeLen),
-    new THREE.MeshStandardMaterial({
-      color: 0xd4d0c7,
-      roughness: 0.9,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  );
-  slopePlane.position.set(x, (startY + endY) / 2 + 0.025, (startZ + endZ) / 2);
-  slopePlane.rotation.x = -Math.PI / 2 + angle;
-  slopePlane.receiveShadow = true;
-  parent.add(slopePlane);
-
   const dz = (endZ - startZ) / steps;
   const dy = rise / steps;
-  const treadPts: number[] = [];
-  for (let i = 1; i <= steps; i++) {
-    const sz = startZ + dz * i;
-    const sy = startY + dy * i + 0.04;
-    treadPts.push(x - width / 2, sy, sz, x + width / 2, sy, sz);
+  const treadD = Math.abs(dz) + 0.08;
+  const treadH = Math.max(0.24, Math.abs(dy) + 0.08);
+
+  const treadMat = new THREE.MeshStandardMaterial({
+    color: 0xd8d3ca,
+    roughness: 0.9,
+    metalness: 0.0,
+    flatShading: true,
+  });
+  const treadGeo = new THREE.BoxGeometry(width + 0.14, treadH, treadD);
+  const edgeMat = new THREE.LineBasicMaterial({
+    color: 0x6b645a,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const edgeGeo = new THREE.EdgesGeometry(treadGeo);
+
+  for (let i = 0; i < steps; i++) {
+    const sz = startZ + dz * (i + 0.5);
+    const sy = startY + dy * (i + 1) - treadH * 0.5 + 0.04;
+    const step = new THREE.Mesh(treadGeo, treadMat);
+    step.position.set(x, sy, sz);
+    step.castShadow = true;
+    step.receiveShadow = true;
+    step.add(new THREE.LineSegments(edgeGeo, edgeMat));
+    parent.add(step);
   }
-  const treadGeo = new THREE.BufferGeometry();
-  treadGeo.setAttribute('position', new THREE.Float32BufferAttribute(treadPts, 3));
-  parent.add(
-    new THREE.LineSegments(
-      treadGeo,
-      new THREE.LineBasicMaterial({ color: 0x726b61, transparent: true, opacity: 0.65 })
-    )
-  );
   parent.add(
     new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(x + width / 2 + 0.06, startY + 0.64, startZ),
-        new THREE.Vector3(x + width / 2 + 0.06, endY + 0.64, endZ),
+        new THREE.Vector3(x + width / 2 + 0.1, startY + 0.64, startZ),
+        new THREE.Vector3(x + width / 2 + 0.1, endY + 0.64, endZ),
       ]),
       new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.72 })
     )
   );
+  // Suppress unused variable warning while keeping clean geometry math
+  void run;
 }
 
 /** Tactile courtyard patio pad with stone pavers, warm wood picnic table, optional umbrella & dark-wood fence */
@@ -835,10 +1162,12 @@ export function addDeckUmbrellaTable(
   pole.position.set(x, baseY + 0.72, z);
   parent.add(pole);
 
-  // Parasol canopy
+  // Crisp faceted Low Poly parasol canopy
   const canopyMat = new THREE.MeshStandardMaterial({
     color: canopyColor,
     roughness: 0.82,
+    metalness: 0.0,
+    flatShading: true,
     side: THREE.DoubleSide,
   });
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.34, 8), canopyMat);
@@ -873,7 +1202,7 @@ export function addDeckUmbrellaTable(
   }
 }
 
-/** Signature gray-and-cream checkered outdoor tile texture for the Grand & Side Viewing Decks */
+/** Crisp Low Poly cream-and-gray checkered outdoor tile texture for Grand & Side Viewing Decks */
 export function createCheckeredTileTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -884,7 +1213,7 @@ export function createCheckeredTileTexture(): THREE.CanvasTexture {
     const step = 128 / cells;
     for (let r = 0; r < cells; r++) {
       for (let c = 0; c < cells; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#ece8df' : '#c3bfb7';
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#f0ebe2' : '#bdb7ac';
         ctx.fillRect(c * step, r * step, step, step);
       }
     }
@@ -904,7 +1233,7 @@ export function buildPyramidTentLocal(
   registry?: ArchMaterialRegistry
 ) {
   const half = size / 2;
-  const postMat = new THREE.LineBasicMaterial({ color: 0x4b5a6b, transparent: true, opacity: 0.85 });
+  const postMat = new THREE.LineBasicMaterial({ color: 0x4b5563, transparent: true, opacity: 0.85 });
   for (const px of [-half, half]) {
     for (const pz of [-half, half]) {
       parent.add(
@@ -919,7 +1248,6 @@ export function buildPyramidTentLocal(
     }
   }
 
-  // Blue-and-white alternating stripe texture for the real tent
   const tentCanvas = document.createElement('canvas');
   tentCanvas.width = 128;
   tentCanvas.height = 64;
@@ -942,6 +1270,7 @@ export function buildPyramidTentLocal(
     new THREE.MeshStandardMaterial({
       map: tentTex,
       roughness: 0.78,
+      flatShading: true,
     })
   );
   canopyMesh.position.set(0, 1.94, 0);
@@ -950,20 +1279,20 @@ export function buildPyramidTentLocal(
   canopyMesh.add(
     new THREE.LineSegments(
       new THREE.EdgesGeometry(canopyGeo),
-      new THREE.LineBasicMaterial({ color: 0x1e3a6e, transparent: true, opacity: 0.55 })
+      new THREE.LineBasicMaterial({ color: 0x1e3a6e, transparent: true, opacity: 0.45 })
     )
   );
   parent.add(canopyMesh);
   addDioramaBox(parent, 1.12, 0.44, 0.66, 0, 0.22, 0, {
     fill: 0x996438,
     edgeColor: 0x5c3a1f,
-    edgeOpacity: 0.42,
+    edgeOpacity: 0.34,
     registry,
     layer: 'structures',
   });
 }
 
-/** Tactile matte alpine cedar tree grounded cleanly into terrain */
+/** Sculptural 3-tier faceted Low Poly alpine pine tree grounded cleanly into terrain */
 export function addAlpineCedarTree(
   parent: THREE.Object3D,
   x: number,
@@ -972,42 +1301,53 @@ export function addAlpineCedarTree(
   height = 5.0,
   radius = 1.25,
   registry?: ArchMaterialRegistry,
-  colorHex = 0x6f8f71
+  colorHex = 0x3b6e35
 ) {
-  const stemH = height * 0.34;
+  const stemH = height * 0.28;
   const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.13, stemH + 0.35, 7),
-    new THREE.MeshStandardMaterial({ color: 0x7d6854, roughness: 0.94 })
+    new THREE.CylinderGeometry(0.09, 0.16, stemH + 0.4, 6),
+    new THREE.MeshStandardMaterial({ color: 0x5c422e, roughness: 0.92, flatShading: true })
   );
-  stem.position.set(x, baseY + stemH / 2 - 0.15, z);
+  stem.position.set(x, baseY + stemH * 0.5 - 0.16, z);
   stem.castShadow = true;
   parent.add(stem);
 
   const canopyMat = new THREE.MeshStandardMaterial({
     color: colorHex,
-    roughness: 0.9,
+    roughness: 0.86,
     metalness: 0.0,
     flatShading: true,
   });
   if (registry) registry.treeCanopyMats.push(canopyMat);
 
-  const lowerCone = new THREE.Mesh(new THREE.ConeGeometry(radius, height * 0.48, 9), canopyMat);
-  lowerCone.position.set(x, baseY + stemH + height * 0.18, z);
+  const rotBase = (x * 0.47 + z * 0.31) % (Math.PI * 2);
+
+  // Bottom full pine tier
+  const lowerCone = new THREE.Mesh(new THREE.ConeGeometry(radius * 1.04, height * 0.38, 7), canopyMat);
+  lowerCone.position.set(x, baseY + stemH + height * 0.15, z);
+  lowerCone.rotation.y = rotBase;
   lowerCone.castShadow = true;
   lowerCone.receiveShadow = true;
   parent.add(lowerCone);
 
-  const upperCone = new THREE.Mesh(
-    new THREE.ConeGeometry(radius * 0.7, height * 0.42, 9),
-    canopyMat
-  );
-  upperCone.position.set(x, baseY + stemH + height * 0.44, z);
-  upperCone.castShadow = true;
-  upperCone.receiveShadow = true;
-  parent.add(upperCone);
+  // Middle fuller staggered pine tier
+  const midCone = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.82, height * 0.36, 7), canopyMat);
+  midCone.position.set(x, baseY + stemH + height * 0.38, z);
+  midCone.rotation.y = rotBase + Math.PI / 7;
+  midCone.castShadow = true;
+  midCone.receiveShadow = true;
+  parent.add(midCone);
+
+  // Crisp pointed upper crown
+  const topCone = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.56, height * 0.34, 7), canopyMat);
+  topCone.position.set(x, baseY + stemH + height * 0.59, z);
+  topCone.rotation.y = rotBase + (Math.PI * 2) / 7;
+  topCone.castShadow = true;
+  topCone.receiveShadow = true;
+  parent.add(topCone);
 }
 
-/** Tactile matte alpine broadleaf tree */
+/** Sculptural faceted Low Poly alpine broadleaf tree */
 export function addAlpineBroadleafTree(
   parent: THREE.Object3D,
   x: number,
@@ -1016,12 +1356,12 @@ export function addAlpineBroadleafTree(
   height = 4.0,
   radius = 1.2,
   registry?: ArchMaterialRegistry,
-  colorHex = 0x7d9c78
+  colorHex = 0x678f3e
 ) {
   const stemH = height * 0.48;
   const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.12, stemH + 0.3, 7),
-    new THREE.MeshStandardMaterial({ color: 0x7d6854, roughness: 0.94 })
+    new THREE.CylinderGeometry(0.08, 0.13, stemH + 0.3, 6),
+    new THREE.MeshStandardMaterial({ color: 0x6b4f39, roughness: 0.92, flatShading: true })
   );
   stem.position.set(x, baseY + stemH / 2 - 0.12, z);
   stem.castShadow = true;
@@ -1029,7 +1369,7 @@ export function addAlpineBroadleafTree(
 
   const canopyMat = new THREE.MeshStandardMaterial({
     color: colorHex,
-    roughness: 0.9,
+    roughness: 0.88,
     metalness: 0.0,
     flatShading: true,
   });

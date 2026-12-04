@@ -470,13 +470,13 @@ export const ZONE_CAMERA_PRESETS: Record<
   HighlightZoneId,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  all: { pos: [-11.5, 23.5, 33.5], target: [2.2, 3.2, 1.2] },
-  'lodge-3F': { pos: [-7.5, 24.5, 32.5], target: [4.2, 6.8, 0.2] },
-  'lodge-2F': { pos: [-8.0, 23.0, 33.0], target: [4.2, 5.6, 0.2] },
-  'lodge-1F': { pos: [-8.0, 21.5, 33.5], target: [4.2, 4.4, 0.4] },
-  'upper-cabins': { pos: [-17.5, 21.5, 33.0], target: [-3.5, 3.6, 0.8] },
-  'lower-cabins': { pos: [-11.5, 20.5, 36.5], target: [0.8, 2.6, 5.2] },
-  'dining-cook': { pos: [7.5, 22.0, 34.5], target: [16.0, 3.0, -0.4] },
+  all: { pos: [-4.8, 16.4, 44.2], target: [2.2, 3.6, 0.8] },
+  'lodge-3F': { pos: [-4.5, 19.5, 36.5], target: [4.4, 7.2, 0.0] },
+  'lodge-2F': { pos: [-4.8, 18.0, 36.8], target: [4.4, 5.8, 0.0] },
+  'lodge-1F': { pos: [-4.8, 16.6, 37.2], target: [4.4, 4.4, 0.2] },
+  'upper-cabins': { pos: [-14.2, 16.8, 35.5], target: [-3.8, 3.6, 0.8] },
+  'lower-cabins': { pos: [-6.8, 15.8, 38.2], target: [1.0, 2.6, 5.2] },
+  'dining-cook': { pos: [9.5, 17.5, 37.0], target: [16.4, 3.2, -0.4] },
 };
 
 /**
@@ -517,9 +517,9 @@ export function getRoomFocusCamera(room: GuestRoom): {
   const tz = center[2] * 0.58 + 1.2 * 0.42;
 
   const isRearLodge = room.building === 'xinyue' && room.code.endsWith('1');
-  const offsetX = room.building !== 'xinyue' ? -12.5 : -10.5;
-  const offsetY = isRearLodge ? 20.5 : 18.5;
-  const offsetZ = 31.5;
+  const offsetX = room.building !== 'xinyue' ? -10.5 : -8.5;
+  const offsetY = isRearLodge ? 18.0 : 15.2;
+  const offsetZ = 34.5;
 
   return {
     pos: [tx + offsetX, ty + offsetY, tz + offsetZ],

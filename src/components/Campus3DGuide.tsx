@@ -13,6 +13,8 @@ import {
   RotateCw,
   Search,
   Sliders,
+  Sun,
+  Sunset,
   Tag,
   Trees,
   Utensils,
@@ -43,20 +45,36 @@ import {
   addDeckUmbrellaTable,
   addDescendingRetainingStairs,
   addDioramaBox,
-  addForwardDescendingStairs,
   addHillsideSlopeSteps,
+  addOffsetOpenSideStairs,
+  addOpenWoodenStairs,
   addPitchedGableRoof,
   addRear3FPerpendicularStairs,
   addSkybridge,
   addSlidingGlassDoor,
   addSwitchbackStaircase,
   addTimberPatio,
+  addWoodenCabinDoor,
   buildPyramidTentLocal,
-  createAlpineSkyTexture,
   createArchRegistry,
   createCheckeredTileTexture,
   type ArchLayerTag,
 } from '../scene/campusArchHelpers';
+import {
+  addLowPolyBush,
+  addLowPolyCar,
+  addSteppingStonePath,
+  addYellowGlobeLamp,
+  createDistantMountainRange,
+  createEntranceSignTexture,
+  createLowPolySkyTexture,
+  createStripedDeckTexture,
+  getRooftopTileTexture,
+  getRoofTileTexture,
+  getWindowGlowTexture,
+  getWoodPlankWallTexture,
+  type TimeOfDayMode,
+} from '../scene/lowPolyAssets';
 
 export interface CameraFocusRequest {
   pos: [number, number, number];
@@ -108,16 +126,16 @@ interface EditableObjectMeta {
 }
 
 const LAYOUT_STORAGE_KEY = 'youedd-guide-3d-layout-v3';
-const APPEARANCE_STORAGE_KEY = 'youedd-guide-3d-appearance-v5';
+const APPEARANCE_STORAGE_KEY = 'youedd-guide-3d-appearance-v8';
 
 const DEFAULT_APPEARANCE: AppearanceConfig = {
   grassFlat: DEFAULT_TERRAIN_PALETTE.grassFlat,
   grassSlope: DEFAULT_TERRAIN_PALETTE.grassSlope,
   roadSurface: DEFAULT_TERRAIN_PALETTE.roadSurface,
-  lodgeWallColor: '#E5DAC9',
-  cabinWallColor: '#D4A066',
-  roofColor: '#617080',
-  treeColor: '#567F4E',
+  lodgeWallColor: '#EDE4D3',
+  cabinWallColor: '#D69E5E',
+  roofColor: '#546880',
+  treeColor: '#3B6E35',
 };
 
 const EDITABLE_CATALOG: Array<{ id: string; label: string }> = [
@@ -284,6 +302,7 @@ export function Campus3DGuide({
   const [showRoomLabels, setShowRoomLabels] = useState(true);
   const [showFacilityLabels, setShowFacilityLabels] = useState(true);
   const [showTrees, setShowTrees] = useState(true);
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayMode>('sunset');
   const [hoveredRoomId, setHoveredRoomId] = useState<string | null>(null);
   const [activeMacroId, setActiveMacroId] = useState<string | null>(null);
 
@@ -311,6 +330,7 @@ export function Campus3DGuide({
   const isEditModeRef = useRef<boolean>(isEditMode);
   const showFacilityLabelsRef = useRef<boolean>(showFacilityLabels);
   const appearanceRef = useRef<AppearanceConfig>(appearance);
+  const timeOfDayRef = useRef<TimeOfDayMode>(timeOfDay);
 
   const byCode = useMemo(
     () => new Map(rooms.map((room) => [room.code, room])),
@@ -336,6 +356,7 @@ export function Campus3DGuide({
     isEditModeRef.current = isEditMode;
     showFacilityLabelsRef.current = showFacilityLabels;
     appearanceRef.current = appearance;
+    timeOfDayRef.current = timeOfDay;
     callbacksRef.current = {
       rooms,
       byCode,
@@ -349,6 +370,7 @@ export function Campus3DGuide({
     isEditMode,
     showFacilityLabels,
     appearance,
+    timeOfDay,
     rooms,
     byCode,
     onSelectRoom,
@@ -363,6 +385,7 @@ export function Campus3DGuide({
     updateVisualHighlight: () => void;
     setTreesVisible: (visible: boolean) => void;
     applyAppearance: (cfg: AppearanceConfig) => void;
+    applyTimeOfDay: (mode: TimeOfDayMode) => void;
     setEditorAttached: (editOn: boolean, id: string | null) => void;
     setEditorMode: (mode: TransformMode) => void;
     applyNumericTransform: (id: string, next: SavedTransform) => void;
@@ -392,16 +415,24 @@ export function Campus3DGuide({
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const skyTexture = createAlpineSkyTexture();
-    scene.background = skyTexture;
-    scene.fog = new THREE.Fog('#edf2f0', 68, 148);
+    const sunsetSkyTex = createLowPolySkyTexture('sunset');
+    const morningSkyTex = createLowPolySkyTexture('morning');
+    const sunsetWinTex = getWindowGlowTexture('sunset');
+    const morningWinTex = getWindowGlowTexture('morning');
+    const woodPlankTex = getWoodPlankWallTexture();
+    const roofTileTex = getRoofTileTexture();
+    const rooftopTileTex = getRooftopTileTexture();
+    const stripedDeckTex = createStripedDeckTexture();
+    const entranceSignTex = createEntranceSignTexture();
+    scene.background = sunsetSkyTex;
+    scene.fog = new THREE.Fog('#f2d5ad', 102, 235);
 
     const width = container.clientWidth || 960;
     const height = container.clientHeight || 580;
     const initAspect = width / height;
-    const calcFov = (aspect: number) => (aspect < 0.85 ? 44 : aspect < 1.15 ? 38 : 33);
+    const calcFov = (aspect: number) => (aspect < 0.85 ? 44 : aspect < 1.15 ? 38 : 34);
 
-    const camera = new THREE.PerspectiveCamera(calcFov(initAspect), initAspect, 0.5, 260);
+    const camera = new THREE.PerspectiveCamera(calcFov(initAspect), initAspect, 0.5, 300);
     const baseAllPos = new THREE.Vector3(...ZONE_CAMERA_PRESETS.all.pos);
     const baseAllTarget = new THREE.Vector3(...ZONE_CAMERA_PRESETS.all.target);
     if (initAspect < 0.85) {
@@ -421,7 +452,7 @@ export function Campus3DGuide({
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
@@ -434,44 +465,50 @@ export function Campus3DGuide({
     controls.dampingFactor = 0.075;
     controls.target.copy(baseAllTarget);
     controls.minDistance = 9;
-    controls.maxDistance = 88;
+    controls.maxDistance = 95;
     controls.maxPolarAngle = Math.PI / 2 - 0.06;
     controls.minPolarAngle = 0.16;
     controls.update();
 
-    /* ==================== 0. WARM NATURAL SUNLIGHT & SOFT SHADOWS ==================== */
-    const hemiLight = new THREE.HemisphereLight(0xf6faff, 0xd4cebf, 1.15);
+    /* ==================== 0. CINEMATIC LOW POLY GOLDEN SUNSET LIGHTING ==================== */
+    const hemiLight = new THREE.HemisphereLight(0xffe1b5, 0x3d4d42, 0.72);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff8ee, 1.38);
-    sunLight.position.set(-26, 36, 26);
+    const sunLight = new THREE.DirectionalLight(0xffc97a, 1.96);
+    sunLight.position.set(-34, 19, 18);
     sunLight.castShadow = true;
-    const shadowRes = width < 768 ? 1024 : 1536;
+    const shadowRes = width < 768 ? 1024 : 2048;
     sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.near = 6;
-    sunLight.shadow.camera.far = 120;
-    sunLight.shadow.camera.left = -38;
-    sunLight.shadow.camera.right = 40;
-    sunLight.shadow.camera.top = 32;
-    sunLight.shadow.camera.bottom = -28;
+    sunLight.shadow.camera.far = 135;
+    sunLight.shadow.camera.left = -42;
+    sunLight.shadow.camera.right = 44;
+    sunLight.shadow.camera.top = 34;
+    sunLight.shadow.camera.bottom = -30;
     sunLight.shadow.bias = -0.00045;
-    sunLight.shadow.normalBias = 0.035;
+    sunLight.shadow.normalBias = 0.032;
     scene.add(sunLight);
 
-    // Gentle sky fill from northeast so shaded building walls remain luminous and crisp
-    const fillLight = new THREE.DirectionalLight(0xeaf2fb, 0.52);
-    fillLight.position.set(28, 20, -22);
+    // Subtle cool alpine-blue sky fill from northeast so shaded Low Poly facets stay rich & legible
+    const fillLight = new THREE.DirectionalLight(0x8fb6db, 0.36);
+    fillLight.position.set(28, 18, -24);
     scene.add(fillLight);
 
     const archRegistry = createArchRegistry();
+    const lampGlowMats: THREE.MeshStandardMaterial[] = [];
+    const lampHaloMats: THREE.SpriteMaterial[] = [];
 
-    /* ==================== 1. CONTINUOUS SMOOTH HILLSIDE TERRAIN ==================== */
+    /* ==================== 1. CONTINUOUS FACETED LOW POLY HILLSIDE TERRAIN ==================== */
     const terrain: TerrainSystem = buildCampusTerrain({
       grassFlat: appearanceRef.current.grassFlat,
       grassSlope: appearanceRef.current.grassSlope,
       roadSurface: appearanceRef.current.roadSurface,
     });
     scene.add(terrain.group);
+
+    /* ==================== 1B. DISTANT SCULPTED LOW POLY LALASHAN MOUNTAIN RANGE ==================== */
+    const distantMountains = createDistantMountainRange();
+    scene.add(distantMountains.group);
 
     /* ==================== EDITABLE OBJECT REGISTRY ==================== */
     const savedMap = loadSavedTransforms();
@@ -676,36 +713,54 @@ export function Campus3DGuide({
     /* ==================== 3. ARCHITECTURAL DIORAMA OBJECTS ==================== */
 
     // 3.1 入口招牌 — grounded right at the lowest point beside the gently descending entrance road
-    const signGroundY = terrain.getHeight(7.55, 11.15);
+    const signGroundY = terrain.getHeight(7.55, 11.35);
     const signboardGroup = createEditableGroup(
       'signboard',
       '入口招牌',
       7.55,
       signGroundY,
-      11.15,
+      11.35,
       -5
     );
     {
-      // Grounded twin posts extending deep into the embankment so it never floats
-      for (const px of [-0.92, 0.92]) {
-        addDioramaBox(signboardGroup, 0.14, 1.35, 0.14, px, 0.22, 0, {
-          fill: 0x7a5c44,
+      // Authentic dark-walnut wooden signboard with left white mountain logo & white lettering + mini blue side plaque
+      for (const px of [-1.05, 1.05]) {
+        addDioramaBox(signboardGroup, 0.14, 1.45, 0.14, px, 0.25, 0, {
+          fill: 0x4d2b16,
           noEdges: true,
           registry: archRegistry,
           layer: 'structures',
         });
       }
-      addDioramaBox(signboardGroup, 2.55, 1.02, 0.16, 0, 0.92, 0, {
-        fill: 0x9c724e,
-        edgeColor: 0x694a30,
-        edgeOpacity: 0.55,
+      addDioramaBox(signboardGroup, 2.75, 1.15, 0.18, 0, 1.02, 0, {
+        fill: 0x4a2915,
+        edgeColor: 0x2f180b,
+        edgeOpacity: 0.58,
         registry: archRegistry,
         layer: 'structures',
       });
-      addDioramaBox(signboardGroup, 2.26, 0.76, 0.04, 0, 0.92, 0.09, {
-        fill: 0xfcfaf5,
-        edgeColor: 0xc9bba8,
-        edgeOpacity: 0.52,
+      const signFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.58, 1.0),
+        new THREE.MeshStandardMaterial({
+          map: entranceSignTex,
+          roughness: 0.72,
+          metalness: 0.0,
+        })
+      );
+      signFace.position.set(0, 1.02, 0.098);
+      signboardGroup.add(signFace);
+
+      // Small blue-and-white address plaque standing cleanly beside the right end of the signboard (matching aerial photo)
+      addDioramaBox(signboardGroup, 0.07, 0.85, 0.07, 1.72, 0.35, 0.04, {
+        fill: 0x5c6670,
+        noEdges: true,
+        registry: archRegistry,
+        layer: 'structures',
+      });
+      addDioramaBox(signboardGroup, 0.42, 0.56, 0.06, 1.72, 0.78, 0.04, {
+        fill: 0x2563a8,
+        edgeColor: 0xf8fafc,
+        edgeOpacity: 0.85,
         registry: archRegistry,
         layer: 'structures',
       });
@@ -746,11 +801,25 @@ export function Campus3DGuide({
           bayMat
         )
       );
-      addParkingAnchor('parking-lower', -0.1, 0.95, 0.1, parkingLowerGroup);
+      // Miniature Low Poly cars parked front-to-back tandem (前後停)
+      addLowPolyCar(parkingLowerGroup, -1.25, 0.04, 0, Math.PI / 2, 0xd9a84e);
+      addLowPolyCar(parkingLowerGroup, 1.02, 0.04, 0, Math.PI / 2, 0x5c7ea8);
+      addParkingAnchor('parking-lower', -0.1, 1.25, 0.1, parkingLowerGroup);
     }
 
-    // Main 10-car upper parking anchor
-    addParkingAnchor('parking-main', -15.2, 3.8, -0.4, scene);
+    // Main 10-car upper parking anchor + 4 miniature Low Poly cars parked ONLY on the front (south) side next to Tier 2 hedge!
+    addParkingAnchor('parking-main', -15.8, 4.15, -0.2, scene);
+    {
+      const upperLotCars: Array<[number, number, number, number]> = [
+        [-18.02, 1.56, 0.08, 0x4b5563],
+        [-16.54, 1.58, 0.08, 0xf2efe8],
+        [-15.06, 1.6, 0.08, 0xe2bc59],
+        [-13.58, 1.62, 0.08, 0x4c6f9c],
+      ];
+      upperLotCars.forEach(([cx, cz, rotY, col]) => {
+        addLowPolyCar(scene, cx, 3.02, cz, rotY, col);
+      });
+    }
 
     // 3.3 後方高處小平台停車場（自然嵌入於 Y=8.25 山坡平台）
     const parkingRearGroup = createEditableGroup(
@@ -773,13 +842,15 @@ export function Campus3DGuide({
           )
         );
       }
-      addParkingAnchor('parking-rear', 0, 0.95, 0, parkingRearGroup);
+      addLowPolyCar(parkingRearGroup, -0.95, 0.04, -0.25, 0.04, 0x525d6b);
+      addLowPolyCar(parkingRearGroup, 0.95, 0.04, -0.25, -0.04, 0xded9ce);
+      addParkingAnchor('parking-rear', 0, 1.25, 0, parkingRearGroup);
     }
 
-    // Checkered tile texture shared by Grand Deck & Side Deck
+    // Checkered tile texture shared by Side Deck
     const checkeredDeckTex = createCheckeredTileTexture();
 
-    // 3.4 獨棟別墅 (8~10人) — Crisp Sunlit Warm Ivory-White (#FAF6EE) + Slate-Blue Roof (#627BA2) contrasting cool gray roads
+    // 3.4 獨棟別墅 (8~10人) — Sunlit Warm Ivory-White + Slate-Blue Tiled Roof + Front Door (with red mat) + Low Wooden Fence
     const villaGroup = createEditableGroup('villa', '獨棟別墅', -7.8, 3.0, -1.1, 0);
     {
       const vw = 5.4;
@@ -798,15 +869,46 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'villa',
       });
-      addPitchedGableRoof(villaGroup, vw + 0.56, vd + 0.56, 1.38, 0, vh + 0.12, 0, {
-        roofColor: 0x627ba2,
-        edgeColor: 0x3f5475,
+      const villaRoof = addPitchedGableRoof(villaGroup, vw + 0.56, vd + 0.56, 1.38, 0, vh + 0.12, 0, {
+        roofColor: 0x5c759a,
+        edgeColor: 0x3b4e6d,
         registry: archRegistry,
         layer: 'villa',
       });
-      addArchitecturalWindow(villaGroup, 1.4, 1.0, -1.3, 1.4, vd / 2 + 0.02, 0, 2, archRegistry, 'villa');
-      addArchitecturalWindow(villaGroup, 1.4, 1.0, 1.4, 1.4, vd / 2 + 0.02, 0, 2, archRegistry, 'villa');
+      (villaRoof.material as THREE.MeshStandardMaterial).map = roofTileTex;
+      (villaRoof.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
+      // Front entrance door (south +Z, with red mat matching image_2.png) flanked by glowing windows
+      addArchitecturalWindow(villaGroup, 1.32, 1.0, -1.55, 1.42, vd / 2 + 0.02, 0, 2, archRegistry, 'villa');
+      addWoodenCabinDoor(villaGroup, 0.88, 1.92, 0.08, 0.12, vd / 2 + 0.02, archRegistry, 'villa', 0, 'villa', true);
+      addArchitecturalWindow(villaGroup, 1.28, 1.0, 1.62, 1.42, vd / 2 + 0.02, 0, 2, archRegistry, 'villa');
       addTimberPatio(villaGroup, 0, 0, 3.25, vw - 0.2, 1.95, true, archRegistry, 0x3f8f5c);
+      // Low wooden front-yard garden fence matching aerial photo image_2.png
+      for (const ry of [0.54, 0.28]) {
+        addDioramaBox(villaGroup, vw - 0.1, 0.055, 0.055, 0, ry, 4.22, {
+          fill: 0x94673e,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
+      for (const px of [-2.55, -1.28, 0, 1.28, 2.55]) {
+        addDioramaBox(villaGroup, 0.07, 0.62, 0.07, px, 0.31, 4.22, {
+          fill: 0x94673e,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
+      // Dark-slate breezeway shelter roof connecting Villa and Upper Cabin (image_2.png)
+      addDioramaBox(villaGroup, 1.25, 0.14, 2.2, vw / 2 + 0.45, 2.08, -0.2, {
+        fill: 0x4c5662,
+        edgeColor: 0x333c46,
+        edgeOpacity: 0.38,
+        registry: archRegistry,
+        layer: 'structures',
+      });
+
       registerInteractiveRoom(
         villaGroup,
         '獨棟別墅',
@@ -823,7 +925,7 @@ export function Campus3DGuide({
       addLandmarkAnchor('cook-villa', '烹煮區', 0, 1.05, 3.3, villaGroup, 'upper-cabins');
     }
 
-    // 3.5 獨棟木屋 (2~4人) — Warm Honey-Cedar (#D4A066 matching Dining Hall) + Soft Charcoal-Slate Roof (#5E6B78)
+    // 3.5 獨棟木屋 (2~4人) — Warm Honey-Cedar Wood-Plank Cladding + Front Door + Red-Terracotta Portal (image_2.png)
     const cabinGroup = createEditableGroup('cabin', '獨棟木屋', -2.5, 3.0, -1.0, 0);
     {
       const cw = 3.4;
@@ -835,22 +937,40 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'cabin',
       });
-      addDioramaBox(cabinGroup, cw, ch, cd, 0, ch / 2 + 0.12, 0, {
-        fill: 0xd4a066,
+      const cabinBody = addDioramaBox(cabinGroup, cw, ch, cd, 0, ch / 2 + 0.12, 0, {
+        fill: 0xd69f60,
         edgeColor: 0x8f663c,
         edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'cabin',
         role: 'cabin',
       });
+      (cabinBody.material as THREE.MeshStandardMaterial).map = woodPlankTex;
+      (cabinBody.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
       addPitchedGableRoof(cabinGroup, cw + 0.5, cd + 0.9, 1.45, 0, ch + 0.12, 0.18, {
-        roofColor: 0x5e6b78,
-        edgeColor: 0x3e4752,
+        roofColor: 0x556270,
+        edgeColor: 0x38414d,
         registry: archRegistry,
         layer: 'cabin',
       });
-      addArchitecturalWindow(cabinGroup, 1.25, 0.95, -0.5, 1.35, cd / 2 + 0.02, 0, 2, archRegistry, 'cabin');
+      // Front window (left) + front entrance door (right, south +Z)
+      addArchitecturalWindow(cabinGroup, 1.15, 0.96, -0.72, 1.36, cd / 2 + 0.02, 0, 2, archRegistry, 'cabin');
+      addWoodenCabinDoor(cabinGroup, 0.84, 1.88, 0.82, 0.12, cd / 2 + 0.02, archRegistry, 'cabin', 0, 'cabin');
       addTimberPatio(cabinGroup, 0, 0, 3.05, cw, 1.95, true, archRegistry, 0x3f8f5c);
+      // Signature warm terracotta/red-orange archway portal nestled between Cabin & Main Lodge 1F (image_2.png)
+      addDioramaBox(cabinGroup, 1.15, 0.28, 0.55, cw / 2 + 0.65, 1.98, 1.25, {
+        fill: 0xc95238,
+        noEdges: true,
+        registry: archRegistry,
+        layer: 'structures',
+      });
+      addDioramaBox(cabinGroup, 0.22, 2.05, 0.52, cw / 2 + 0.16, 1.02, 1.25, {
+        fill: 0xc95238,
+        noEdges: true,
+        registry: archRegistry,
+        layer: 'structures',
+      });
       registerInteractiveRoom(
         cabinGroup,
         '獨棟木屋',
@@ -867,7 +987,7 @@ export function Campus3DGuide({
       addLandmarkAnchor('cook-cabin', '烹煮區', 0, 1.05, 3.1, cabinGroup, 'upper-cabins');
     }
 
-    // 3.6 大觀景平台 + 下層兩棟連體景觀木屋（寬敞上層前庭步道空間＋明亮格紋平台＋淡暖蜂蜜木色木屋）
+    // 3.6 大觀景平台 + 下層兩棟連體景觀木屋（空拍實景橫條紋地坪＋4把綠傘＋水平木板紋＋格紋木門）
     const deckGroup = createEditableGroup(
       'deck-cabins',
       '大觀景平台＋下層木屋',
@@ -877,7 +997,7 @@ export function Campus3DGuide({
       0
     );
     {
-      // Checkered tile grand viewing deck (ghosts transparently when inspecting lower cabins!)
+      // Horizontal white-and-slate striped grand viewing deck matching image_2.png (ghosts smoothly on lower cabin inspect!)
       const deckSlab = addDioramaBox(deckGroup, 11.6, 0.24, 4.6, 0, 2.94, 0, {
         fill: 0xffffff,
         edgeColor: 0x996d43,
@@ -885,60 +1005,91 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'grand-deck-slab',
       });
-      (deckSlab.material as THREE.MeshStandardMaterial).map = checkeredDeckTex;
+      (deckSlab.material as THREE.MeshStandardMaterial).map = stripedDeckTex;
       (deckSlab.material as THREE.MeshStandardMaterial).needsUpdate = true;
 
-      // Warm teak perimeter railing
-      const railY = 3.74;
-      const woodRailMat = new THREE.LineBasicMaterial({
-        color: 0x996d43,
-        transparent: true,
-        opacity: 0.88,
-      });
-      deckGroup.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(-5.75, railY, -2.2),
-            new THREE.Vector3(-5.75, railY, 2.24),
-            new THREE.Vector3(5.75, railY, 2.24),
-            new THREE.Vector3(5.75, railY, -2.2),
-          ]),
-          woodRailMat
-        )
-      );
-      for (const px of [-5.75, -2.85, 0, 2.9, 5.75]) {
-        deckGroup.add(
-          new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints([
-              new THREE.Vector3(px, 3.06, 2.24),
-              new THREE.Vector3(px, railY, 2.24),
-            ]),
-            woodRailMat
-          )
-        );
+      // 3D Low Poly warm teak perimeter railing (ghosts smoothly with grand-deck-slab)
+      const deckRailFill = 0x996d43;
+      for (const ry of [3.72, 3.42]) {
+        addDioramaBox(deckGroup, 11.56, 0.065, 0.065, 0, ry, 2.24, {
+          fill: deckRailFill,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'grand-deck-slab',
+        });
+        for (const sx of [-5.75, 5.75]) {
+          addDioramaBox(deckGroup, 0.065, 0.065, 4.46, sx, ry, 0.02, {
+            fill: deckRailFill,
+            noEdges: true,
+            registry: archRegistry,
+            layer: 'grand-deck-slab',
+          });
+        }
       }
-      // Outdoor tables with unified fresh-green umbrellas
-      addDeckUmbrellaTable(deckGroup, -3.6, 3.06, 0.25, 0x3f8f5c, true, archRegistry, 'grand-deck-slab');
-      addDeckUmbrellaTable(deckGroup, 0.0, 3.06, 0.25, 0x3f8f5c, true, archRegistry, 'grand-deck-slab');
-      addDeckUmbrellaTable(deckGroup, 3.5, 3.06, 0.25, 0x3f8f5c, true, archRegistry, 'grand-deck-slab');
+      for (const px of [-5.75, -3.82, -1.9, 0, 1.9, 3.82, 5.75]) {
+        addDioramaBox(deckGroup, 0.085, 0.72, 0.085, px, 3.42, 2.24, {
+          fill: deckRailFill,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'grand-deck-slab',
+        });
+      }
+      for (const sx of [-5.75, 5.75]) {
+        for (const pz of [-2.2, 0.0]) {
+          addDioramaBox(deckGroup, 0.085, 0.72, 0.085, sx, 3.42, pz, {
+            fill: deckRailFill,
+            noEdges: true,
+            registry: archRegistry,
+            layer: 'grand-deck-slab',
+          });
+        }
+      }
+      // Signature glowing yellow globe lamp posts with soft radial glow halos
+      for (const lx of [-5.7, -1.9, 1.9, 5.7]) {
+        addYellowGlobeLamp(deckGroup, lx, 3.06, 2.24, 0.82, lampGlowMats, lampHaloMats);
+      }
+      for (const lx of [-5.7, 5.7]) {
+        addYellowGlobeLamp(deckGroup, lx, 3.06, -2.18, 0.82, lampGlowMats, lampHaloMats);
+      }
+      // 4 fresh-green outdoor umbrella tables matching aerial photo image_2.png
+      addDeckUmbrellaTable(deckGroup, -4.15, 3.06, 0.2, 0x3b8c58, true, archRegistry, 'grand-deck-slab');
+      addDeckUmbrellaTable(deckGroup, -1.38, 3.06, 0.2, 0x3b8c58, true, archRegistry, 'grand-deck-slab');
+      addDeckUmbrellaTable(deckGroup, 1.38, 3.06, 0.2, 0x3b8c58, true, archRegistry, 'grand-deck-slab');
+      addDeckUmbrellaTable(deckGroup, 4.15, 3.06, 0.2, 0x3b8c58, true, archRegistry, 'grand-deck-slab');
 
-      // Lower twin view cabins body — bright warm honey-cedar matching Dining Hall (rooted -0.35 into lower terrace)
-      addDioramaBox(deckGroup, 11.0, 3.17, 4.1, 0, 1.235, 0, {
-        fill: 0xd4a066,
+      // Lower twin view cabins body — warm honey-cedar horizontal wood-plank siding (rooted -0.35 into lower terrace)
+      const lowerCabinBody = addDioramaBox(deckGroup, 11.0, 3.17, 4.1, 0, 1.235, 0, {
+        fill: 0xd69f60,
         edgeColor: 0x8f663c,
         edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'lower-cabins',
         role: 'cabin',
       });
+      (lowerCabinBody.material as THREE.MeshStandardMaterial).map = woodPlankTex;
+      (lowerCabinBody.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
       addDioramaBox(deckGroup, 0.14, 2.78, 4.04, 0.6, 1.41, 0, {
         fill: 0xb8854f,
         noEdges: true,
         registry: archRegistry,
         layer: 'lower-cabins',
       });
-      addArchitecturalWindow(deckGroup, 1.5, 1.15, -3.9, 1.5, 2.07, 0, 2, archRegistry, 'lower-cabins');
-      addArchitecturalWindow(deckGroup, 1.5, 1.15, -0.9, 1.5, 2.07, 0, 2, archRegistry, 'lower-cabins');
+      // 景觀四人兩房木屋（下層左棟）：正面僅保留景觀大窗，門設於左側（西側 -X）外壁直通左側專屬烹煮區！
+      addArchitecturalWindow(deckGroup, 1.75, 1.15, -3.9, 1.52, 2.07, 0, 2, archRegistry, 'lower-cabins');
+      addArchitecturalWindow(deckGroup, 1.75, 1.15, -1.1, 1.52, 2.07, 0, 2, archRegistry, 'lower-cabins');
+      addWoodenCabinDoor(
+        deckGroup,
+        0.92,
+        1.98,
+        -5.52,
+        0.08,
+        0.35,
+        archRegistry,
+        'lower-cabins',
+        -Math.PI / 2,
+        'cabin'
+      );
       registerInteractiveRoom(
         deckGroup,
         '景觀四人兩房木屋',
@@ -953,7 +1104,20 @@ export function Campus3DGuide({
         0.54
       );
 
-      addArchitecturalWindow(deckGroup, 2.2, 1.15, 3.05, 1.5, 2.07, 0, 2, archRegistry, 'lower-cabins');
+      // 景觀四人木屋（下層右棟）：正面僅保留寬景大窗，門設於右側（東側 +X）外壁直通右側專屬烹煮區！
+      addArchitecturalWindow(deckGroup, 2.55, 1.15, 3.05, 1.52, 2.07, 0, 3, archRegistry, 'lower-cabins');
+      addWoodenCabinDoor(
+        deckGroup,
+        0.92,
+        1.98,
+        5.52,
+        0.08,
+        0.35,
+        archRegistry,
+        'lower-cabins',
+        Math.PI / 2,
+        'cabin'
+      );
       registerInteractiveRoom(
         deckGroup,
         '景觀四人木屋',
@@ -968,35 +1132,34 @@ export function Campus3DGuide({
         0.54
       );
 
-      addTimberPatio(deckGroup, -6.7, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3f8f5c);
-      addTimberPatio(deckGroup, 6.85, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3f8f5c);
+      addTimberPatio(deckGroup, -6.7, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3b8c58);
+      addTimberPatio(deckGroup, 6.85, 0.0, 0.35, 2.0, 2.0, false, archRegistry, 0x3b8c58);
       addLandmarkAnchor('cook-lower-l', '烹煮區', -6.7, 1.45, 0.35, deckGroup, 'lower-cabins');
       addLandmarkAnchor('cook-lower-r', '烹煮區', 6.85, 1.45, 0.35, deckGroup, 'lower-cabins');
     }
 
-    // 3.7 大觀景台樓梯（溫潤原木扶手階梯）
+    // 3.7 大觀景台木頭樓梯（底下完全懸空透空斜樑構造，清楚透出草地與後方第 2 層石砌擋土牆！）
     const deckStairsGroup = createEditableGroup(
       'deck-stairs',
       '大觀景台樓梯',
       -7.15,
       0.0,
-      5.35,
+      5.38,
       0
     );
-    addDescendingRetainingStairs(
+    addOpenWoodenStairs(
       deckStairsGroup,
       1.75,
       -1.75,
       3.0,
       0.0,
       0,
-      1.1,
+      1.12,
       10,
-      archRegistry,
-      'wood'
+      archRegistry
     );
 
-    // 3.8 本館右前方小觀景台（與上層平台 Y=3.0 草坡及下層地形直接無縫接合）
+    // 3.8 本館右前方小觀景台＋主人房間（正面對稱雙景觀窗，入口門設於右側東牆 +X）
     const sideDeckGroup = createEditableGroup(
       'side-deck',
       '右前方小觀景台',
@@ -1019,34 +1182,78 @@ export function Campus3DGuide({
       (sideSlab.material as THREE.MeshStandardMaterial).map = checkeredDeckTex;
       (sideSlab.material as THREE.MeshStandardMaterial).needsUpdate = true;
 
-      const sdRailY = 3.7;
-      sideDeckGroup.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(-sdw / 2 + 0.05, sdRailY, -sdd / 2 + 0.05),
-            new THREE.Vector3(-sdw / 2 + 0.05, sdRailY, sdd / 2 - 0.05),
-            new THREE.Vector3(sdw / 2 - 0.05, sdRailY, sdd / 2 - 0.05),
-            new THREE.Vector3(sdw / 2 - 0.05, sdRailY, -sdd / 2 + 0.05),
-          ]),
-          new THREE.LineBasicMaterial({ color: 0x996d43, transparent: true, opacity: 0.85 })
-        )
-      );
-      addDeckUmbrellaTable(sideDeckGroup, 0, 3.05, 0.15, 0x3f8f5c, true, archRegistry, 'side-deck');
-      // Grounded warm honey-cedar lower body extending -0.65 deep into lower slope so it NEVER floats
-      addDioramaBox(sideDeckGroup, sdw - 0.28, 3.48, sdd - 0.32, 0, 1.09, 0, {
-        fill: 0xcf9c63,
+      // 3D Low Poly warm teak railing on Side Deck + glowing yellow globe lamps with halos
+      const sideRailFill = 0x996d43;
+      for (const ry of [3.68, 3.38]) {
+        addDioramaBox(sideDeckGroup, sdw - 0.08, 0.06, 0.06, 0, ry, sdd / 2 - 0.06, {
+          fill: sideRailFill,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'side-deck',
+        });
+        // West side railing (full depth)
+        addDioramaBox(sideDeckGroup, 0.06, 0.06, sdd - 0.12, -sdw / 2 + 0.06, ry, 0, {
+          fill: sideRailFill,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'side-deck',
+        });
+        // East side railing (south half only — north half stays open onto the Option B stair landing bridge!)
+        addDioramaBox(
+          sideDeckGroup,
+          0.06,
+          0.06,
+          sdd * 0.52,
+          sdw / 2 - 0.06,
+          ry,
+          sdd * 0.22,
+          {
+            fill: sideRailFill,
+            noEdges: true,
+            registry: archRegistry,
+            layer: 'side-deck',
+          }
+        );
+      }
+      for (const px of [-sdw / 2 + 0.06, 0, sdw / 2 - 0.06]) {
+        addDioramaBox(sideDeckGroup, 0.08, 0.68, 0.08, px, 3.38, sdd / 2 - 0.06, {
+          fill: sideRailFill,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'side-deck',
+        });
+      }
+      // East stair-entry corner post
+      addDioramaBox(sideDeckGroup, 0.08, 0.68, 0.08, sdw / 2 - 0.06, 3.38, -0.14, {
+        fill: sideRailFill,
+        noEdges: true,
+        registry: archRegistry,
+        layer: 'side-deck',
+      });
+      addYellowGlobeLamp(sideDeckGroup, -sdw / 2 + 0.08, 3.05, sdd / 2 - 0.08, 0.76, lampGlowMats, lampHaloMats);
+      addYellowGlobeLamp(sideDeckGroup, sdw / 2 - 0.08, 3.05, sdd / 2 - 0.08, 0.76, lampGlowMats, lampHaloMats);
+      // 3 fresh-green outdoor umbrella tables matching aerial photo image_2.png
+      addDeckUmbrellaTable(sideDeckGroup, -1.15, 3.05, 0.62, 0x3b8c58, true, archRegistry, 'side-deck');
+      addDeckUmbrellaTable(sideDeckGroup, 1.15, 3.05, 0.62, 0x3b8c58, true, archRegistry, 'side-deck');
+      addDeckUmbrellaTable(sideDeckGroup, 0.0, 3.05, -0.82, 0x3b8c58, true, archRegistry, 'side-deck');
+      // Grounded warm honey-cedar wood-plank lower body extending -0.65 deep into lower slope
+      const sideLowerBody = addDioramaBox(sideDeckGroup, sdw - 0.28, 3.48, sdd - 0.32, 0, 1.09, 0, {
+        fill: 0xd19c60,
         edgeColor: 0x8f663c,
         edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'side-deck',
         role: 'cabin',
       });
-      // Balanced twin windows so warm wood front wall reads clearly instead of a solid gray glass wall
+      (sideLowerBody.material as THREE.MeshStandardMaterial).map = woodPlankTex;
+      (sideLowerBody.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
+      // Front (+Z) wall: symmetric twin glowing panoramic windows (ZERO front door!)
       addArchitecturalWindow(
         sideDeckGroup,
-        1.35,
-        1.1,
-        -1.05,
+        1.38,
+        1.12,
+        -1.02,
         1.48,
         (sdd - 0.32) / 2 + 0.02,
         0,
@@ -1056,48 +1263,62 @@ export function Campus3DGuide({
       );
       addArchitecturalWindow(
         sideDeckGroup,
-        1.35,
-        1.1,
-        1.05,
+        1.38,
+        1.12,
+        1.02,
         1.48,
         (sdd - 0.32) / 2 + 0.02,
         0,
         2,
         archRegistry,
         'side-deck'
+      );
+      // Owner's entrance door on RIGHT (East +X) side wall — completely clear of the shifted stairs!
+      addWoodenCabinDoor(
+        sideDeckGroup,
+        0.92,
+        1.96,
+        (sdw - 0.28) / 2 + 0.02,
+        0.08,
+        0.18,
+        archRegistry,
+        'side-deck',
+        Math.PI / 2,
+        'cabin'
       );
     }
 
-    // 3.9 小觀景台右側樓梯（緊貼小觀景台東側外壁往下延伸，不與平台重疊）
+    // 3.9 小觀景台右側樓梯（方案 B：往東側外移留出約 1.4m 主人房門口走廊＋頂部連接小平台＋懸空踏階！）
     const sideDeckStairsGroup = createEditableGroup(
       'side-deck-stairs',
       '小觀景台右側樓梯',
-      14.3,
+      15.48,
       0.0,
-      5.55,
+      5.12,
       21
     );
-    addForwardDescendingStairs(
+    addOffsetOpenSideStairs(
       sideDeckStairsGroup,
-      1.05,
-      -1.25,
-      1.75,
-      2.94,
+      1.02,
+      -1.05,
+      1.85,
+      2.96,
       0.0,
+      1.68,
       10,
       archRegistry
     );
 
-    // 3.10 本館右側山坡階梯
+    // 3.10 本館右側山坡階梯（微抬高以確保頂段踏階與後方車道齊平且絕不被草皮穿模）
     const hillsideStepsGroup = createEditableGroup(
       'hillside-steps',
       '本館右側山坡階梯',
       12.4,
-      3.0,
+      3.22,
       -3.2,
       -20.6
     );
-    addHillsideSlopeSteps(hillsideStepsGroup, 0, 1.0, 5.12, -5.12, 0, 5.25, 18, -3.4);
+    addHillsideSlopeSteps(hillsideStepsGroup, 0, 1.0, 5.12, -5.12, 0, 5.04, 18, -3.5);
 
     // 3.11 本館右側藍白尖頂帳棚烹煮區（album_05.jpg）
     const tentCookGroup = createEditableGroup(
@@ -1167,18 +1388,27 @@ export function Campus3DGuide({
         registry: archRegistry,
         layer: 'lodge-1F',
       });
-      // Unified stone front courtyard + warm wood outdoor tables
+      // Unified stone front courtyard + twin symmetrical green lawn planters + warm wood outdoor tables (image_2.png)
       const yardHalfW = lw / 2 + 0.55; // 4.95
       const yardFrontZ = lz1 + 1.26; // 4.66 (leaves clean 1.2m upper walkway before Grand Deck)
       addDioramaBox(lodgeGroup, yardHalfW * 2, 0.12, 1.32, 0, 0.05, lz1 + 0.64, {
-        fill: 0xe5e1d8,
+        fill: 0xe3dfd5,
         edgeColor: 0xa8a193,
-        edgeOpacity: 0.38,
+        edgeOpacity: 0.36,
         registry: archRegistry,
         layer: 'structures',
       });
+      // Twin symmetrical courtyard lawn beds flanking the central stone walkway (matching image_2.png)
+      for (const gx of [-2.45, 2.45]) {
+        addDioramaBox(lodgeGroup, 3.6, 0.045, 0.92, gx, 0.12, lz1 + 0.64, {
+          fill: 0x769844,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'structures',
+        });
+      }
       for (const bx of [-2.4, 2.4]) {
-        addDioramaBox(lodgeGroup, 1.22, 0.42, 0.6, bx, 0.32, lz1 + 0.62, {
+        addDioramaBox(lodgeGroup, 1.22, 0.42, 0.6, bx, 0.34, lz1 + 0.62, {
           fill: 0xa87449,
           edgeColor: 0x734c2c,
           edgeOpacity: 0.4,
@@ -1345,8 +1575,10 @@ export function Campus3DGuide({
           }
         }
 
-        // Front panoramic mountain-view windows
-        addArchitecturalWindow(g, 2.85, 1.38, -2.45, 1.46, lz1 + 0.02, 0, 3, archRegistry, layerTag);
+        // Front panoramic mountain-view windows + 1F central glass lobby main entrance door (image_2.png)
+        const frontWinW = floorKey === '1F' ? 2.42 : 2.85;
+        const frontWinX = floorKey === '1F' ? 2.66 : 2.45;
+        addArchitecturalWindow(g, frontWinW, 1.38, -frontWinX, 1.46, lz1 + 0.02, 0, 3, archRegistry, layerTag);
         registerInteractiveRoom(
           g,
           roomsSpec.frontLeftCode,
@@ -1361,7 +1593,7 @@ export function Campus3DGuide({
           0.55
         );
 
-        addArchitecturalWindow(g, 2.85, 1.38, 2.45, 1.46, lz1 + 0.02, 0, 3, archRegistry, layerTag);
+        addArchitecturalWindow(g, frontWinW, 1.38, frontWinX, 1.46, lz1 + 0.02, 0, 3, archRegistry, layerTag);
         registerInteractiveRoom(
           g,
           roomsSpec.frontRightCode,
@@ -1375,6 +1607,21 @@ export function Campus3DGuide({
           1.64,
           0.55
         );
+
+        if (floorKey === '1F') {
+          addWoodenCabinDoor(
+            g,
+            1.28,
+            2.14,
+            -0.38,
+            0.16,
+            lz1 + 0.03,
+            archRegistry,
+            'lodge-1F',
+            0,
+            'lodge-glass'
+          );
+        }
 
         // Signature 2F projecting concrete-gray architectural frame
         if (roomsSpec.has2FFrame) {
@@ -1476,47 +1723,75 @@ export function Campus3DGuide({
       const roofGroup = new THREE.Group();
       roofGroup.position.y = floorH * 3;
       lodgeGroup.add(roofGroup);
-      // Light concrete-gray roof parapet + warm cedar louver band
-      addDioramaBox(roofGroup, lw + 0.34, 0.28, ld + 0.34, 0, 0.14, 0, {
-        fill: 0xc9cfd4,
+      // Warm tiled rooftop terrace floor + crisp parapet frame (matching aerial photo image_2.png)
+      const roofSlab = addDioramaBox(roofGroup, lw + 0.34, 0.28, ld + 0.34, 0, 0.14, 0, {
+        fill: 0xf0eae0,
         edgeColor: 0x6b7480,
         edgeOpacity: 0.4,
         registry: archRegistry,
         layer: 'lodge-roof',
       });
-      for (let i = 0; i <= 14; i++) {
-        const sx = lx0 + (lw * i) / 14;
-        roofGroup.add(
-          new THREE.Line(
-            new THREE.BufferGeometry().setFromPoints([
-              new THREE.Vector3(sx, 0.28, lz1 + 0.14),
-              new THREE.Vector3(sx, 0.72, lz1 + 0.14),
-            ]),
-            new THREE.LineBasicMaterial({ color: 0x9c6e4b, transparent: true, opacity: 0.82 })
-          )
-        );
+      (roofSlab.material as THREE.MeshStandardMaterial).map = rooftopTileTex;
+      (roofSlab.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
+      // Signature Main Lodge rooftop vertical dark-slate & light-gray louver band (image_2.png)
+      addDioramaBox(roofGroup, lw + 0.36, 0.46, 0.16, 0, -0.22, lz1 + 0.12, {
+        fill: 0xd6dce1,
+        edgeColor: 0x6b7480,
+        edgeOpacity: 0.35,
+        registry: archRegistry,
+        layer: 'lodge-roof',
+      });
+      for (let i = 0; i <= 18; i++) {
+        const sx = lx0 + 0.12 + ((lw - 0.24) * i) / 18;
+        addDioramaBox(roofGroup, 0.14, 0.44, 0.08, sx, -0.22, lz1 + 0.2, {
+          fill: i % 2 === 0 ? 0x454e58 : 0x7b8590,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'lodge-roof',
+        });
       }
-      roofGroup.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(lx0, 0.72, lz1 + 0.14),
-            new THREE.Vector3(lx1, 0.72, lz1 + 0.14),
-          ]),
-          new THREE.LineBasicMaterial({ color: 0x8d959e, transparent: true, opacity: 0.8 })
-        )
-      );
-      addDioramaBox(roofGroup, 2.2, 1.72, 2.4, 0, 0.28 + 0.86, -0.3, {
-        fill: 0xe0d5c6,
+      // Subtle rooftop front perimeter guardrail
+      for (const ry of [0.68, 0.44]) {
+        addDioramaBox(roofGroup, lw + 0.16, 0.045, 0.045, 0, ry, lz1 + 0.1, {
+          fill: 0x5c6672,
+          noEdges: true,
+          registry: archRegistry,
+          layer: 'lodge-roof',
+        });
+      }
+      // Rooftop staircase bulkhead with front panoramic glass window (image_2.png)
+      addDioramaBox(roofGroup, 2.3, 1.76, 2.5, 0, 0.28 + 0.88, -0.25, {
+        fill: 0xe2d8c9,
         edgeColor: 0x7b7267,
         edgeOpacity: 0.38,
         registry: archRegistry,
         layer: 'lodge-roof',
         role: 'lodge',
       });
+      addDioramaBox(roofGroup, 2.56, 0.18, 2.74, 0, 2.08, -0.25, {
+        fill: 0xd2d8de,
+        edgeColor: 0x6b7480,
+        edgeOpacity: 0.36,
+        registry: archRegistry,
+        layer: 'lodge-roof',
+      });
+      addArchitecturalWindow(
+        roofGroup,
+        1.35,
+        1.1,
+        0,
+        1.14,
+        1.02,
+        0,
+        2,
+        archRegistry,
+        'lodge-roof'
+      );
       addLandmarkAnchor('lodge', '侑德心悅（本館）', 0, 10.65, 0, lodgeGroup);
     }
 
-    // 3.14 餐廳（早餐區）＋ 下方遮雨烹煮區（陽光暖木外牆＋清新藍灰斜屋頂）
+    // 3.14 餐廳（早餐區）＋ 下方遮雨烹煮區（蜂蜜杉木水平木板紋外牆＋清新藍灰斜屋頂）
     const rightRidgeGroup = createEditableGroup(
       'dining-zone',
       '餐廳＋下方烹煮區',
@@ -1534,23 +1809,40 @@ export function Campus3DGuide({
         layer: 'dining',
       });
 
-      // 餐廳（早餐區）at Y=3.6 — sunlit amber-cedar exterior + soft slate-blue roof
-      addDioramaBox(rightRidgeGroup, 7.2, 2.38, 3.4, 0.2, 3.6 + 1.19, -1.0, {
+      // 餐廳（早餐區）at Y=3.6 — sunlit amber-cedar horizontal wood-plank siding + soft slate-blue roof
+      const diningBody = addDioramaBox(rightRidgeGroup, 7.2, 2.38, 3.4, 0.2, 3.6 + 1.19, -1.0, {
         fill: 0xdba668,
         edgeColor: 0x8c6238,
-        edgeOpacity: 0.4,
+        edgeOpacity: 0.46,
         registry: archRegistry,
         layer: 'dining',
+        role: 'cabin',
       });
+      (diningBody.material as THREE.MeshStandardMaterial).map = woodPlankTex;
+      (diningBody.material as THREE.MeshStandardMaterial).needsUpdate = true;
+
       addPitchedGableRoof(rightRidgeGroup, 7.65, 3.95, 0.94, 0.2, 3.6 + 2.38, -1.0, {
-        roofColor: 0x68798d,
-        edgeColor: 0x455466,
+        roofColor: 0x627488,
+        edgeColor: 0x3e4d5e,
         registry: archRegistry,
         layer: 'dining',
       });
       for (const wx of [-2.0, -0.5, 1.0, 2.5]) {
         addArchitecturalWindow(rightRidgeGroup, 1.22, 1.1, wx, 3.6 + 1.25, 0.72, 0, 2, archRegistry, 'dining');
       }
+      // 餐廳入口大門設於左側（西側 -X 外壁），正對長緩樓梯頂端入口！
+      addWoodenCabinDoor(
+        rightRidgeGroup,
+        0.96,
+        1.96,
+        0.2 - 7.2 / 2 - 0.02,
+        3.62,
+        -0.95,
+        archRegistry,
+        'dining',
+        -Math.PI / 2,
+        'cabin'
+      );
 
       // 下方遮雨烹煮區 pergola at Y=0.0
       const pergolaRoof = addDioramaBox(rightRidgeGroup, 7.4, 0.12, 2.7, 0.2, 2.75, 2.42, {
@@ -1596,7 +1888,7 @@ export function Campus3DGuide({
     );
     addDescendingRetainingStairs(diningStairsGroup, -2.2, 2.2, 3.6, 0.0, 0, 1.0, 14, archRegistry);
 
-    // 3.16 本館與餐廳間拉拉山柳杉林（陽光翠綠杉木）
+    // 3.16 本館與餐廳間拉拉山柳杉林（Low Poly 三層立體深翠松林）
     const groveTreesGroup = createEditableGroup(
       'trees-grove',
       '本館與餐廳間樹林',
@@ -1606,45 +1898,80 @@ export function Campus3DGuide({
       0
     );
     {
-      const groveSpecs: Array<[number, number, number, number, 'cedar' | 'round']> = [
-        [-0.2, -3.4, 6.8, 1.3, 'cedar'],
-        [0.85, -1.5, 6.4, 1.35, 'cedar'],
-        [-0.3, 1.9, 5.2, 1.22, 'cedar'],
-        [1.1, 4.3, 4.4, 1.25, 'round'],
+      const groveSpecs: Array<[number, number, number, number, 'cedar' | 'round', number]> = [
+        [-0.4, -3.9, 7.0, 1.32, 'cedar', 0x265224],
+        [0.95, -2.1, 6.6, 1.35, 'cedar', 0x346630],
+        [-0.5, -0.2, 6.2, 1.28, 'cedar', 0x2d5b2a],
+        [0.8, 1.5, 5.6, 1.24, 'cedar', 0x3c7036],
+        [-0.3, 2.4, 5.1, 1.18, 'cedar', 0x31602d],
+        [1.1, 4.4, 4.3, 1.26, 'round', 0x568740],
       ];
-      groveSpecs.forEach(([lx, lz, h, r, kind]) => {
+      groveSpecs.forEach(([lx, lz, h, r, kind, col]) => {
         const wy = terrain.getHeight(15.8 + lx, lz);
         if (kind === 'cedar') {
-          addAlpineCedarTree(groveTreesGroup, lx, wy, lz, h, r, archRegistry, 0x4f7848);
+          addAlpineCedarTree(groveTreesGroup, lx, wy, lz, h, r, archRegistry, col);
         } else {
-          addAlpineBroadleafTree(groveTreesGroup, lx, wy, lz, h, r, archRegistry, 0x699257);
+          addAlpineBroadleafTree(groveTreesGroup, lx, wy, lz, h, r, archRegistry, col);
         }
       });
     }
 
-    // 3.17 拉拉山坡背景林木（清新多層次翠綠林相）
+    // 3.17 拉拉山坡背景濃密三層松林（對齊 image.png 森林環抱密度，保留南向前景與本館正後方 100% 開闊視線）
     const mountainForestGroup = new THREE.Group();
     scene.add(mountainForestGroup);
     {
       const ridgeTrees: Array<[number, number, number, number, 'cedar' | 'round', number]> = [
-        [-22.5, -11.6, 6.2, 1.4, 'cedar', 0x4f7848],
-        [-18.0, -11.8, 5.5, 1.3, 'round', 0x679055],
-        [-13.2, -12.0, 6.6, 1.45, 'cedar', 0x4b7244],
-        [-8.4, -11.9, 5.6, 1.3, 'cedar', 0x557f4d],
-        [20.2, -11.9, 6.4, 1.4, 'cedar', 0x4f7748],
-        [23.8, -11.6, 6.8, 1.45, 'cedar', 0x4c7445],
-        [27.4, -11.0, 6.0, 1.35, 'round', 0x658e53],
-        [30.2, -8.2, 6.5, 1.4, 'cedar', 0x537d4b],
-        [30.6, -3.5, 5.4, 1.25, 'round', 0x6c955a],
-        [-26.2, -8.5, 6.4, 1.4, 'cedar', 0x517a49],
-        [-26.8, -2.5, 5.6, 1.3, 'round', 0x689156],
-        [-25.8, 4.2, 6.0, 1.35, 'cedar', 0x557f4d],
-        [-22.2, 9.6, 4.8, 1.2, 'round', 0x6d965b],
-        [29.5, 3.8, 5.2, 1.25, 'cedar', 0x57814f],
-        [24.2, 7.8, 4.4, 1.15, 'round', 0x6f985d],
-        [33.8, -6.5, 6.2, 1.4, 'cedar', 0x4f7848],
-        [35.4, -1.2, 5.4, 1.3, 'round', 0x679055],
-        [32.6, 5.5, 5.0, 1.2, 'cedar', 0x557f4d],
+        // West hillside & hairpin flank (lush multi-row Low Poly pine forest behind & left of 10-car lot)
+        [-31.5, -10.2, 6.8, 1.44, 'cedar', 0x265224],
+        [-28.8, -11.4, 7.2, 1.48, 'cedar', 0x2f5e2c],
+        [-26.0, -10.5, 6.5, 1.38, 'cedar', 0x396c33],
+        [-23.5, -11.8, 7.0, 1.44, 'cedar', 0x2a5727],
+        [-20.8, -11.2, 6.4, 1.36, 'cedar', 0x3d7137],
+        [-18.2, -12.1, 6.8, 1.42, 'cedar', 0x2f5e2c],
+        [-15.4, -11.5, 6.2, 1.34, 'cedar', 0x356831],
+        [-12.6, -12.2, 7.1, 1.46, 'cedar', 0x285526],
+        [-9.8, -11.6, 6.1, 1.32, 'cedar', 0x3f7338],
+        [-7.2, -12.0, 6.5, 1.38, 'cedar', 0x31602d],
+        [-4.6, -11.9, 5.9, 1.3, 'cedar', 0x2b5928],
+        // Mid-west slope directly behind 10-car lot & Villa
+        [-29.2, -6.8, 6.6, 1.4, 'cedar', 0x33632e],
+        [-26.4, -7.8, 6.9, 1.42, 'cedar', 0x275425],
+        [-23.6, -8.4, 6.1, 1.34, 'cedar', 0x3b6e35],
+        [-20.4, -8.8, 5.8, 1.28, 'cedar', 0x2f5e2c],
+        [-16.8, -9.2, 5.6, 1.26, 'cedar', 0x3c7036],
+        [-13.0, -9.0, 6.0, 1.32, 'cedar', 0x2d5b2a],
+        // Far-west foreground flank beside hairpin curve
+        [-31.2, -2.5, 6.8, 1.42, 'cedar', 0x2c5a29],
+        [-27.8, -3.2, 6.4, 1.36, 'cedar', 0x376a32],
+        [-30.5, 2.4, 6.5, 1.38, 'cedar', 0x285526],
+        [-26.8, 2.8, 6.0, 1.32, 'cedar', 0x3b6e35],
+        [-29.2, 7.2, 6.2, 1.34, 'cedar', 0x2f5e2c],
+        [-24.8, 7.8, 5.4, 1.24, 'cedar', 0x3d7137],
+        [-22.4, 10.6, 4.9, 1.18, 'cedar', 0x346630],
+        // North-east ridge behind rear 3F parking lot & Dining Hall (central corridor x=-3..16 kept OPEN!)
+        [18.2, -12.1, 6.4, 1.38, 'cedar', 0x2d5b2a],
+        [20.8, -11.8, 6.9, 1.44, 'cedar', 0x396c33],
+        [23.4, -12.2, 7.2, 1.46, 'cedar', 0x275425],
+        [26.2, -11.5, 6.6, 1.4, 'cedar', 0x3c7036],
+        [28.8, -11.8, 7.0, 1.44, 'cedar', 0x2f5e2c],
+        [31.8, -11.0, 6.8, 1.42, 'cedar', 0x366931],
+        [34.8, -10.2, 6.5, 1.38, 'cedar', 0x295627],
+        [22.4, -9.2, 6.0, 1.32, 'cedar', 0x33632e],
+        [25.6, -8.8, 6.4, 1.36, 'cedar', 0x2c5a29],
+        [29.4, -8.4, 6.8, 1.42, 'cedar', 0x3b6e35],
+        [33.2, -7.2, 6.6, 1.4, 'cedar', 0x2a5727],
+        [36.4, -6.0, 6.8, 1.42, 'cedar', 0x356831],
+        // East flank framing Dining Hall & pergola
+        [30.8, -3.4, 5.4, 1.28, 'round', 0x558640],
+        [34.6, -2.0, 6.4, 1.38, 'cedar', 0x2f5e2c],
+        [37.4, -0.5, 6.6, 1.4, 'cedar', 0x3a6d34],
+        [32.4, 1.8, 6.0, 1.32, 'cedar', 0x2c5a29],
+        [35.6, 2.8, 6.4, 1.38, 'cedar', 0x3d7137],
+        [29.8, 4.4, 5.8, 1.3, 'cedar', 0x31602d],
+        [33.4, 6.2, 6.2, 1.36, 'cedar', 0x285526],
+        [36.5, 7.4, 6.5, 1.38, 'cedar', 0x376a32],
+        [26.2, 7.9, 4.8, 1.2, 'round', 0x588a43],
+        [31.2, 9.6, 5.8, 1.3, 'cedar', 0x33632e],
       ];
       ridgeTrees.forEach(([tx, tz, h, r, kind, col]) => {
         const wy = terrain.getHeight(tx, tz);
@@ -1653,6 +1980,63 @@ export function Campus3DGuide({
         } else {
           addAlpineBroadleafTree(mountainForestGroup, tx, wy, tz, h, r, archRegistry, col);
         }
+      });
+    }
+
+    // 3.18 實景還原石板人行步道（步道版 1：上層觀景前庭步道 ＋ 下層花園木屋串聯步道）
+    {
+      // Upper stepping-stone promenade: Upper 10-car lot -> wide open corridor -> Villa & Cabin patios -> Main Lodge -> Side Deck / Tent
+      addSteppingStonePath(
+        scene,
+        [
+          [-12.6, 1.85],
+          [-11.3, 3.05],
+          [-9.4, 3.65],
+          [-6.8, 3.92],
+          [-2.6, 4.02],
+          [3.4, 4.22],
+          [8.6, 4.2],
+          [11.4, 3.65],
+        ],
+        terrain.getHeight,
+        { stepSpacing: 0.9, stoneW: 0.56, stoneD: 0.4, color: 0xe6e0d4, yLift: 0.045 }
+      );
+
+      // Lower garden stepping-stone walkway: Lower 2-car lot -> Lower twin cabins -> Side Deck stairs -> Dining Hall stairs
+      addSteppingStonePath(
+        scene,
+        [
+          [-8.0, 9.05],
+          [-6.5, 9.48],
+          [-1.0, 9.52],
+          [4.8, 9.5],
+          [8.4, 9.35],
+          [11.8, 8.85],
+          [15.0, 7.65],
+          [18.2, 5.2],
+          [21.2, 1.65],
+        ],
+        terrain.getHeight,
+        { stepSpacing: 0.82, stoneW: 0.48, stoneD: 0.34, color: 0xe6e0d4, yLift: 0.045 }
+      );
+
+      // Signature glowing yellow globe lamp posts centered atop every 2nd curved Tier 1 valley fence post
+      for (let i = 0; i < terrain.tier1FencePoints.length; i += 2) {
+        const [vx, vy, vz] = terrain.tier1FencePoints[i];
+        addYellowGlobeLamp(scene, vx, vy, vz, 0.78, lampGlowMats, lampHaloMats);
+      }
+
+      // Ornamental Low Poly garden bushes framing walkways & lawns (kept clear of parking-to-Villa gap, open stairs & side doors)
+      const gardenBushes: Array<[number, number, number, number]> = [
+        [-8.5, 8.6, 0.34, 0x5e8e47],
+        [8.5, 8.4, 0.36, 0x4f7f3c],
+        [13.7, 8.3, 0.42, 0x568641],
+        [17.6, 6.6, 0.48, 0x4c7b39],
+        [20.2, 4.4, 0.44, 0x5c8c45],
+        [25.6, 2.2, 0.5, 0x4d7c3a],
+      ];
+      gardenBushes.forEach(([bx, bz, r, col]) => {
+        addLowPolyBush(scene, bx, terrain.getHeight(bx, bz), bz, r, col);
       });
     }
 
@@ -2016,6 +2400,80 @@ export function Campus3DGuide({
       mountainForestGroup.visible = visible;
     };
 
+    const windowGlassSet = new Set(archRegistry.windowGlassMats);
+    const lodgeWallSet = new Set(archRegistry.lodgeWallMats);
+    const applyTimeOfDay = (mode: TimeOfDayMode) => {
+      if (mode === 'sunset') {
+        scene.background = sunsetSkyTex;
+        scene.fog = new THREE.Fog('#f2d5ad', 102, 235);
+        hemiLight.color.setHex(0xffe1b5);
+        hemiLight.groundColor.setHex(0x3d4d42);
+        hemiLight.intensity = 0.72;
+        sunLight.color.setHex(0xffc97a);
+        sunLight.intensity = 1.96;
+        sunLight.position.set(-34, 19, 18);
+        fillLight.color.setHex(0x8fb6db);
+        fillLight.intensity = 0.36;
+        distantMountains.frontPeakMat.color.setHex(0xe2b67c);
+        distantMountains.farPeakMat.color.setHex(0xbba996);
+        archRegistry.windowGlassMats.forEach((m) => {
+          m.map = sunsetWinTex;
+          m.color.setHex(0xffffff);
+          m.emissive.setHex(0xe6952e);
+          m.emissiveIntensity = 0.44;
+          m.needsUpdate = true;
+        });
+        archRegistry.lodgeWallMats.forEach((m) => {
+          m.color.setHex(0xe8decb);
+        });
+        lampGlowMats.forEach((m) => {
+          m.color.setHex(0xffe47a);
+          m.emissive.setHex(0xffb824);
+          m.emissiveIntensity = 1.6;
+        });
+        lampHaloMats.forEach((m) => {
+          m.opacity = 0.78;
+        });
+      } else {
+        scene.background = morningSkyTex;
+        scene.fog = new THREE.Fog('#dcecf8', 108, 245);
+        hemiLight.color.setHex(0xf0f7ff);
+        hemiLight.groundColor.setHex(0x5c7058);
+        hemiLight.intensity = 0.94;
+        sunLight.color.setHex(0xfff7e6);
+        sunLight.intensity = 1.64;
+        sunLight.position.set(-24, 34, 24);
+        fillLight.color.setHex(0xcbe2f7);
+        fillLight.intensity = 0.46;
+        distantMountains.frontPeakMat.color.setHex(0x8ea9be);
+        distantMountains.farPeakMat.color.setHex(0xb4c8d8);
+        archRegistry.windowGlassMats.forEach((m) => {
+          m.map = morningWinTex;
+          m.color.setHex(0xffffff);
+          m.emissive.setHex(0x4b7ea1);
+          m.emissiveIntensity = 0.08;
+          m.needsUpdate = true;
+        });
+        archRegistry.lodgeWallMats.forEach((m) => {
+          m.color.setHex(0xf0f2f4);
+        });
+        lampGlowMats.forEach((m) => {
+          m.color.setHex(0xfff2c2);
+          m.emissive.setHex(0xf5cf6b);
+          m.emissiveIntensity = 0.22;
+        });
+        lampHaloMats.forEach((m) => {
+          m.opacity = 0.12;
+        });
+      }
+      archRegistry.layerRecords.forEach((rec) => {
+        if (windowGlassSet.has(rec.material) || lodgeWallSet.has(rec.material)) {
+          rec.baseColor.copy(rec.material.color);
+        }
+      });
+      updateVisualHighlight();
+    };
+
     const cancelCamAnim = () => {
       camAnim = null;
     };
@@ -2027,6 +2485,7 @@ export function Campus3DGuide({
       updateVisualHighlight,
       setTreesVisible,
       applyAppearance,
+      applyTimeOfDay,
       setEditorAttached,
       setEditorMode,
       applyNumericTransform,
@@ -2034,7 +2493,7 @@ export function Campus3DGuide({
       resetAllEditableObjects,
       exportConfigJson,
     };
-    updateVisualHighlight();
+    applyTimeOfDay(timeOfDayRef.current);
 
     /* ==================== 7. POINTER RAYCASTING ==================== */
     const raycaster = new THREE.Raycaster();
@@ -2136,6 +2595,7 @@ export function Campus3DGuide({
       camera.fov = calcFov(aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      renderer.render(scene, camera);
     };
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
@@ -2182,6 +2642,14 @@ export function Campus3DGuide({
       controls.maxPolarAngle = (Math.PI / 2 - 0.1) * (1 - rearSmooth) + 1.0 * rearSmooth;
 
       controls.update();
+
+      // Camera Z relative to Main Lodge center (z = -1.0)
+      const camRelLodgeZ = camera.position.z - -1.0;
+      const viewingFrontOfLodge = camRelLodgeZ > 4.0;
+      const viewingRearOfLodge = camRelLodgeZ < -4.0;
+      // Show far-north mountain silhouettes from front south-facing views; hide cleanly during side/rear orbits
+      distantMountains.group.visible = camera.position.z > 12.0;
+
       renderer.render(scene, camera);
 
       const cwPx = container.clientWidth;
@@ -2191,10 +2659,6 @@ export function Campus3DGuide({
       const editingNow = isEditModeRef.current;
       const facilitiesOn = showFacilityLabelsRef.current;
       const { byCode: codeMap } = callbacksRef.current;
-      // Camera Z relative to Main Lodge center (z = -1.0)
-      const camRelLodgeZ = camera.position.z - -1.0;
-      const viewingFrontOfLodge = camRelLodgeZ > 4.0;
-      const viewingRearOfLodge = camRelLodgeZ < -4.0;
 
       roomEntries.forEach((entry, code) => {
         const el = labelRefs.current.get(code);
@@ -2318,8 +2782,11 @@ export function Campus3DGuide({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
-      skyTexture.dispose();
+      sunsetSkyTex.dispose();
+      morningSkyTex.dispose();
       checkeredDeckTex.dispose();
+      stripedDeckTex.dispose();
+      entranceSignTex.dispose();
       scene.traverse((obj) => {
         if (
           obj instanceof THREE.Mesh ||
@@ -2354,6 +2821,10 @@ export function Campus3DGuide({
   useEffect(() => {
     sceneApiRef.current?.setTreesVisible(showTrees);
   }, [showTrees]);
+
+  useEffect(() => {
+    sceneApiRef.current?.applyTimeOfDay(timeOfDay);
+  }, [timeOfDay]);
 
   useEffect(() => {
     sceneApiRef.current?.applyAppearance(appearance);
@@ -2517,6 +2988,19 @@ export function Campus3DGuide({
 
         {/* Top-Right Compact Floating Map Actions (No bulky second toolbar!) */}
         <div className="campus3d-top-right">
+          <button
+            type="button"
+            className="campus3d-fab"
+            title={timeOfDay === 'sunset' ? '切換為清新晨光光影' : '切換為金色夕陽光影'}
+            aria-label={timeOfDay === 'sunset' ? '切換為晨光模式' : '切換為夕陽模式'}
+            onClick={() => setTimeOfDay((m) => (m === 'sunset' ? 'morning' : 'sunset'))}
+          >
+            {timeOfDay === 'sunset' ? <Sunset size={15} /> : <Sun size={15} />}
+            <span className="campus3d-fab-label">
+              {timeOfDay === 'sunset' ? '夕陽' : '晨光'}
+            </span>
+          </button>
+
           <button
             type="button"
             className="campus3d-fab"
