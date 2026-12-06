@@ -3,7 +3,6 @@ import {
   Camera,
   Clock,
   Coffee,
-  Compass,
   Flame,
   MapPin,
   ParkingSquare,
@@ -26,9 +25,9 @@ interface GuestDirectoryProps {
   onPreviewRoom: (room: GuestRoom) => void;
   onPreviewFacility: (facility: FacilityInfo) => void;
   onPreviewParking: (spot: ParkingSpotInfo) => void;
-  onLocateRoomIn3D: (room: GuestRoom) => void;
-  onLocateParkingIn3D: (spot: ParkingSpotInfo) => void;
-  onLocateFacilityIn3D: (facility: FacilityInfo) => void;
+  onLocateRoom: (room: GuestRoom) => void;
+  onLocateParking: (spot: ParkingSpotInfo) => void;
+  onLocateFacility: (facility: FacilityInfo) => void;
 }
 
 type CategoryFilter = 'all' | 'xinyue' | 'youde' | 'facilities' | 'parking';
@@ -85,9 +84,9 @@ export function GuestDirectory({
   onPreviewRoom,
   onPreviewFacility,
   onPreviewParking,
-  onLocateRoomIn3D,
-  onLocateParkingIn3D,
-  onLocateFacilityIn3D,
+  onLocateRoom,
+  onLocateParking,
+  onLocateFacility,
 }: GuestDirectoryProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [capacity, setCapacity] = useState<CapacityFilter>('any');
@@ -218,10 +217,10 @@ export function GuestDirectory({
             <button
               type="button"
               className="guide-room-btn is-locate"
-              onClick={() => onLocateRoomIn3D(room)}
+              onClick={() => onLocateRoom(room)}
             >
-              <Compass size={13} aria-hidden="true" />
-              3D
+              <MapPin size={13} aria-hidden="true" />
+              位置
             </button>
           </div>
         </footer>
@@ -342,7 +341,7 @@ export function GuestDirectory({
         <section className="guide-dir-section">
           <div className="guide-dir-head">
             <h2>公共設施與休憩空間（{PUBLIC_FACILITIES.length} 處）</h2>
-            <span>點擊照片看官網實景，或一鍵飛往 3D 地圖位置</span>
+            <span>點擊照片看官網實景，或一鍵在園區地圖定位</span>
           </div>
           <div className="guide-fac-grid">
             {PUBLIC_FACILITIES.map((fac) => {
@@ -380,10 +379,10 @@ export function GuestDirectory({
                     <button
                       type="button"
                       className="guide-room-btn is-locate"
-                      onClick={() => onLocateFacilityIn3D(fac)}
+                      onClick={() => onLocateFacility(fac)}
                     >
-                      <Compass size={13} aria-hidden="true" />
-                      3D 定位
+                      <MapPin size={13} aria-hidden="true" />
+                      地圖位置
                     </button>
                   </footer>
                 </article>
@@ -433,10 +432,10 @@ export function GuestDirectory({
                     <button
                       type="button"
                       className="guide-room-btn is-locate"
-                      onClick={() => onLocateParkingIn3D(spot)}
+                      onClick={() => onLocateParking(spot)}
                     >
-                      <Compass size={13} aria-hidden="true" />
-                      3D 定位
+                      <MapPin size={13} aria-hidden="true" />
+                      地圖位置
                     </button>
                   </footer>
                 </article>

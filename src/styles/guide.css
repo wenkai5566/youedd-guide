@@ -211,6 +211,7 @@ input:focus-visible {
   overflow: hidden;
 }
 
+.guide-map-page,
 .guide-3d-page {
   position: relative;
   flex: 1;
@@ -219,6 +220,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   padding: 0;
+  overflow: hidden;
 }
 
 .guide-scroll-page {
@@ -1805,8 +1807,19 @@ dialog.guide-lightbox-dialog::backdrop {
   background-color: var(--brand-teal-hover);
 }
 
-/* ==================== 2.5D ISOMETRIC CAMPUS GUIDE ==================== */
-.guide-2d-wrap,
+.guide-sheet-body.is-inline {
+  flex: none;
+  overflow: visible;
+  padding: 10px 14px 12px;
+}
+
+.guide-sheet-foot.is-inline {
+  padding: 10px 14px max(18px, env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: transparent;
+}
+
+/* ==================== JAPANESE MINIMALIST ARCHITECTURAL SITE PLAN ==================== */
 .guide-dir-wrap {
   max-inline-size: 1140px;
   margin: 0 auto;
@@ -1815,133 +1828,192 @@ dialog.guide-lightbox-dialog::backdrop {
   gap: 14px;
 }
 
-.guide-2d-toolbar {
+.siteplan-layout {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.guide-2d-toolbar-text h2 {
-  margin: 0 0 3px;
-  font-size: 1.04rem;
-  color: var(--brand-forest);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.guide-2d-toolbar-text p {
-  margin: 0;
-  font-size: 0.83rem;
-  color: var(--ink-secondary);
-}
-
-.guide-2d-floor-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-}
-
-.guide-2d-floor-prefix {
-  padding-inline: 8px 4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
-.guide-2d-floor-btn {
-  min-inline-size: 42px;
-  min-block-size: 30px;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.82rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
-}
-
-.guide-2d-floor-btn:hover {
-  background-color: rgba(30, 58, 52, 0.08);
-  color: var(--brand-forest);
-}
-
-.guide-2d-floor-btn.is-active {
-  background-color: var(--brand-forest);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(30, 58, 52, 0.22);
-}
-
-.guide-2d-map-card {
-  position: relative;
-  border-radius: var(--radius-md);
+  flex-direction: row;
+  flex: 1;
+  min-block-size: 0;
+  inline-size: 100%;
+  block-size: 100%;
   overflow: hidden;
-  border: 1px solid rgba(162, 182, 174, 0.65);
-  background-color: #d9ebea;
-  box-shadow: 0 10px 28px rgba(24, 38, 34, 0.1);
+  background-color: #f5f1e8;
 }
 
-.guide-25d-hud-left {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-start: 12px;
-  z-index: 4;
+.siteplan-stage-col {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  pointer-events: none;
-  max-inline-size: calc(100% - 140px);
+  flex-direction: column;
+  background-color: #e5ede0;
+  overflow: hidden;
 }
 
-.guide-25d-badge {
+.siteplan-stage {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #d9e4d3 0%, #e5ede0 48%, #d7e4df 100%);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.guide-3d-fallback {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-secondary);
+}
+
+.guide-3d-fallback p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.siteplan-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.siteplan-svg.is-pannable {
+  cursor: grab;
+}
+
+.siteplan-svg.is-pannable:active {
+  cursor: grabbing;
+}
+
+/* Corner minimal HUD controls */
+.siteplan-hud-left {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.siteplan-hud-right {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.siteplan-compass-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-pill);
-  background-color: rgba(16, 33, 29, 0.84);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  color: #ffffff;
-  font-size: 0.74rem;
+  background-color: rgba(255, 253, 249, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(196, 189, 174, 0.85);
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(30, 50, 44, 0.06);
 }
 
-.guide-25d-badge.is-floor-hint {
-  background-color: rgba(0, 148, 139, 0.92);
-}
-
-.guide-25d-zoom-bar {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
-  z-index: 4;
+.siteplan-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  justify-content: center;
+  gap: 5px;
+  min-block-size: 32px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
-  background-color: rgba(255, 254, 251, 0.92);
+  border: 1px solid rgba(196, 189, 174, 0.95);
+  background-color: rgba(255, 253, 249, 0.94);
   backdrop-filter: blur(8px);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 12px rgba(24, 38, 34, 0.12);
+  color: var(--ink-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(30, 50, 44, 0.09);
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
 }
 
-.guide-25d-zoom-btn {
-  inline-size: 30px;
-  block-size: 30px;
+.siteplan-pill-btn:hover {
+  border-color: var(--brand-teal);
+  color: var(--brand-forest);
+}
+
+.siteplan-pill-btn.is-primary {
+  background-color: var(--brand-forest);
+  border-color: var(--brand-forest);
+  color: #ffffff;
+}
+
+.siteplan-pill-btn.is-primary:hover {
+  background-color: var(--brand-teal);
+  border-color: var(--brand-teal);
+  color: #ffffff;
+}
+
+.siteplan-pill-btn.is-cook-on {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #ffffff;
+}
+
+.siteplan-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 16px;
+  block-size: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(180, 83, 9, 0.14);
+  color: #9a3412;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.siteplan-pill-btn.is-cook-on .siteplan-pill-count {
+  background-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.siteplan-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 253, 249, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(196, 189, 174, 0.95);
+  box-shadow: 0 2px 10px rgba(30, 50, 44, 0.08);
+}
+
+.siteplan-zoom-btn {
+  position: relative;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 50%;
   border: none;
   background: transparent;
@@ -1950,309 +2022,679 @@ dialog.guide-lightbox-dialog::backdrop {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 120ms var(--ease-out);
 }
 
-.guide-25d-zoom-btn:hover {
+.siteplan-zoom-btn:hover {
   background-color: var(--brand-teal-soft);
   color: var(--brand-teal-hover);
 }
 
-.guide-25d-viewport {
-  inline-size: 100%;
-  overflow: hidden;
-  touch-action: pan-y;
-}
-
-.guide-25d-viewport.is-pannable {
-  cursor: grab;
-  touch-action: none;
-}
-
-.guide-25d-viewport.is-pannable:active {
-  cursor: grabbing;
-}
-
-.guide-2d-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  user-select: none;
-  transform-origin: center center;
-  transition: transform 120ms var(--ease-out);
-}
-
-.guide-2d-clickable {
-  cursor: pointer;
-  transition: filter 150ms var(--ease-out), opacity 150ms var(--ease-out);
-}
-
-.guide-2d-clickable:hover {
-  filter: brightness(1.06) drop-shadow(0 4px 8px rgba(0, 184, 173, 0.36));
-}
-
-.guide-2d-clickable:focus-visible {
-  outline: 2px solid var(--spotlight-amber);
-  outline-offset: 2px;
-}
-
-.guide-2d-quickbar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-}
-
-.guide-2d-quick-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.guide-2d-quick-title {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-
-.guide-2d-quick-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.guide-2d-quick-chip {
-  min-block-size: 30px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background-color: #fffdf9;
-  color: var(--ink-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    color 140ms var(--ease-out);
-}
-
-.guide-2d-quick-chip:hover {
-  border-color: var(--spotlight-cyan);
-  color: var(--spotlight-cyan-ink);
-}
-
-.guide-2d-quick-chip.is-selected {
-  background-color: var(--spotlight-cyan);
-  border-color: var(--spotlight-cyan);
-  color: #ffffff;
-}
-
-.guide-2d-intro p {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.87rem;
-  color: var(--ink-secondary);
-}
-
-.guide-2d-buildings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 16px;
-}
-
-.guide-2d-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.guide-2d-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.guide-2d-card-head h2 {
-  margin: 0;
-  font-size: 1.04rem;
-  color: var(--brand-forest);
-}
-
-.guide-2d-card-head span {
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
-.guide-2d-tag {
-  padding: 2px 8px;
-  border-radius: 5px;
-  background-color: var(--bg-subtle);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
-
-.guide-2d-floors {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.guide-2d-floor {
-  display: flex;
-  gap: 10px;
-  padding-block-end: 12px;
-  border-block-end: 1px dashed var(--border-subtle);
-}
-
-.guide-2d-floor:last-child {
-  padding-block-end: 0;
-  border-block-end: none;
-}
-
-.guide-2d-floor-label {
-  inline-size: 34px;
+.siteplan-route-strip {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  gap: 6px;
+  padding: 6px 12px;
   background-color: var(--brand-forest);
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
 }
 
-.guide-2d-floor-rows {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.guide-2d-row-band {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.guide-2d-band-tag {
-  font-size: 0.72rem;
+/* SVG Typography & Interactive Hits */
+.siteplan-valley-caption {
+  fill: #4f6c64;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink-muted);
+  letter-spacing: 0.14em;
 }
 
-.guide-2d-band-tag.is-front {
-  color: var(--brand-teal);
+.siteplan-tier-whisper {
+  fill: #7f8e7a;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  pointer-events: none;
 }
 
-.guide-2d-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 8px;
+.siteplan-pad-label {
+  fill: #5d564c;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
-.guide-2d-tile {
-  text-align: start;
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  border-inline-start-width: 4px;
-  background-color: var(--bg-surface);
+.siteplan-bldg-title {
+  fill: #3b2d1f;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.siteplan-bldg-sub {
+  fill: #644d36;
+  font-size: 10px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.siteplan-room-code {
+  fill: #1b2f2a;
+  font-size: 14px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.siteplan-room-sub {
+  fill: #49605a;
+  font-size: 9.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.siteplan-deck-label {
+  fill: #4a3f33;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.siteplan-bldg-title.is-light,
+.siteplan-room-code.is-light,
+.siteplan-deck-label.is-light {
+  fill: #ffffff;
+}
+
+.siteplan-bldg-sub.is-light,
+.siteplan-room-sub.is-light {
+  fill: rgba(255, 255, 255, 0.9);
+}
+
+.siteplan-hit {
   cursor: pointer;
+  transition: opacity 140ms var(--ease-out), filter 160ms var(--ease-out);
+}
+
+.siteplan-hit:hover {
+  filter: brightness(0.97) drop-shadow(0 3px 6px rgba(31, 122, 110, 0.22));
+}
+
+.siteplan-hit:focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}
+
+@keyframes siteplanDashFlow {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+@keyframes siteplanPulseRing {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .siteplan-route-dash {
+    animation: siteplanDashFlow 1.15s linear infinite;
+  }
+
+  .siteplan-pulse-ring {
+    animation: siteplanPulseRing 1.9s ease-in-out infinite;
+  }
+}
+
+/* ==================== INDEPENDENT EXPLORER / DETAIL PANEL ==================== */
+.siteplan-panel {
+  container: siteplan-panel / inline-size;
+  flex: 0 0 396px;
+  inline-size: 396px;
+  min-block-size: 0;
   display: flex;
   flex-direction: column;
+  background-color: var(--bg-surface);
+  border-inline-start: 1px solid var(--border-strong);
+  box-shadow: -4px 0 20px rgba(24, 38, 34, 0.06);
+  overflow: hidden;
+}
+
+.siteplan-explorer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* Single-row scrollable zone tabs (WCAG 1.4.1 underline indicator) */
+.siteplan-tabs {
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding-inline: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  border-block-end: 1px solid var(--border-subtle);
+  background-color: #fbfaf7;
+}
+
+.siteplan-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.siteplan-tab-btn {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 130ms var(--ease-out);
+}
+
+.siteplan-tab-btn:hover {
+  color: var(--brand-forest);
+}
+
+.siteplan-tab-btn[aria-selected='true'] {
+  color: var(--brand-forest);
+}
+
+.siteplan-tab-btn[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  border-block-end: 2.5px solid var(--brand-teal);
+}
+
+.siteplan-explorer-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 12px 14px max(22px, env(safe-area-inset-bottom, 0px));
+}
+
+/* Main Lodge 1F-3F Visual Floor Picker */
+.siteplan-lodge-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.siteplan-floor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.siteplan-floor-pills {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.siteplan-floor-pill {
+  min-inline-size: 48px;
+  min-block-size: 32px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.siteplan-floor-pill.is-active {
+  background-color: var(--brand-forest);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(30, 58, 52, 0.22);
+}
+
+.siteplan-floor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-teal-soft);
+  color: var(--brand-teal-hover);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.siteplan-floor-note,
+.siteplan-explorer-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.siteplan-mini-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background-color: #faf8f3;
+  border: 1px solid var(--border-subtle);
+}
+
+.siteplan-mini-row-head {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #4f6b85;
+}
+
+.siteplan-mini-row-head.is-valley {
+  color: var(--brand-teal-hover);
+}
+
+.siteplan-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.siteplan-mini-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.siteplan-room-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background-color: #ffffff;
+  text-align: start;
+  cursor: pointer;
   transition:
     border-color 140ms var(--ease-out),
     background-color 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out);
+    transform 120ms var(--ease-out);
 }
 
-.guide-2d-tile:hover {
+.siteplan-room-tile.is-front {
+  border-inline-start: 4px solid var(--brand-teal);
+}
+
+.siteplan-room-tile.is-rear {
+  border-inline-start: 4px solid #3b6e9c;
+}
+
+.siteplan-room-tile:hover {
   border-color: var(--brand-teal);
-  box-shadow: 0 2px 10px rgba(31, 122, 110, 0.14);
+  background-color: #f3faf8;
 }
 
-.guide-2d-tile.is-selected {
-  border-color: var(--spotlight-amber);
-  background-color: var(--spotlight-amber-soft);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28);
+.siteplan-room-tile:active {
+  transform: scale(0.985);
 }
 
-.guide-2d-tile-top {
+.siteplan-room-tile-top {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 6px;
 }
 
-.guide-2d-code {
-  font-size: 0.94rem;
+.siteplan-room-tile-top strong {
+  font-size: 1rem;
   font-weight: 800;
+  color: var(--brand-forest);
+}
+
+.siteplan-room-tile-top span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: var(--bg-subtle);
+}
+
+.siteplan-room-tile-sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.siteplan-room-tile-price {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brand-teal-hover);
+}
+
+.siteplan-conn-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-block: 2px;
+}
+
+.siteplan-conn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: #edf5f3;
+  color: var(--brand-teal-hover);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.siteplan-mini-valley-bar {
+  margin-block-start: 2px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background-color: #e6f0ec;
+  color: var(--brand-forest);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+/* Detached Cabins, Facilities & Parking Compact Lists */
+.siteplan-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.siteplan-list-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  inline-size: 100%;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: #ffffff;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.siteplan-list-card:hover,
+.siteplan-list-card.is-selected {
+  border-color: var(--brand-teal);
+  background-color: #f4faf8;
+}
+
+.siteplan-list-thumb {
+  position: relative;
+  flex: 0 0 84px;
+  inline-size: 84px;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-muted);
+}
+
+.siteplan-list-thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.siteplan-tier-badge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #ffffff;
+  background-color: var(--brand-forest);
+}
+
+.siteplan-tier-badge.is-upper {
+  background-color: #9a5724;
+}
+
+.siteplan-tier-badge.is-lower {
+  background-color: #46683b;
+}
+
+.siteplan-tier-badge.is-facility {
+  background-color: #b45309;
+}
+
+.siteplan-list-body {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.siteplan-list-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.siteplan-list-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.siteplan-list-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.siteplan-list-meta strong {
+  color: var(--brand-teal-hover);
+}
+
+.siteplan-list-sub {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.siteplan-park-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  inline-size: 100%;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: #ffffff;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.siteplan-park-row:hover,
+.siteplan-park-row.is-selected {
+  border-color: var(--brand-teal);
+  background-color: #f4faf8;
+}
+
+.siteplan-park-p {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background-color: #1d63b8;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.siteplan-park-info {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.siteplan-park-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.siteplan-park-title strong {
+  font-size: 0.9rem;
   color: var(--ink-primary);
 }
 
-.guide-2d-cap {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.guide-2d-type {
-  font-size: 0.78rem;
-  color: var(--ink-secondary);
-}
-
-.guide-2d-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.siteplan-park-title span {
   font-size: 0.74rem;
-  color: var(--ink-muted);
-}
-
-.guide-2d-conn {
-  color: var(--brand-teal-hover);
-  font-weight: 600;
-}
-
-.guide-2d-view-bar,
-.guide-2d-deck-divider {
-  text-align: center;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-subtle);
-  color: var(--ink-muted);
-  font-size: 0.78rem;
   font-weight: 700;
+  color: #1d63b8;
+  white-space: nowrap;
 }
 
-.guide-2d-youde-zone {
+.siteplan-park-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+/* Inline Detail View inside Bottom/Right Panel (Zero map obstruction!) */
+.siteplan-detail-wrap {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.guide-2d-zone-label {
-  font-size: 0.8rem;
+.siteplan-detail-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: rgba(255, 254, 251, 0.96);
+  backdrop-filter: blur(8px);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.siteplan-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 36px;
+  padding: 4px 10px 4px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--brand-forest);
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.siteplan-back-btn:hover {
+  border-color: var(--brand-teal);
+  background-color: var(--brand-teal-soft);
+}
+
+.siteplan-mini-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 36px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.siteplan-mini-share.is-copied {
+  border-color: var(--brand-teal);
+  background-color: var(--brand-teal);
+  color: #ffffff;
+}
+
+.siteplan-detail-title-block {
+  padding: 12px 14px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.siteplan-detail-title-block h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.32;
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+@container siteplan-panel (max-width: 340px) {
+  .siteplan-list-thumb {
+    flex-basis: 72px;
+    inline-size: 72px;
+  }
 }
 
 /* ==================== DIRECTORY VIEW (PHOTO-FIRST, FILTERED, SUBGRID-ALIGNED) ==================== */
@@ -2423,20 +2865,18 @@ dialog.guide-lightbox-dialog::backdrop {
   color: var(--ink-muted);
 }
 
-/* Photo-first subgrid-aligned room cards (modern-web-guidance card spec) */
+/* Photo-first flex room cards (safe with container-type: inline-size!) */
 .guide-room-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
-  grid-auto-rows: auto;
   gap: 14px;
 }
 
 .guide-room-card {
   container-type: inline-size;
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 4;
-  row-gap: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
   background-color: var(--bg-surface);
   border: 2px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -2553,6 +2993,7 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .guide-room-card-tags {
+  flex: 1;
   padding-inline: 12px;
   display: flex;
   flex-wrap: wrap;
@@ -2887,17 +3328,60 @@ dialog.guide-lightbox-dialog::backdrop {
   flex: 1;
 }
 
-/* ==================== NARROW / MOBILE COLLAPSIBLE BOTTOM CARD ==================== */
+/* ==================== NARROW / MOBILE VERTICAL SPLIT (TOP MAP + BOTTOM PANEL) ==================== */
 @media (max-width: 859px) {
   .guide-main {
     flex-direction: column;
+  }
+
+  .siteplan-layout {
+    flex-direction: column;
+  }
+
+  .siteplan-stage-col {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    border-block-end: 1px solid var(--border-strong);
+    box-shadow: 0 4px 14px rgba(30, 50, 44, 0.06);
+  }
+
+  .siteplan-stage {
+    flex: none;
+    block-size: clamp(224px, 34dvh, 272px);
+    inline-size: 100%;
+  }
+
+  .siteplan-panel {
+    flex: 1;
+    inline-size: 100%;
+    border-inline-start: none;
+    box-shadow: none;
+  }
+
+  .siteplan-zoom-group {
+    display: none;
+  }
+
+  .siteplan-hud-left {
+    inset-block-start: 8px;
+    inset-inline-start: 8px;
+  }
+
+  .siteplan-hud-right {
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+  }
+
+  .siteplan-route-strip {
+    font-size: 0.74rem;
+    padding: 5px 10px;
   }
 
   .guide-sheet {
     position: absolute;
     inset-inline-start: 10px;
     inset-inline-end: 10px;
-    inset-block-end: 10px;
+    inset-block-end: max(10px, env(safe-area-inset-bottom, 0px));
     flex: none;
     inline-size: auto;
     block-size: auto;
@@ -2959,9 +3443,9 @@ dialog.guide-lightbox-dialog::backdrop {
 /* ==================== MOBILE / LINE WEBVIEW (SINGLE-ROW COMPACT HEADER!) ==================== */
 @media (max-width: 767px) {
   .guide-header {
-    padding: 6px 10px;
+    padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
     gap: 8px;
-    min-block-size: 48px;
+    min-block-size: 50px;
   }
 
   .guide-brand-text {
@@ -2976,18 +3460,23 @@ dialog.guide-lightbox-dialog::backdrop {
   .guide-nav {
     flex: 1;
     display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .guide-nav.has-three {
     grid-template-columns: repeat(3, 1fr);
   }
 
   .guide-nav-btn {
-    padding: 0 6px;
-    font-size: 0.78rem;
-    gap: 4px;
+    padding: 0 8px;
+    font-size: 0.82rem;
+    gap: 5px;
+    min-block-size: 34px;
   }
 
   .guide-header-share {
-    padding: 0 9px;
-    block-size: 32px;
+    padding: 0 10px;
+    block-size: 36px;
   }
 
   .guide-header-share-label {
@@ -3042,16 +3531,37 @@ dialog.guide-lightbox-dialog::backdrop {
     padding: 0 10px;
     font-size: 0.76rem;
   }
+}
 
-  .guide-2d-buildings {
-    grid-template-columns: 1fr;
+/* Touch-friendly minimum target sizing (WCAG 2.5.5) */
+@media (pointer: coarse) {
+  .siteplan-floor-pill,
+  .siteplan-back-btn,
+  .siteplan-mini-share,
+  .siteplan-pill-btn {
+    min-block-size: 40px;
+  }
+
+  .siteplan-tab-btn,
+  .siteplan-room-tile {
+    min-block-size: 44px;
+  }
+
+  .guide-header-share {
+    min-inline-size: 44px;
+    min-block-size: 40px;
   }
 }
 
 @media (forced-colors: active) {
   .guide-nav-btn.is-active,
   .campus3d-zone-pill.is-active,
-  .campus3d-room-pin.is-selected {
+  .campus3d-room-pin.is-selected,
+  .siteplan-floor-pill.is-active {
     outline: 2px solid Highlight;
+  }
+
+  .siteplan-tab-btn[aria-selected='true']::after {
+    border-block-end-color: Highlight;
   }
 }

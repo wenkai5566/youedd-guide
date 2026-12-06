@@ -1,9 +1,17 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Box,
   Check,
-  Layers,
   List,
+  Map as MapIcon,
   Share2,
 } from 'lucide-react';
 import {
@@ -17,7 +25,7 @@ import {
   type ParkingSpotInfo,
 } from './data/campusGuideData';
 import type { CameraFocusRequest } from './components/Campus3DGuide';
-import { Floorplan2DGuide } from './components/Floorplan2DGuide';
+import { CampusSitePlanGuide } from './components/CampusSitePlanGuide';
 import { GuestDirectory } from './components/GuestDirectory';
 import { SpotDetailSheet, type SelectedSpot } from './components/SpotDetailSheet';
 
@@ -25,7 +33,40 @@ const Campus3DGuide = lazy(() =>
   import('./components/Campus3DGuide').then((m) => ({ default: m.Campus3DGuide }))
 );
 
-type GuideTab = '3d' | '2d' | 'directory';
+class Canvas3DErrorBoundary extends Component<
+  { onFallbackToMap: () => void; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="guide-3d-fallback">
+          <p>此裝置或瀏覽器目前未啟用 3D WebGL 顯示功能。</p>
+          <button
+            type="button"
+            className="siteplan-pill-btn is-primary"
+            onClick={this.props.onFallbackToMap}
+          >
+            切換回 2D 園區地圖
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+type GuideTab = 'map' | '3d' | 'directory';
+
+function isNarrowViewport(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+}
 
 function parseInitialParams(): {
   tab: GuideTab;
@@ -36,9 +77,18 @@ function parseInitialParams(): {
 } {
   const params = new URLSearchParams(window.location.search);
   const viewParam = params.get('view');
-  const tab: GuideTab =
-    viewParam === '2d' ? '2d' : viewParam === 'list' ? 'directory' : '3d';
   const allowEditor = params.get('edit') === '1';
+  const mobile = isNarrowViewport();
+
+  let tab: GuideTab = 'map';
+  if (viewParam === 'list') {
+    tab = 'directory';
+  } else if (viewParam === '3d' && (!mobile || allowEditor)) {
+    tab = '3d';
+  } else if (viewParam === '2d' || viewParam === 'map') {
+    tab = 'map';
+  }
+
   const spotParam = params.get('spot')?.trim();
 
   if (spotParam) {
@@ -100,6 +150,7 @@ function parseInitialParams(): {
 
 export function App() {
   const init = useMemo(() => parseInitialParams(), []);
+  const [isMobile, setIsMobile] = useState<boolean>(() => isNarrowViewport());
   const [activeTab, setActiveTab] = useState<GuideTab>(init.tab);
   const [activeZone, setActiveZone] = useState<HighlightZoneId>(init.initialZone);
   const [selectedSpot, setSelectedSpot] = useState<SelectedSpot | null>(
@@ -110,6 +161,21 @@ export function App() {
   );
   const [copiedSpotKey, setCopiedSpotKey] = useState<string | null>(null);
   const [copiedPageLink, setCopiedPageLink] = useState(false);
+
+  // Hide 3D tab on mobile viewports & fall back cleanly to architectural site plan
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      if (e.matches && !init.allowEditor) {
+        setActiveTab((prev) => (prev === '3d' ? 'map' : prev));
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [init.allowEditor]);
+
+  const show3DTab = !isMobile || init.allowEditor;
 
   const syncSpotUrl = (spotKey: string | null) => {
     try {
@@ -142,8 +208,8 @@ export function App() {
     syncSpotUrl(null);
   };
 
-  const handleSelectRoom = (room: GuestRoom, switchTo3D = false) => {
-    if (switchTo3D) setActiveTab('3d');
+  const handleSelectRoom = (room: GuestRoom, targetTab?: GuideTab) => {
+    if (targetTab) setActiveTab(targetTab);
     setActiveZone(room.zoneId);
     setSelectedSpot({ kind: 'room', room });
     syncSpotUrl(room.code);
@@ -155,8 +221,8 @@ export function App() {
     });
   };
 
-  const handleSelectParking = (spot: ParkingSpotInfo, switchTo3D = false) => {
-    if (switchTo3D) setActiveTab('3d');
+  const handleSelectParking = (spot: ParkingSpotInfo, targetTab?: GuideTab) => {
+    if (targetTab) setActiveTab(targetTab);
     setActiveZone('all');
     setSelectedSpot({ kind: 'parking', spot });
     syncSpotUrl(spot.id);
@@ -167,10 +233,10 @@ export function App() {
     });
   };
 
-  const handleSelectFacility = (facilityId: string, switchTo3D = false) => {
+  const handleSelectFacility = (facilityId: string, targetTab?: GuideTab) => {
     const facility = PUBLIC_FACILITIES.find((f) => f.id === facilityId);
     if (!facility) return;
-    if (switchTo3D) setActiveTab('3d');
+    if (targetTab) setActiveTab(targetTab);
     setActiveZone(facility.zoneId);
     setSelectedSpot({ kind: 'facility', facility });
     syncSpotUrl(facility.id);
@@ -207,7 +273,7 @@ export function App() {
       try {
         await navigator.share({
           title: `${PROPERTY_INFO.brandName}｜${title}`,
-          text: `查看 ${title} 在園區 3D 地圖的位置與設施介紹`,
+          text: `查看 ${title} 在園區座落圖的位置、停車動線與設施介紹`,
           url: shareUrl,
         });
         return;
@@ -253,39 +319,40 @@ export function App() {
           </div>
         </div>
 
-        <nav className="guide-nav" role="tablist" aria-label="導覽檢視模式">
+        <nav
+          className={`guide-nav ${show3DTab ? 'has-three' : 'has-two'}`}
+          aria-label="導覽檢視模式"
+        >
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === '3d'}
-            aria-current={activeTab === '3d' ? 'page' : undefined}
-            className={`guide-nav-btn ${activeTab === '3d' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('3d')}
+            aria-current={activeTab === 'map' ? 'page' : undefined}
+            className={`guide-nav-btn ${activeTab === 'map' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('map')}
           >
-            <Box size={15} aria-hidden="true" />
-            <span>3D 園區</span>
+            <MapIcon size={15} aria-hidden="true" />
+            <span>園區地圖</span>
           </button>
+
+          {show3DTab && (
+            <button
+              type="button"
+              aria-current={activeTab === '3d' ? 'page' : undefined}
+              className={`guide-nav-btn ${activeTab === '3d' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('3d')}
+            >
+              <Box size={15} aria-hidden="true" />
+              <span>3D 園區</span>
+            </button>
+          )}
+
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === '2d'}
-            aria-current={activeTab === '2d' ? 'page' : undefined}
-            className={`guide-nav-btn ${activeTab === '2d' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('2d')}
-          >
-            <Layers size={15} aria-hidden="true" />
-            <span>2.5D 導覽</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'directory'}
             aria-current={activeTab === 'directory' ? 'page' : undefined}
             className={`guide-nav-btn ${activeTab === 'directory' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('directory')}
           >
             <List size={15} aria-hidden="true" />
-            <span>房型設施</span>
+            <span>房型總覽</span>
           </button>
         </nav>
 
@@ -307,44 +374,47 @@ export function App() {
       </header>
 
       <main className="guide-main">
-        {activeTab === '3d' && (
-          <div className="guide-3d-page">
-            <Suspense
-              fallback={
-                <div className="guide-loading">
-                  <span>正在載入 3D 山坡園區模型…</span>
-                </div>
-              }
-            >
-              <Campus3DGuide
-                rooms={GUEST_ROOMS}
-                selectedRoomId={selectedRoomId}
-                selectedParkingId={selectedParkingId}
-                selectedFacilityId={selectedFacilityId}
-                hasSelectedSpot={Boolean(selectedSpot)}
-                activeZone={activeZone}
-                focusRequest={focusRequest}
-                allowEditor={init.allowEditor}
-                onSelectZone={handleSelectZone}
-                onSelectRoom={(room) => handleSelectRoom(room, false)}
-                onSelectParking={(spot) => handleSelectParking(spot, false)}
-                onSelectFacility={(id) => handleSelectFacility(id, false)}
-                onClearSelection={handleClearSelection}
-              />
-            </Suspense>
+        {activeTab === 'map' && (
+          <div className="guide-map-page">
+            <CampusSitePlanGuide
+              selectedSpot={selectedSpot}
+              copiedSpotKey={copiedSpotKey}
+              onSelectRoom={(room) => handleSelectRoom(room)}
+              onSelectParking={(spot) => handleSelectParking(spot)}
+              onSelectFacility={(id) => handleSelectFacility(id)}
+              onClearSelection={handleClearSelection}
+              onShareSpot={(key, title) => void handleShareSpot(key, title)}
+            />
           </div>
         )}
 
-        {activeTab === '2d' && (
-          <div className="guide-scroll-page">
-            <Floorplan2DGuide
-              selectedRoomId={selectedRoomId}
-              selectedParkingId={selectedParkingId}
-              selectedFacilityId={selectedFacilityId}
-              onSelectRoom={(room) => handleSelectRoom(room, false)}
-              onSelectParking={(spot) => handleSelectParking(spot, false)}
-              onSelectFacility={(id) => handleSelectFacility(id, false)}
-            />
+        {activeTab === '3d' && show3DTab && (
+          <div className="guide-3d-page">
+            <Canvas3DErrorBoundary onFallbackToMap={() => setActiveTab('map')}>
+              <Suspense
+                fallback={
+                  <div className="guide-loading">
+                    <span>正在載入 3D 山坡園區模型…</span>
+                  </div>
+                }
+              >
+                <Campus3DGuide
+                  rooms={GUEST_ROOMS}
+                  selectedRoomId={selectedRoomId}
+                  selectedParkingId={selectedParkingId}
+                  selectedFacilityId={selectedFacilityId}
+                  hasSelectedSpot={Boolean(selectedSpot)}
+                  activeZone={activeZone}
+                  focusRequest={focusRequest}
+                  allowEditor={init.allowEditor}
+                  onSelectZone={handleSelectZone}
+                  onSelectRoom={(room) => handleSelectRoom(room)}
+                  onSelectParking={(spot) => handleSelectParking(spot)}
+                  onSelectFacility={(id) => handleSelectFacility(id)}
+                  onClearSelection={handleClearSelection}
+                />
+              </Suspense>
+            </Canvas3DErrorBoundary>
           </div>
         )}
 
@@ -354,26 +424,28 @@ export function App() {
               selectedRoomId={selectedRoomId}
               selectedFacilityId={selectedFacilityId}
               selectedParkingId={selectedParkingId}
-              onPreviewRoom={(room) => handleSelectRoom(room, false)}
-              onPreviewFacility={(fac) => handleSelectFacility(fac.id, false)}
-              onPreviewParking={(spot) => handleSelectParking(spot, false)}
-              onLocateRoomIn3D={(room) => handleSelectRoom(room, true)}
-              onLocateParkingIn3D={(spot) => handleSelectParking(spot, true)}
-              onLocateFacilityIn3D={(fac) => handleSelectFacility(fac.id, true)}
+              onPreviewRoom={(room) => handleSelectRoom(room)}
+              onPreviewFacility={(fac) => handleSelectFacility(fac.id)}
+              onPreviewParking={(spot) => handleSelectParking(spot)}
+              onLocateRoom={(room) => handleSelectRoom(room, 'map')}
+              onLocateParking={(spot) => handleSelectParking(spot, 'map')}
+              onLocateFacility={(fac) => handleSelectFacility(fac.id, 'map')}
             />
           </div>
         )}
 
-        {selectedSpot && (
+        {selectedSpot && activeTab !== 'map' && (
           <SpotDetailSheet
             selected={selectedSpot}
             copiedSpotKey={copiedSpotKey}
             onClose={handleClearSelection}
             onShareSpot={(key, title) => void handleShareSpot(key, title)}
-            onFocusParking={(spot) => handleSelectParking(spot, true)}
+            onFocusParking={(spot) =>
+              handleSelectParking(spot, activeTab === '3d' ? '3d' : 'map')
+            }
             onJumpRoomByCode={(code) => {
               const found = GUEST_ROOMS.find((r) => r.code === code);
-              if (found) handleSelectRoom(found, activeTab === '3d');
+              if (found) handleSelectRoom(found);
             }}
           />
         )}
