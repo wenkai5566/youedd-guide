@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Clock,
@@ -6,13 +6,14 @@ import {
   Flame,
   MapPin,
   ParkingSquare,
+  SlidersHorizontal,
   Users,
+  X,
 } from 'lucide-react';
 import {
   GUEST_ROOMS,
   PARKING_SPOTS,
   PUBLIC_FACILITIES,
-  ROOM_CATEGORY_META,
   type FacilityInfo,
   type GuestRoom,
   type ParkingSpotInfo,
@@ -46,7 +47,7 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; count: number }>
   },
   {
     id: 'youde',
-    label: '獨棟別墅＆木屋',
+    label: '獨棟木屋',
     count: GUEST_ROOMS.filter((r) => r.building === 'youde').length,
   },
   {
@@ -61,12 +62,12 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; count: number }>
   },
 ];
 
-const CAPACITY_CHIPS: Array<{ id: CapacityFilter; label: string }> = [
-  { id: 'any', label: '不限人數' },
-  { id: '2', label: '2 人' },
-  { id: '4', label: '4 人' },
-  { id: '6', label: '可連通 6 人' },
-  { id: '8+', label: '8~10 人包棟' },
+const CAPACITY_CHIPS: Array<{ id: CapacityFilter; label: string; shortLabel: string }> = [
+  { id: 'any', label: '不限人數', shortLabel: '人數' },
+  { id: '2', label: '2 人', shortLabel: '2人' },
+  { id: '4', label: '4 人', shortLabel: '4人' },
+  { id: '6', label: '可連通 6 人', shortLabel: '6人連通' },
+  { id: '8+', label: '8~10 人包棟', shortLabel: '包棟' },
 ];
 
 function matchesCapacity(room: GuestRoom, cap: CapacityFilter): boolean {
@@ -90,6 +91,8 @@ export function GuestDirectory({
 }: GuestDirectoryProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [capacity, setCapacity] = useState<CapacityFilter>('any');
+  const [isCapDrawerOpen, setIsCapDrawerOpen] = useState(false);
+  const catRefs = useRef<Partial<Record<CategoryFilter, HTMLButtonElement | null>>>({});
 
   const showRoomFilter = category === 'all' || category === 'xinyue' || category === 'youde';
   const showXinyue = category === 'all' || category === 'xinyue';
@@ -98,6 +101,8 @@ export function GuestDirectory({
     (category === 'all' && capacity === 'any') || category === 'facilities';
   const showParking =
     (category === 'all' && capacity === 'any') || category === 'parking';
+
+  const activeCapMeta = CAPACITY_CHIPS.find((c) => c.id === capacity) ?? CAPACITY_CHIPS[0];
 
   const lodgeRooms = useMemo(
     () =>
@@ -115,8 +120,20 @@ export function GuestDirectory({
     [capacity]
   );
 
+  const handleCategorySelect = (tabId: CategoryFilter) => {
+    setCategory(tabId);
+    if (tabId === 'facilities' || tabId === 'parking') {
+      setCapacity('any');
+      setIsCapDrawerOpen(false);
+    }
+    catRefs.current[tabId]?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: 'smooth',
+    });
+  };
+
   const renderRoomCard = (room: GuestRoom) => {
-    const cat = ROOM_CATEGORY_META[room.category];
     const cover = room.photos?.[0];
     const photoCount = room.photos?.length ?? 0;
     const isSelected = selectedRoomId === room.id;
@@ -153,11 +170,8 @@ export function GuestDirectory({
               <Camera size={22} />
             </div>
           )}
-          <span
-            className="guide-room-media-badge"
-            style={{ backgroundColor: cat.cssFill, color: cat.cssText }}
-          >
-            {room.building === 'xinyue' ? room.floorLabel : '獨棟'}・
+          <span className="guide-room-media-badge">
+            {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '獨棟'}・
             {room.standardCapacity}
             {room.maxCapacity > room.standardCapacity ? `~${room.maxCapacity}` : ''}人
           </span>
@@ -234,58 +248,93 @@ export function GuestDirectory({
 
   return (
     <div className="guide-dir-wrap">
-      {/* Compact Single-Row Stay Essentials Strip */}
+      {/* Compact Natural-Scrolling Stay Essentials Strip (does NOT stick on scroll) */}
       <section className="guide-essentials-strip" aria-label="入住須知摘要">
         <span className="guide-essential-pill">
-          <Clock size={14} aria-hidden="true" />
+          <Clock size={13} aria-hidden="true" />
           <strong>15:00 入住</strong>／11:00 退房
         </span>
         <span className="guide-essential-pill">
-          <Coffee size={14} aria-hidden="true" />
-          <strong>全房型均附早餐</strong>（蛋奶素可先告知）
+          <Coffee size={13} aria-hidden="true" />
+          <strong>均附早餐</strong>（蛋奶素可先告知）
         </span>
         <span className="guide-essential-pill">
-          <Flame size={14} aria-hidden="true" />
-          <strong>6 處戶外烹煮泡茶區</strong>
+          <Flame size={13} aria-hidden="true" />
+          <strong>6 處烹煮區</strong>
         </span>
         <span className="guide-essential-pill">
-          <ParkingSquare size={14} aria-hidden="true" />
-          <strong>3 處免費停車場</strong>（約 14 車位）
+          <ParkingSquare size={13} aria-hidden="true" />
+          <strong>3 處免費停車</strong>（14 位）
         </span>
       </section>
 
-      {/* Sticky Category & Capacity Filter Bar */}
+      {/* Ultra-Compact Single-Row Sticky Filter Bar (<10% viewport height on mobile!) */}
       <div className="guide-dir-filter-bar">
-        <div className="guide-dir-cat-pills" role="tablist" aria-label="篩選房型與設施分類">
-          {CATEGORY_TABS.map((tab) => (
+        <div className="guide-dir-filter-row">
+          <div
+            className="guide-dir-cat-pills"
+            role="tablist"
+            aria-label="篩選房型與設施分類"
+          >
+            {CATEGORY_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  catRefs.current[tab.id] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={category === tab.id}
+                className={`guide-dir-cat-btn ${category === tab.id ? 'is-active' : ''}`}
+                onClick={() => handleCategorySelect(tab.id)}
+              >
+                <span>{tab.label}</span>
+                <span className="guide-dir-cat-count">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+
+          {showRoomFilter && (
             <button
-              key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={category === tab.id}
-              className={`guide-dir-cat-btn ${category === tab.id ? 'is-active' : ''}`}
-              onClick={() => {
-                setCategory(tab.id);
-                if (tab.id === 'facilities' || tab.id === 'parking') {
-                  setCapacity('any');
-                }
-              }}
+              className={`guide-dir-cap-toggle ${capacity !== 'any' || isCapDrawerOpen ? 'is-active' : ''}`}
+              aria-expanded={isCapDrawerOpen}
+              aria-label="依入住人數篩選房型"
+              onClick={() => setIsCapDrawerOpen((open) => !open)}
             >
-              <span>{tab.label}</span>
-              <span className="guide-dir-cat-count">{tab.count}</span>
+              <SlidersHorizontal size={13} aria-hidden="true" />
+              <span>{activeCapMeta.shortLabel}</span>
+              {capacity !== 'any' && (
+                <X
+                  size={12}
+                  aria-hidden="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCapacity('any');
+                  }}
+                />
+              )}
             </button>
-          ))}
+          )}
         </div>
 
+        {/* On-demand single-row horizontal capacity chips (collapsed by default on mobile) */}
         {showRoomFilter && (
-          <div className="guide-dir-cap-pills" role="group" aria-label="依入住人數快速篩選">
+          <div
+            className={`guide-dir-cap-pills ${isCapDrawerOpen ? 'is-mobile-open' : ''}`}
+            role="group"
+            aria-label="依入住人數快速篩選"
+          >
             {CAPACITY_CHIPS.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
                 aria-pressed={capacity === chip.id}
                 className={`guide-dir-cap-btn ${capacity === chip.id ? 'is-active' : ''}`}
-                onClick={() => setCapacity(chip.id)}
+                onClick={() => {
+                  setCapacity(chip.id);
+                  setIsCapDrawerOpen(false);
+                }}
               >
                 {chip.label}
               </button>
@@ -310,7 +359,7 @@ export function GuestDirectory({
         </div>
       )}
 
-      {/* Section 1: Youde Garden Detached Cabins & Villa (Highlighted 4 detached units) */}
+      {/* Section 1: Youde Garden Detached Cabins & Villa */}
       {showYoude && youdeRooms.length > 0 && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
@@ -336,7 +385,7 @@ export function GuestDirectory({
         </section>
       )}
 
-      {/* Section 3: Public Facilities (with official cover photos) */}
+      {/* Section 3: Public Facilities */}
       {showFacilities && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
@@ -392,7 +441,7 @@ export function GuestDirectory({
         </section>
       )}
 
-      {/* Section 4: Parking Lots (clean 3-column guide) */}
+      {/* Section 4: Parking Lots */}
       {showParking && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
