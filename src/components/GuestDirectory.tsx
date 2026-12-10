@@ -1,13 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   Camera,
-  Clock,
-  Coffee,
-  Flame,
-  MapPin,
-  ParkingSquare,
   SlidersHorizontal,
-  Users,
   X,
 } from 'lucide-react';
 import {
@@ -138,7 +132,9 @@ export function GuestDirectory({
     const photoCount = room.photos?.length ?? 0;
     const isSelected = selectedRoomId === room.id;
     const hasTiers = Boolean(room.rateTiers?.length);
-    const shortTags = room.highlights.slice(0, 2);
+    const capText = `${room.standardCapacity}${room.maxCapacity > room.standardCapacity ? `–${room.maxCapacity}` : ''} 人`;
+    const eyebrow = room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟';
+    const subSummary = [capText, ...room.highlights.slice(0, 2)].join(' · ');
 
     return (
       <article
@@ -170,20 +166,15 @@ export function GuestDirectory({
               <Camera size={22} />
             </div>
           )}
-          <span className="guide-room-media-badge">
-            {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '獨棟'}・
-            {room.standardCapacity}
-            {room.maxCapacity > room.standardCapacity ? `~${room.maxCapacity}` : ''}人
-          </span>
-          {photoCount > 0 && (
-            <span className="guide-room-photo-pill">
-              <Camera size={11} aria-hidden="true" />
-              {photoCount}
+          {photoCount > 1 && (
+            <span className="guide-room-photo-pill" aria-hidden="true">
+              {photoCount} 張
             </span>
           )}
         </div>
 
         <header className="guide-room-card-head">
+          <span className="guide-card-eyebrow">{eyebrow}</span>
           <h3>
             <button
               type="button"
@@ -193,20 +184,8 @@ export function GuestDirectory({
               {room.name}
             </button>
           </h3>
-          <span className="guide-room-cap-tag">
-            <Users size={12} aria-hidden="true" />
-            {room.standardCapacity}
-            {room.maxCapacity > room.standardCapacity ? `~${room.maxCapacity}` : ''}人
-          </span>
+          <p className="guide-room-card-sub">{subSummary}</p>
         </header>
-
-        <div className="guide-room-card-tags">
-          {shortTags.map((tag) => (
-            <span key={tag} className="guide-room-mini-tag">
-              {tag}
-            </span>
-          ))}
-        </div>
 
         <footer className="guide-room-card-foot">
           <div className="guide-room-price">
@@ -222,19 +201,20 @@ export function GuestDirectory({
           <div className="guide-room-actions">
             <button
               type="button"
-              className="guide-room-btn is-photo"
+              className="guide-room-text-btn"
               onClick={() => onPreviewRoom(room)}
             >
-              <Camera size={13} aria-hidden="true" />
-              實景
+              實景照
             </button>
+            <span className="guide-room-action-dot" aria-hidden="true">
+              ·
+            </span>
             <button
               type="button"
-              className="guide-room-btn is-locate"
+              className="guide-room-text-btn is-accent"
               onClick={() => onLocateRoom(room)}
             >
-              <MapPin size={13} aria-hidden="true" />
-              位置
+              地圖位置
             </button>
           </div>
         </footer>
@@ -248,27 +228,12 @@ export function GuestDirectory({
 
   return (
     <div className="guide-dir-wrap">
-      {/* Compact Natural-Scrolling Stay Essentials Strip (does NOT stick on scroll) */}
-      <section className="guide-essentials-strip" aria-label="入住須知摘要">
-        <span className="guide-essential-pill">
-          <Clock size={13} aria-hidden="true" />
-          <strong>15:00 入住</strong>／11:00 退房
-        </span>
-        <span className="guide-essential-pill">
-          <Coffee size={13} aria-hidden="true" />
-          <strong>均附早餐</strong>（蛋奶素可先告知）
-        </span>
-        <span className="guide-essential-pill">
-          <Flame size={13} aria-hidden="true" />
-          <strong>6 處烹煮區</strong>
-        </span>
-        <span className="guide-essential-pill">
-          <ParkingSquare size={13} aria-hidden="true" />
-          <strong>3 處免費停車</strong>（14 位）
-        </span>
-      </section>
+      {/* Calm single-line editorial stay essentials (replaces 4 heavy rounded pills) */}
+      <p className="guide-essentials-line" aria-label="入住須知摘要">
+        15:00 入住／11:00 退房 · 均附早餐 · 6 處戶外烹煮區 · 3 處免費停車（14 位）
+      </p>
 
-      {/* Ultra-Compact Single-Row Sticky Filter Bar (<10% viewport height on mobile!) */}
+      {/* Ultra-Compact Single-Row Sticky Filter Bar (<44px on mobile) */}
       <div className="guide-dir-filter-bar">
         <div className="guide-dir-filter-row">
           <div
@@ -318,7 +283,7 @@ export function GuestDirectory({
           )}
         </div>
 
-        {/* On-demand single-row horizontal capacity chips (collapsed by default on mobile) */}
+        {/* On-demand single-row horizontal capacity options (collapsed by default on mobile) */}
         {showRoomFilter && (
           <div
             className={`guide-dir-cap-pills ${isCapDrawerOpen ? 'is-mobile-open' : ''}`}
@@ -354,7 +319,7 @@ export function GuestDirectory({
               setCapacity('any');
             }}
           >
-            重設所有篩選條件
+            重設篩選條件
           </button>
         </div>
       )}
@@ -363,8 +328,8 @@ export function GuestDirectory({
       {showYoude && youdeRooms.length > 0 && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>侑德園・獨棟別墅與景觀木屋（{youdeRooms.length} 棟）</h2>
-            <span>均附獨立景觀庭園與專屬戶外烹煮區・點照片看官網相簿</span>
+            <h2>侑德園・獨棟別墅與景觀木屋（{youdeRooms.length}）</h2>
+            <span>均附獨立景觀庭園與專屬戶外烹煮區</span>
           </div>
           <div className="guide-room-grid">
             {youdeRooms.map(renderRoomCard)}
@@ -376,8 +341,8 @@ export function GuestDirectory({
       {showXinyue && lodgeRooms.length > 0 && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>侑德心悅・本館 1F～3F 套房（{lodgeRooms.length} 間）</h2>
-            <span>同樓層 4 人山景房＋2 人房可連通成 6 人空間</span>
+            <h2>侑德心悅・本館 1F～3F 套房（{lodgeRooms.length}）</h2>
+            <span>同樓層前後排可連通成 6 人空間</span>
           </div>
           <div className="guide-room-grid">
             {lodgeRooms.map(renderRoomCard)}
@@ -389,8 +354,7 @@ export function GuestDirectory({
       {showFacilities && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>公共設施與休憩空間（{PUBLIC_FACILITIES.length} 處）</h2>
-            <span>點擊照片看官網實景，或一鍵在園區地圖定位</span>
+            <h2>公共設施與休憩空間（{PUBLIC_FACILITIES.length}）</h2>
           </div>
           <div className="guide-fac-grid">
             {PUBLIC_FACILITIES.map((fac) => {
@@ -412,25 +376,26 @@ export function GuestDirectory({
                     />
                   )}
                   <header className="guide-fac-head">
-                    <span className="guide-sheet-pill is-facility">{fac.badge}</span>
+                    <span className="guide-card-eyebrow">{fac.badge}</span>
                     <h3>{fac.title}</h3>
                   </header>
                   <p className="guide-fac-desc">{fac.detail}</p>
                   <footer className="guide-fac-foot">
                     <button
                       type="button"
-                      className="guide-room-btn is-photo"
+                      className="guide-room-text-btn"
                       onClick={() => onPreviewFacility(fac)}
                     >
-                      <Camera size={13} aria-hidden="true" />
-                      看實景照
+                      實景照
                     </button>
+                    <span className="guide-room-action-dot" aria-hidden="true">
+                      ·
+                    </span>
                     <button
                       type="button"
-                      className="guide-room-btn is-locate"
+                      className="guide-room-text-btn is-accent"
                       onClick={() => onLocateFacility(fac)}
                     >
-                      <MapPin size={13} aria-hidden="true" />
                       地圖位置
                     </button>
                   </footer>
@@ -445,8 +410,7 @@ export function GuestDirectory({
       {showParking && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>園區免費停車場（3 處・合計 14 車位）</h2>
-            <span>依入住房型停放最近車位，搬運行李最省力</span>
+            <h2>園區免費停車場（3 處・14 車位）</h2>
           </div>
           <div className="guide-park-grid">
             {PARKING_SPOTS.map((spot) => {
@@ -466,24 +430,23 @@ export function GuestDirectory({
                     </div>
                   </header>
                   <p className="guide-park-desc">{spot.detail}</p>
-                  <div className="guide-dir-note">
-                    <MapPin size={13} aria-hidden="true" />
-                    <span>{spot.bestFor}</span>
-                  </div>
+                  <p className="guide-dir-note">{spot.bestFor}</p>
                   <footer className="guide-park-foot">
                     <button
                       type="button"
-                      className="guide-room-btn is-photo"
+                      className="guide-room-text-btn"
                       onClick={() => onPreviewParking(spot)}
                     >
-                      詳情
+                      查看說明
                     </button>
+                    <span className="guide-room-action-dot" aria-hidden="true">
+                      ·
+                    </span>
                     <button
                       type="button"
-                      className="guide-room-btn is-locate"
+                      className="guide-room-text-btn is-accent"
                       onClick={() => onLocateParking(spot)}
                     >
-                      <MapPin size={13} aria-hidden="true" />
                       地圖位置
                     </button>
                   </footer>

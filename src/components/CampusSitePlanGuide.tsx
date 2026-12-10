@@ -6,14 +6,10 @@ import {
   Compass,
   Flame,
   Footprints,
-  Link2,
-  Maximize2,
   Minus,
-  ParkingSquare,
   Plus,
+  RotateCcw,
   Share2,
-  Trees,
-  Users,
 } from 'lucide-react';
 import {
   GUEST_ROOMS,
@@ -137,6 +133,11 @@ export function CampusSitePlanGuide({
   const selectedFacilityId = selectedSpot?.kind === 'facility' ? selectedSpot.facility.id : null;
   const selectedSpotId = getSelectedSpotId(selectedSpot);
 
+  const selectedBuildingSpot = useMemo(
+    () => (selectedSpotId ? BUILDING_HOTSPOTS.find((b) => b.id === selectedSpotId) ?? null : null),
+    [selectedSpotId]
+  );
+
   const activeLodgeHighlight =
     selectedRoom?.building === 'xinyue'
       ? LODGE_ROOM_HIGHLIGHTS[selectedRoom.code] ?? null
@@ -153,9 +154,19 @@ export function CampusSitePlanGuide({
   const activeRoute = selectedSpotId ? WALKING_ROUTES[selectedSpotId] ?? null : null;
   const highlightedParkingId: ParkingSpotId | null =
     selectedParkingId ?? activeRoute?.parkingId ?? null;
+  const activeParkingPad = useMemo(
+    () =>
+      highlightedParkingId
+        ? PARKING_MAP_PADS.find((p) => p.id === highlightedParkingId) ?? null
+        : null,
+    [highlightedParkingId]
+  );
 
-  // Cooking markers ONLY appear when the user opens "戶外烹煮／泡茶區" inside Facilities
+  // Cooking markers ONLY appear when user selects "園區戶外烹煮／泡茶區"
   const isCookingVisible = selectedFacilityId === 'cook-areas';
+  const hasSpotlight = Boolean(
+    selectedBuildingSpot || activeLodgeHighlight || selectedParkingId || isCookingVisible
+  );
   const isZoomed = viewBox.w < FULL_SITEPLAN_VIEWBOX.w - 18;
 
   const animateViewBoxTo = (target: ViewBoxRect) => {
@@ -207,7 +218,7 @@ export function CampusSitePlanGuide({
     };
   }, []);
 
-  // Sync explorer tab context & smooth local camera focus whenever selection changes
+  // Sync explorer tab context & smooth camera focus whenever selection changes
   useEffect(() => {
     if (!selectedSpot) {
       animateViewBoxTo(FULL_SITEPLAN_VIEWBOX);
@@ -251,7 +262,7 @@ export function CampusSitePlanGuide({
     if (selectedSpot) {
       onClearSelection();
     }
-    animateViewBoxTo({ x: 260, y: 76, w: 580, h: 326 });
+    animateViewBoxTo({ x: 250, y: 74, w: 580, h: 326 });
   };
 
   const handleZoomStep = (factor: number) => {
@@ -274,7 +285,7 @@ export function CampusSitePlanGuide({
 
   // Touch pinch-to-zoom & zoomed pan handlers on SVG stage
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button, .siteplan-compass-card')) return;
+    if ((e.target as HTMLElement).closest('button')) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (animFrameRef.current !== null) {
@@ -377,21 +388,18 @@ export function CampusSitePlanGuide({
       const lodgeSpec =
         room.building === 'xinyue' ? LODGE_ROOM_HIGHLIGHTS[room.code] : null;
       return {
-        pillText: lodgeSpec ? `本館 ${lodgeSpec.positionLabel}` : '侑德園・獨棟',
-        pillClass: 'is-room-neutral',
+        eyebrow: lodgeSpec ? `本館 ${lodgeSpec.positionLabel}` : '侑德園・獨棟木屋',
         title: room.name,
       };
     }
     if (selected.kind === 'parking') {
       return {
-        pillText: `免費停車場・約 ${selected.spot.capacity} 車位`,
-        pillClass: 'is-parking',
+        eyebrow: `免費停車場・約 ${selected.spot.capacity} 車位`,
         title: selected.spot.title,
       };
     }
     return {
-      pillText: selected.facility.badge,
-      pillClass: 'is-facility',
+      eyebrow: selected.facility.badge,
       title: selected.facility.title,
     };
   };
@@ -400,7 +408,20 @@ export function CampusSitePlanGuide({
   const shareInfo = selectedSpot ? getSelectedShareInfo(selectedSpot) : null;
   const isShareCopied = Boolean(shareInfo && copiedSpotKey === shareInfo.key);
 
-  const renderDetachedCard = (room: GuestRoom) => {
+  const contextMessage = useMemo(() => {
+    if (activeRoute) return activeRoute.badge;
+    if (selectedSpot?.kind === 'parking') {
+      return `${selectedSpot.spot.title}（約 ${selectedSpot.spot.capacity} 車位）`;
+    }
+    if (selectedSpot?.kind === 'facility') {
+      return isCookingVisible
+        ? '全園區共 6 處戶外烹煮／泡茶區'
+        : selectedSpot.facility.title;
+    }
+    return '點選地圖建築或清單查看位置與實景';
+  }, [activeRoute, selectedSpot, isCookingVisible]);
+
+  const renderDetachedRow = (room: GuestRoom) => {
     const cover = room.photos?.[0];
     const isUpper = room.zoneId === 'upper-cabins';
     const hasTiers = Boolean(room.rateTiers?.length);
@@ -408,7 +429,7 @@ export function CampusSitePlanGuide({
       <button
         key={room.id}
         type="button"
-        className={`siteplan-list-card ${selectedRoomId === room.id ? 'is-selected' : ''}`}
+        className={`siteplan-list-row ${selectedRoomId === room.id ? 'is-selected' : ''}`}
         onClick={() => onSelectRoom(room)}
       >
         <div className="siteplan-list-thumb">
@@ -420,39 +441,35 @@ export function CampusSitePlanGuide({
               referrerPolicy="no-referrer"
             />
           ) : (
-            <Camera size={18} aria-hidden="true" />
+            <Camera size={16} aria-hidden="true" />
           )}
-          <span className="siteplan-tier-badge">
-            {isUpper ? '上層' : '下層'}
-          </span>
         </div>
         <div className="siteplan-list-body">
+          <div className="siteplan-list-eyebrow">{isUpper ? '上層獨棟' : '下層景觀'}</div>
           <div className="siteplan-list-title">{room.name.replace('侑德園・', '')}</div>
           <div className="siteplan-list-meta">
             <span>
-              <Users size={12} aria-hidden="true" />
               {room.standardCapacity}
-              {room.maxCapacity > room.standardCapacity ? `~${room.maxCapacity}` : ''}人
+              {room.maxCapacity > room.standardCapacity ? `–${room.maxCapacity}` : ''} 人
             </span>
-            <span>·</span>
-            <strong>
+            <span aria-hidden="true">·</span>
+            <span>
               平日 ${room.standardRate.toLocaleString()}
               {hasTiers ? ' 起' : ''}
-            </strong>
+            </span>
           </div>
-          <div className="siteplan-list-sub">{room.highlights.slice(0, 2).join('・')}</div>
         </div>
       </button>
     );
   };
 
-  const renderFacilityCard = (fac: FacilityInfo) => {
+  const renderFacilityRow = (fac: FacilityInfo) => {
     const cover = fac.photos?.[0];
     return (
       <button
         key={fac.id}
         type="button"
-        className={`siteplan-list-card ${selectedFacilityId === fac.id ? 'is-selected' : ''}`}
+        className={`siteplan-list-row ${selectedFacilityId === fac.id ? 'is-selected' : ''}`}
         onClick={() => onSelectFacility(fac.id)}
       >
         <div className="siteplan-list-thumb">
@@ -464,103 +481,101 @@ export function CampusSitePlanGuide({
               referrerPolicy="no-referrer"
             />
           ) : (
-            <Compass size={18} aria-hidden="true" />
+            <Compass size={16} aria-hidden="true" />
           )}
-          <span className="siteplan-tier-badge">{fac.badge}</span>
         </div>
         <div className="siteplan-list-body">
+          <div className="siteplan-list-eyebrow">{fac.badge}</div>
           <div className="siteplan-list-title">{fac.title}</div>
-          <div className="siteplan-list-sub">{fac.highlights.slice(0, 2).join('・')}</div>
+          <div className="siteplan-list-sub">{fac.highlights.slice(0, 2).join(' · ')}</div>
         </div>
       </button>
     );
   };
 
-  const pillWidth = (text: string) => Math.max(66, text.length * 13 + 22);
-
   return (
     <div className="siteplan-layout">
-      {/* ==================== TOP (MOBILE) / LEFT (DESKTOP) WATERCOLOR SITE PLAN ==================== */}
+      {/* ==================== TOP (MOBILE) / LEFT (DESKTOP) PURE HAND-PAINTED SITE PLAN ==================== */}
       <div className="siteplan-stage-col">
         <section
-          className="siteplan-stage is-watercolor"
-          aria-label="拉拉山・侑德心悅與侑德園手繪水彩園區導覽圖"
+          className="siteplan-stage"
+          aria-label="拉拉山・侑德心悅與侑德園手繪園區導覽圖"
           onPointerDown={handleStagePointerDown}
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
         >
-          {/* Minimal Corner Controls — Zero cooking button clutter */}
-          <div className="siteplan-hud-left">
-            {isZoomed ? (
-              <button
-                type="button"
-                className="siteplan-pill-btn is-primary"
-                onClick={handleResetOverview}
-              >
-                <Maximize2 size={13} aria-hidden="true" />
-                <span>回全區</span>
-              </button>
-            ) : (
-              <span className="siteplan-compass-chip">
-                <Compass size={12} aria-hidden="true" />
-                北高南低・面南賞雲海
-              </span>
-            )}
-          </div>
-
-          <div className="siteplan-hud-right">
-            <div className="siteplan-zoom-group" role="group" aria-label="縮放園區導覽圖">
-              <button
-                type="button"
-                className="siteplan-zoom-btn"
-                aria-label="放大導覽圖"
-                onClick={() => handleZoomStep(0.76)}
-              >
-                <Plus size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="siteplan-zoom-btn"
-                aria-label="縮小導覽圖"
-                onClick={() => handleZoomStep(1.3)}
-              >
-                <Minus size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {/* Hand-Painted Watercolor Base Map + Locked Vector Interactive Overlays */}
+          {/* Pure Unobstructed Watercolor Canvas + SVG Spotlight Mask & Warm Amber-Gold Focus */}
           <svg
             ref={svgRef}
             viewBox={`${viewBox.x.toFixed(1)} ${viewBox.y.toFixed(1)} ${viewBox.w.toFixed(1)} ${viewBox.h.toFixed(1)}`}
             className={`siteplan-svg ${isZoomed ? 'is-pannable' : ''}`}
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label="拉拉山・侑德心悅與侑德園手繪水彩園區座落圖"
+            aria-label="拉拉山・侑德心悅與侑德園手繪園區座落圖"
           >
             <defs>
-              <filter id="sp-focus-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="2" stdDeviation="5" floodColor="#0f5f56" floodOpacity="0.48" />
+              {/* Soft warm amber-gold luminous halo for focused building / floor */}
+              <filter id="sp-amber-glow" x="-25%" y="-25%" width="150%" height="150%">
+                <feDropShadow
+                  dx="0"
+                  dy="0"
+                  stdDeviation="4.5"
+                  floodColor="#f59e0b"
+                  floodOpacity="0.68"
+                />
               </filter>
-              <filter id="sp-pill-shadow" x="-15%" y="-20%" width="130%" height="150%">
-                <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#1c2a24" floodOpacity="0.22" />
+
+              <filter id="sp-pin-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow
+                  dx="0"
+                  dy="1.5"
+                  stdDeviation="2"
+                  floodColor="#1a1612"
+                  floodOpacity="0.28"
+                />
               </filter>
-              {/* Soft diagonal stripe pattern to distinguish Rear Forest rooms on Main Lodge */}
-              <pattern
-                id="sp-rear-hatch"
-                width="8"
-                height="8"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(45)"
-              >
-                <rect width="8" height="8" fill="rgba(31, 122, 110, 0.34)" />
-                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255, 255, 255, 0.45)" strokeWidth="2" />
-              </pattern>
+
+              {/* Soft warm charcoal spotlight mask: white = dimmed veil, black = full original vivid art */}
+              <mask id="sp-spotlight-mask">
+                <rect x="0" y="0" width="960" height="540" fill="#ffffff" />
+
+                {selectedBuildingSpot && (
+                  <polygon points={selectedBuildingSpot.polygon} fill="#000000" />
+                )}
+
+                {activeLodgeHighlight && (
+                  <>
+                    {/* Slightly lift entire Main Lodge silhouette for calm architectural context */}
+                    <polygon points={MAIN_LODGE_OUTLINE_POLYGON} fill="#9c9c9c" />
+                    {/* Fully illuminate the exact selected floor half-wing */}
+                    <rect
+                      x={activeLodgeHighlight.rect.x}
+                      y={activeLodgeHighlight.rect.y}
+                      width={activeLodgeHighlight.rect.w}
+                      height={activeLodgeHighlight.rect.h}
+                      rx="4"
+                      fill="#000000"
+                    />
+                  </>
+                )}
+
+                {activeParkingPad && (
+                  <polygon
+                    points={activeParkingPad.polygon}
+                    fill={selectedParkingId ? '#000000' : '#555555'}
+                  />
+                )}
+
+                {isCookingVisible &&
+                  COOKING_SPOT_MARKERS.map((spot) => (
+                    <circle key={`mask-${spot.id}`} cx={spot.x} cy={spot.y} r="28" fill="#000000" />
+                  ))}
+              </mask>
             </defs>
 
-            {/* 1. Hand-Drawn Japanese Architectural Pen-and-Wash Base Map (Exact Real Layout) */}
-            <rect x="0" y="0" width="960" height="540" fill="#fbf9f4" />
+            {/* 1. Pure Hand-Painted Campus Illustration */}
+            <rect x="0" y="0" width="960" height="540" fill="#f6f4ef" />
             <image
               href={campusMapUrl}
               x="0"
@@ -570,18 +585,34 @@ export function CampusSitePlanGuide({
               preserveAspectRatio="none"
             />
 
-            {/* 2. Parking Pad Full-Area Highlights (Interactive) */}
+            {/* 2. Soft Warm Spotlight Veil (ONLY active when an item is selected — zero tint when idle) */}
+            {hasSpotlight && (
+              <rect
+                x="0"
+                y="0"
+                width="960"
+                height="540"
+                fill={isCookingVisible ? 'rgba(20, 22, 18, 0.22)' : 'rgba(20, 22, 18, 0.30)'}
+                mask="url(#sp-spotlight-mask)"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* 3. Invisible Full-Area Hit Polygons for Parking Pads (subtle hover hairline only) */}
             {PARKING_MAP_PADS.map((pad) => {
-              const active = highlightedParkingId === pad.id;
+              const isDirectSelected = selectedParkingId === pad.id;
+              const isRouteLinked = highlightedParkingId === pad.id;
               return (
                 <polygon
                   key={`pad-${pad.id}`}
                   points={pad.polygon}
-                  className={`siteplan-poly-hit ${active ? 'is-active-pad' : ''}`}
-                  fill={active ? 'rgba(31, 122, 110, 0.32)' : 'transparent'}
-                  stroke={active ? '#1f7a6e' : 'transparent'}
-                  strokeWidth={active ? 2.4 : 0}
+                  className={`siteplan-poly-hit ${isRouteLinked ? 'is-active-pad' : ''}`}
+                  fill="rgba(255, 255, 255, 0.001)"
+                  stroke={isDirectSelected ? '#d97706' : isRouteLinked ? 'rgba(217, 119, 6, 0.72)' : 'transparent'}
+                  strokeWidth={isDirectSelected ? 2 : isRouteLinked ? 1.4 : 0}
+                  strokeDasharray={isRouteLinked && !isDirectSelected ? '4 3' : undefined}
                   strokeLinejoin="round"
+                  filter={isDirectSelected ? 'url(#sp-amber-glow)' : undefined}
                   role="button"
                   tabIndex={0}
                   aria-label={pad.ariaLabel}
@@ -591,7 +622,7 @@ export function CampusSitePlanGuide({
               );
             })}
 
-            {/* 3. Detached Villa, Cabins, Dining & Viewing Deck — Full Building Footprint Highlights */}
+            {/* 4. Invisible Full-Building Hit Polygons for Cabins, Villa, Dining & Viewing Deck */}
             {BUILDING_HOTSPOTS.map((spot) => {
               const isSelected = selectedSpotId === spot.id;
               const onActivate = () => {
@@ -601,7 +632,6 @@ export function CampusSitePlanGuide({
                   onSelectFacility(spot.id);
                 }
               };
-              const pw = pillWidth(spot.shortLabel);
 
               return (
                 <g
@@ -613,58 +643,31 @@ export function CampusSitePlanGuide({
                   onClick={onActivate}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onActivate()}
                 >
-                  {/* Full building footprint overlay */}
-                  <polygon
-                    points={spot.polygon}
-                    className="siteplan-bldg-poly"
-                    fill={isSelected ? 'rgba(31, 122, 110, 0.44)' : 'rgba(255, 255, 255, 0.001)'}
-                    stroke={isSelected ? '#ffffff' : 'transparent'}
-                    strokeWidth={isSelected ? 3.2 : 0}
-                    strokeLinejoin="round"
-                    filter={isSelected ? 'url(#sp-focus-glow)' : undefined}
-                  />
                   {isSelected && (
                     <polygon
                       points={spot.polygon}
                       fill="none"
-                      stroke="#1f7a6e"
-                      strokeWidth="1.6"
+                      stroke="#f59e0b"
+                      strokeWidth="3.2"
+                      strokeOpacity="0.45"
                       strokeLinejoin="round"
+                      filter="url(#sp-amber-glow)"
                       pointerEvents="none"
                     />
                   )}
-
-                  {/* Clean floating landmark pill */}
-                  <g
-                    transform={`translate(${spot.labelX}, ${spot.labelY})`}
-                    filter="url(#sp-pill-shadow)"
-                  >
-                    <rect
-                      x={-pw / 2}
-                      y="-11"
-                      width={pw}
-                      height="22"
-                      rx="11"
-                      fill={isSelected ? '#1f7a6e' : 'rgba(255, 253, 248, 0.94)'}
-                      stroke={isSelected ? '#ffffff' : 'rgba(30, 58, 52, 0.28)'}
-                      strokeWidth={isSelected ? 1.8 : 1.1}
-                    />
-                    <text
-                      x="0"
-                      y="4"
-                      textAnchor="middle"
-                      fill={isSelected ? '#ffffff' : '#1d322c'}
-                      fontSize="11.5"
-                      fontWeight="700"
-                    >
-                      {spot.shortLabel}
-                    </text>
-                  </g>
+                  <polygon
+                    points={spot.polygon}
+                    className="siteplan-bldg-poly"
+                    fill="rgba(255, 255, 255, 0.001)"
+                    stroke={isSelected ? '#d97706' : 'transparent'}
+                    strokeWidth={isSelected ? 1.9 : 0}
+                    strokeLinejoin="round"
+                  />
                 </g>
               );
             })}
 
-            {/* 4. Main Lodge (侑德心悅本館 1F-3F) Interactive Silhouette & Exact Floor/Side/Front-Rear Highlight */}
+            {/* 5. Invisible Full-Silhouette Hit Polygon for Main Lodge (1F–3F) */}
             <g
               className="siteplan-hit"
               role="button"
@@ -673,60 +676,32 @@ export function CampusSitePlanGuide({
               onClick={handleTapMainLodgeBuilding}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleTapMainLodgeBuilding()}
             >
-              {/* Whole-building hover/click hit target */}
               <polygon
                 points={MAIN_LODGE_OUTLINE_POLYGON}
                 className="siteplan-bldg-poly"
                 fill="rgba(255, 255, 255, 0.001)"
-                stroke={
-                  !activeLodgeHighlight && explorerTab === 'lodge' && !selectedSpot
-                    ? 'rgba(31, 122, 110, 0.35)'
-                    : 'transparent'
-                }
-                strokeWidth="2"
+                stroke="transparent"
+                strokeWidth="0"
                 strokeLinejoin="round"
               />
-
-              {/* Default Main Lodge Overview Pill (hidden when a specific Lodge room callout is shown) */}
-              {!activeLodgeHighlight && (
-                <g transform="translate(538, 150)" filter="url(#sp-pill-shadow)">
-                  <rect
-                    x="-50"
-                    y="-12"
-                    width="100"
-                    height="24"
-                    rx="12"
-                    fill="#1e3a34"
-                    stroke="#ffffff"
-                    strokeWidth="1.6"
-                  />
-                  <text
-                    x="0"
-                    y="4"
-                    textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize="12"
-                    fontWeight="800"
-                  >
-                    本館 1F–3F
-                  </text>
-                </g>
-              )}
             </g>
 
-            {/* 4B. Active Main Lodge Room Full-Zone Highlight (Floor + Left/Right + Front Solid vs Rear Dashed) */}
+            {/* 5B. Focused Main Lodge Room — Refined Warm Amber-Gold Halo (Front Solid vs Rear Dashed) */}
             {activeLodgeHighlight && (
               <g pointerEvents="none">
-                {/* Subtle dim outline around full building so the highlighted room stands out */}
-                <polygon
-                  points={MAIN_LODGE_OUTLINE_POLYGON}
+                <rect
+                  x={activeLodgeHighlight.rect.x}
+                  y={activeLodgeHighlight.rect.y}
+                  width={activeLodgeHighlight.rect.w}
+                  height={activeLodgeHighlight.rect.h}
+                  rx="4"
                   fill="none"
-                  stroke="rgba(255, 255, 255, 0.55)"
-                  strokeWidth="1.4"
-                  strokeLinejoin="round"
+                  stroke="#f59e0b"
+                  strokeWidth="3.4"
+                  strokeOpacity="0.5"
+                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '5 3.5' : undefined}
+                  filter="url(#sp-amber-glow)"
                 />
-
-                {/* Full-zone highlight covering the entire floor half-wing (or rear zone) */}
                 <rect
                   x={activeLodgeHighlight.rect.x}
                   y={activeLodgeHighlight.rect.y}
@@ -735,172 +710,112 @@ export function CampusSitePlanGuide({
                   rx="4"
                   fill={
                     activeLodgeHighlight.row === 'rear'
-                      ? 'url(#sp-rear-hatch)'
-                      : 'rgba(31, 122, 110, 0.54)'
+                      ? 'rgba(217, 119, 6, 0.14)'
+                      : 'rgba(245, 158, 11, 0.06)'
                   }
-                  stroke="#ffffff"
-                  strokeWidth="2.8"
-                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '6 3.5' : undefined}
-                  filter="url(#sp-focus-glow)"
-                />
-                <rect
-                  x={activeLodgeHighlight.rect.x}
-                  y={activeLodgeHighlight.rect.y}
-                  width={activeLodgeHighlight.rect.w}
-                  height={activeLodgeHighlight.rect.h}
-                  rx="4"
-                  fill="none"
-                  stroke="#1f7a6e"
-                  strokeWidth="1.3"
-                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '6 3.5' : undefined}
+                  stroke="#d97706"
+                  strokeWidth="2"
+                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '5 3.5' : undefined}
                 />
 
-                {/* Room code badge centered inside the glowing zone */}
-                <text
-                  x={activeLodgeHighlight.rect.x + activeLodgeHighlight.rect.w / 2}
-                  y={activeLodgeHighlight.rect.y + activeLodgeHighlight.rect.h / 2 + 5}
-                  textAnchor="middle"
-                  fill="#ffffff"
-                  fontSize="14"
-                  fontWeight="900"
-                  stroke="#103d37"
-                  strokeWidth="3"
-                  paintOrder="stroke"
+                {/* Minimal refined room code badge centered cleanly inside the illuminated bay */}
+                <g
+                  transform={`translate(${activeLodgeHighlight.rect.x + activeLodgeHighlight.rect.w / 2}, ${activeLodgeHighlight.rect.y + activeLodgeHighlight.rect.h / 2})`}
+                  filter="url(#sp-pin-shadow)"
                 >
-                  {activeLodgeHighlight.code}
-                </text>
-
-                {/* Crisp directional callout pill explaining Floor + Front/Rear + Left/Right */}
-                {(() => {
-                  const text = activeLodgeHighlight.calloutLabel;
-                  const cw = Math.max(146, text.length * 12 + 18);
-                  const cx = Math.max(cw / 2 + 10, Math.min(950 - cw / 2, activeLodgeHighlight.calloutX));
-                  const cy = activeLodgeHighlight.calloutY;
-                  return (
-                    <g transform={`translate(${cx}, ${cy})`} filter="url(#sp-pill-shadow)">
-                      <rect
-                        x={-cw / 2}
-                        y="-13"
-                        width={cw}
-                        height="26"
-                        rx="13"
-                        fill="#1e3a34"
-                        stroke="#ffffff"
-                        strokeWidth="1.8"
-                      />
-                      <text
-                        x="0"
-                        y="4"
-                        textAnchor="middle"
-                        fill="#ffffff"
-                        fontSize="11.5"
-                        fontWeight="800"
-                      >
-                        {text}
-                      </text>
-                    </g>
-                  );
-                })()}
+                  <rect
+                    x="-15"
+                    y="-10"
+                    width="30"
+                    height="20"
+                    rx="10"
+                    fill="#92400e"
+                    stroke="#fef6e7"
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x="0"
+                    y="4"
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontSize="11"
+                    fontWeight="700"
+                  >
+                    {activeLodgeHighlight.code}
+                  </text>
+                </g>
               </g>
             )}
 
-            {/* 5. Contextual Animated Walking Route from Recommended Parking Lot */}
+            {/* 6. Contextual Animated Walking Route (Warm Amber-Gold Dashed Line) */}
             {activeRoute && (
               <g pointerEvents="none" className="siteplan-route-layer">
                 <path
                   d={pointsToSvgPath(activeRoute.points)}
                   fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="7.5"
+                  stroke="rgba(255, 250, 240, 0.88)"
+                  strokeWidth="5.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  opacity="0.92"
                 />
                 <path
                   d={pointsToSvgPath(activeRoute.points)}
                   fill="none"
-                  stroke="#1f7a6e"
-                  strokeWidth="3.6"
-                  strokeDasharray="7 6"
+                  stroke="#d97706"
+                  strokeWidth="2.4"
+                  strokeDasharray="6 5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   className="siteplan-route-dash"
                 />
                 <circle
-                  cx={activeRoute.points[0][0]}
-                  cy={activeRoute.points[0][1]}
-                  r="5.5"
-                  fill="#1d63b8"
-                  stroke="#ffffff"
-                  strokeWidth="2.2"
-                />
-                <circle
                   cx={activeRoute.points[activeRoute.points.length - 1][0]}
                   cy={activeRoute.points[activeRoute.points.length - 1][1]}
-                  r="6"
-                  fill="#1f7a6e"
-                  stroke="#ffffff"
-                  strokeWidth="2.2"
+                  r="4.5"
+                  fill="#d97706"
+                  stroke="#fffaf0"
+                  strokeWidth="1.8"
                 />
               </g>
             )}
 
-            {/* 6. Three Crisp Blue Parking Badges */}
-            {PARKING_MAP_PADS.map((p) => {
-              const active = highlightedParkingId === p.id;
-              return (
-                <g
-                  key={p.id}
-                  className="siteplan-hit"
-                  transform={`translate(${p.pinX}, ${p.pinY})`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={p.ariaLabel}
-                  onClick={() => triggerParkingById(p.id)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(p.id)}
+            {/* 7. Contextual Parking Pin — Shown ONLY for the active / route-linked parking pad */}
+            {activeParkingPad && (
+              <g
+                className="siteplan-hit"
+                transform={`translate(${activeParkingPad.pinX}, ${activeParkingPad.pinY})`}
+                role="button"
+                tabIndex={0}
+                aria-label={activeParkingPad.ariaLabel}
+                onClick={() => triggerParkingById(activeParkingPad.id)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(activeParkingPad.id)}
+              >
+                <circle
+                  r="16"
+                  fill="rgba(245, 158, 11, 0.24)"
+                  className="siteplan-pulse-ring"
+                />
+                <circle
+                  r="10.5"
+                  fill="#b45309"
+                  stroke="#fffaf0"
+                  strokeWidth="1.8"
+                  filter="url(#sp-pin-shadow)"
+                />
+                <text
+                  x="0"
+                  y="3.8"
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="11"
+                  fontWeight="800"
                 >
-                  {active && (
-                    <circle
-                      r="22"
-                      fill="rgba(31, 122, 110, 0.26)"
-                      className="siteplan-pulse-ring"
-                    />
-                  )}
-                  <circle
-                    r="13.5"
-                    fill={active ? '#1f7a6e' : '#1d63b8'}
-                    stroke="#ffffff"
-                    strokeWidth="2.4"
-                    filter="url(#sp-pill-shadow)"
-                  />
-                  <text x="0" y="4.5" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="900">
-                    P
-                  </text>
-                  <rect
-                    x="7"
-                    y="5"
-                    width={p.cap.length > 1 ? 20 : 15}
-                    height="14"
-                    rx="7"
-                    fill="#ffffff"
-                    stroke={active ? '#1f7a6e' : '#1d63b8'}
-                    strokeWidth="1.3"
-                  />
-                  <text
-                    x={p.cap.length > 1 ? 17 : 14.5}
-                    y="15"
-                    textAnchor="middle"
-                    fill={active ? '#1f7a6e' : '#1d63b8'}
-                    fontSize="9.5"
-                    fontWeight="800"
-                  >
-                    {p.cap}
-                  </text>
-                </g>
-              );
-            })}
+                  P
+                </text>
+              </g>
+            )}
 
-            {/* 7. Six Cooking / Tea Spots — Shown ONLY when user selects "戶外烹煮／泡茶區" in Facilities */}
+            {/* 8. Six Cooking / Tea Spots — Shown ONLY when user selects "園區戶外烹煮／泡茶區" */}
             {isCookingVisible && (
               <g className="siteplan-cook-layer">
                 {COOKING_SPOT_MARKERS.map((spot) => (
@@ -915,106 +830,67 @@ export function CampusSitePlanGuide({
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelectFacility('cook-areas')}
                   >
                     <circle
-                      r="12"
-                      fill="#b45309"
-                      stroke="#ffffff"
-                      strokeWidth="2.2"
-                      filter="url(#sp-pill-shadow)"
+                      r="10.5"
+                      fill="#c2571a"
+                      stroke="#fffaf0"
+                      strokeWidth="1.8"
+                      filter="url(#sp-pin-shadow)"
                     />
-                    <g transform="translate(-6, -6)" color="#ffffff">
-                      <Flame size={12} />
+                    <g transform="translate(-5.5, -5.5)" color="#ffffff">
+                      <Flame size={11} />
                     </g>
                   </g>
                 ))}
               </g>
             )}
           </svg>
-
-          {/* Contextual Compact 2×2 Main Lodge Floor Compass (appears ONLY when a Main Lodge room is selected) */}
-          {activeLodgeHighlight && activeFloorRow && (
-            <aside
-              className="siteplan-compass-card"
-              aria-label={`本館 ${activeFloorRow.floor} 前後左右方位圖`}
-            >
-              <div className="siteplan-compass-head">
-                <strong>本館 {activeFloorRow.floor}</strong>
-                <span>前後左右</span>
-              </div>
-
-              <div className="siteplan-compass-dir">
-                <Trees size={10} aria-hidden="true" />
-                <span>後排・樹林</span>
-              </div>
-
-              <div
-                className={`siteplan-compass-row ${activeFloorRow.rearRooms.length === 1 ? 'is-single' : ''}`}
-              >
-                {activeFloorRow.rearRooms.map((rm) => {
-                  const isSel = selectedRoom?.code === rm.code;
-                  return (
-                    <button
-                      key={rm.code}
-                      type="button"
-                      className={`siteplan-compass-cell ${isSel ? 'is-selected' : ''}`}
-                      aria-pressed={isSel}
-                      onClick={() => triggerRoomByCode(rm.code)}
-                    >
-                      {rm.code}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="siteplan-compass-links" aria-hidden="true">
-                {activeFloorRow.frontRooms.map((frontRm, idx) => {
-                  const hasConn = activeFloorRow.connectingCodes.some(
-                    ([f]) => f === frontRm.code
-                  );
-                  return (
-                    <span key={idx} className="siteplan-compass-link-slot">
-                      {hasConn ? <Link2 size={10} /> : null}
-                    </span>
-                  );
-                })}
-              </div>
-
-              <div className="siteplan-compass-row">
-                {activeFloorRow.frontRooms.map((rm) => {
-                  const isSel = selectedRoom?.code === rm.code;
-                  return (
-                    <button
-                      key={rm.code}
-                      type="button"
-                      className={`siteplan-compass-cell ${isSel ? 'is-selected' : ''}`}
-                      aria-pressed={isSel}
-                      onClick={() => triggerRoomByCode(rm.code)}
-                    >
-                      {rm.code}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="siteplan-compass-dir is-valley">
-                <span>▼ 前排・山谷</span>
-              </div>
-            </aside>
-          )}
         </section>
 
-        {/* Non-overlapping Walking Route Status Strip beneath the Map */}
-        {activeRoute && (
-          <div className="siteplan-route-strip" role="status" aria-live="polite">
-            <Footprints size={14} aria-hidden="true" />
-            <span>{activeRoute.badge}</span>
+        {/* Off-Map Minimalist Context Bar — Never overlaps the hand-painted map */}
+        <div className="siteplan-context-bar" role="status" aria-live="polite">
+          <div className={`siteplan-context-msg ${activeRoute || selectedSpot ? 'is-active' : ''}`}>
+            {activeRoute && <Footprints size={13} aria-hidden="true" />}
+            <span>{contextMessage}</span>
           </div>
-        )}
+
+          <div className="siteplan-context-actions">
+            {isZoomed && (
+              <button
+                type="button"
+                className="siteplan-context-reset"
+                onClick={handleResetOverview}
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>重設視角</span>
+              </button>
+            )}
+
+            <div className="siteplan-context-zoom" role="group" aria-label="縮放園區導覽圖">
+              <button
+                type="button"
+                className="siteplan-context-icon-btn"
+                aria-label="縮小導覽圖"
+                onClick={() => handleZoomStep(1.3)}
+              >
+                <Minus size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="siteplan-context-icon-btn"
+                aria-label="放大導覽圖"
+                onClick={() => handleZoomStep(0.76)}
+              >
+                <Plus size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* ==================== BOTTOM (MOBILE) / RIGHT (DESKTOP) INDEPENDENT PANEL ==================== */}
+      {/* ==================== BOTTOM (MOBILE) / RIGHT (DESKTOP) EDITORIAL PANEL ==================== */}
       <section
         className="siteplan-panel"
-        aria-label={selectedSpot ? '選取點位詳細資訊' : '分區與房型快速瀏覽'}
+        aria-label={selectedSpot ? '選取點位詳細資訊' : '分區與房型瀏覽'}
       >
         {selectedSpot && detailMeta && shareInfo ? (
           <div className="siteplan-detail-wrap" ref={panelScrollRef}>
@@ -1024,27 +900,76 @@ export function CampusSitePlanGuide({
                 className="siteplan-back-btn"
                 onClick={onClearSelection}
               >
-                <ArrowLeft size={16} aria-hidden="true" />
-                <span>返回選區</span>
+                <ArrowLeft size={15} aria-hidden="true" />
+                <span>返回</span>
               </button>
 
               <button
                 type="button"
                 className={`siteplan-mini-share ${isShareCopied ? 'is-copied' : ''}`}
-                aria-label={`複製 ${shareInfo.title} 分享連結`}
+                aria-label={isShareCopied ? '已複製位置連結' : `分享 ${shareInfo.title} 位置`}
+                title={isShareCopied ? '已複製連結' : '分享此位置連結'}
                 onClick={() => onShareSpot(shareInfo.key, shareInfo.title)}
               >
-                {isShareCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
-                <span>{isShareCopied ? '已複製' : '分享位置'}</span>
+                {isShareCopied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
+                {isShareCopied && <span>已複製</span>}
               </button>
             </div>
 
             <div className="siteplan-detail-title-block">
-              <span className={`guide-sheet-pill ${detailMeta.pillClass}`}>
-                {detailMeta.pillText}
-              </span>
+              <span className="siteplan-detail-eyebrow">{detailMeta.eyebrow}</span>
               <h2>{detailMeta.title}</h2>
             </div>
+
+            {/* Embedded Main Lodge Same-Floor Front/Rear Quick Switcher (Off-Map!) */}
+            {activeLodgeHighlight && activeFloorRow && (
+              <div
+                className="siteplan-floor-strip"
+                aria-label={`本館 ${activeFloorRow.floor} 同層前後排快速切換`}
+              >
+                <div className="siteplan-floor-group">
+                  <span className="siteplan-floor-dir">後排樹林</span>
+                  <div className="siteplan-floor-codes">
+                    {activeFloorRow.rearRooms.map((rm) => {
+                      const isSel = selectedRoom?.code === rm.code;
+                      return (
+                        <button
+                          key={rm.code}
+                          type="button"
+                          className={`siteplan-floor-code-btn ${isSel ? 'is-selected' : ''}`}
+                          aria-pressed={isSel}
+                          onClick={() => triggerRoomByCode(rm.code)}
+                        >
+                          {rm.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <span className="siteplan-floor-sep" aria-hidden="true" />
+
+                <div className="siteplan-floor-group">
+                  <span className="siteplan-floor-dir">前排山谷</span>
+                  <div className="siteplan-floor-codes">
+                    {activeFloorRow.frontRooms.map((rm) => {
+                      const isSel = selectedRoom?.code === rm.code;
+                      return (
+                        <button
+                          key={rm.code}
+                          type="button"
+                          className={`siteplan-floor-code-btn ${isSel ? 'is-selected' : ''}`}
+                          aria-pressed={isSel}
+                          onClick={() => triggerRoomByCode(rm.code)}
+                        >
+                          {rm.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <SpotDetailContent
               selected={selectedSpot}
@@ -1057,7 +982,7 @@ export function CampusSitePlanGuide({
           </div>
         ) : (
           <div className="siteplan-explorer">
-            {/* Single-Row Scrollable Zone Tabs (border-bottom underline indicator per WCAG 1.4.1) */}
+            {/* Minimalist Single-Row Underline Tabs (WCAG 1.4.1) */}
             <div
               className="siteplan-tabs"
               role="tablist"
@@ -1089,13 +1014,13 @@ export function CampusSitePlanGuide({
               role="tabpanel"
               aria-labelledby={`siteplan-tab-${explorerTab}`}
             >
-              {/* Tab 1: ALL 3 Main Lodge Floors Simultaneously (Option 1 Upgraded — ZERO floor switching!) */}
+              {/* Tab 1: ALL 3 Main Lodge Floors Simultaneously — Clean Hairline Editorial Grid */}
               {explorerTab === 'lodge' && (
                 <div className="siteplan-lodge-matrix">
                   <div className="siteplan-matrix-head" aria-hidden="true">
                     <span className="siteplan-matrix-floor-col">樓層</span>
-                    <span className="siteplan-matrix-group-col">前排・面山谷（左 / 右）</span>
-                    <span className="siteplan-matrix-group-col">後排・面樹林（左 / 右）</span>
+                    <span className="siteplan-matrix-group-col">前排・面山谷</span>
+                    <span className="siteplan-matrix-group-col">後排・面樹林</span>
                   </div>
 
                   <div className="siteplan-matrix-rows">
@@ -1106,7 +1031,6 @@ export function CampusSitePlanGuide({
                           <span>{floorSpec.accessShort}</span>
                         </div>
 
-                        {/* Front Valley Wing (Left -> Right) */}
                         <div className="siteplan-matrix-pair">
                           {floorSpec.frontRooms.map((rm) => {
                             const room = roomsByCode.get(rm.code);
@@ -1116,7 +1040,7 @@ export function CampusSitePlanGuide({
                               <button
                                 key={rm.code}
                                 type="button"
-                                className={`siteplan-room-chip ${isSel ? 'is-selected' : ''}`}
+                                className={`siteplan-room-cell ${isSel ? 'is-selected' : ''}`}
                                 aria-label={`本館 ${floorSpec.floor} 前排 ${rm.code} ${rm.capLabel}`}
                                 onClick={() => onSelectRoom(room)}
                               >
@@ -1127,7 +1051,6 @@ export function CampusSitePlanGuide({
                           })}
                         </div>
 
-                        {/* Rear Forest Wing (Left -> Right, or centered single for 3F E1) */}
                         <div
                           className={`siteplan-matrix-pair is-rear-col ${floorSpec.rearRooms.length === 1 ? 'is-single' : ''}`}
                         >
@@ -1139,7 +1062,7 @@ export function CampusSitePlanGuide({
                               <button
                                 key={rm.code}
                                 type="button"
-                                className={`siteplan-room-chip ${isSel ? 'is-selected' : ''}`}
+                                className={`siteplan-room-cell ${isSel ? 'is-selected' : ''}`}
                                 aria-label={`本館 ${floorSpec.floor} 後排 ${rm.code} ${rm.capLabel}`}
                                 onClick={() => onSelectRoom(room)}
                               >
@@ -1153,39 +1076,29 @@ export function CampusSitePlanGuide({
                     ))}
                   </div>
 
-                  <div className="siteplan-matrix-foot">
-                    <Link2 size={12} aria-hidden="true" />
-                    <span>前後同側可連通成 6 人空間：A⇄A1、B⇄B1、C⇄C1、D⇄D1、E⇄E1</span>
-                  </div>
+                  <p className="siteplan-matrix-caption">
+                    前後同側可連通 6 人：A⇄A1・B⇄B1・C⇄C1・D⇄D1・E⇄E1
+                  </p>
                 </div>
               )}
 
-              {/* Tab 2: Detached Villa & Cabins */}
+              {/* Tab 2: Detached Villa & Cabins — Hairline Editorial List */}
               {explorerTab === 'cabins' && (
                 <div className="siteplan-list-stack">
-                  <p className="siteplan-explorer-hint">
-                    點任一獨棟木屋，上方地圖立即高亮整棟位置並標示最近停車步行路線。
-                  </p>
-                  {detachedRooms.map(renderDetachedCard)}
+                  {detachedRooms.map(renderDetachedRow)}
                 </div>
               )}
 
-              {/* Tab 3: Public Facilities (includes 6 Outdoor Cooking Spots!) */}
+              {/* Tab 3: Public Facilities — Hairline Editorial List */}
               {explorerTab === 'facilities' && (
                 <div className="siteplan-list-stack">
-                  <p className="siteplan-explorer-hint">
-                    點選設施查看官網實景照與園區座落位置（點「戶外烹煮區」會在地圖一次標出全部 6 處）。
-                  </p>
-                  {PUBLIC_FACILITIES.map(renderFacilityCard)}
+                  {PUBLIC_FACILITIES.map(renderFacilityRow)}
                 </div>
               )}
 
-              {/* Tab 4: 3 Free Parking Lots */}
+              {/* Tab 4: 3 Free Parking Lots — Hairline Editorial List */}
               {explorerTab === 'parking' && (
                 <div className="siteplan-list-stack">
-                  <p className="siteplan-explorer-hint">
-                    全園區共 3 處免費停車場（約 14 車位），依入住房型停放搬行李最輕鬆。
-                  </p>
                   {PARKING_SPOTS.map((spot) => (
                     <button
                       key={spot.id}
@@ -1199,12 +1112,9 @@ export function CampusSitePlanGuide({
                       <div className="siteplan-park-info">
                         <div className="siteplan-park-title">
                           <strong>{spot.title}</strong>
-                          <span>約 {spot.capacity} 車位</span>
+                          <span>約 {spot.capacity} 位</span>
                         </div>
-                        <div className="siteplan-park-best">
-                          <ParkingSquare size={12} aria-hidden="true" />
-                          <span>{spot.bestFor}</span>
-                        </div>
+                        <div className="siteplan-park-best">{spot.bestFor}</div>
                       </div>
                     </button>
                   ))}

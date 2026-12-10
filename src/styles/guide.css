@@ -1,18 +1,23 @@
 :root {
-  --bg-page: #f4f2ee;
+  --bg-page: #f6f4ef;
   --bg-surface: #ffffff;
-  --bg-subtle: #eeebe5;
-  --bg-glass: rgba(255, 254, 251, 0.88);
+  --bg-subtle: #f0ede6;
+  --bg-glass: rgba(255, 254, 251, 0.9);
   --bg-glass-strong: rgba(255, 254, 251, 0.96);
-  --ink-primary: #1d2926;
-  --ink-secondary: #485854;
-  --ink-muted: #6c7b76;
-  --border-subtle: #e0dcd3;
-  --border-strong: #cbc5b8;
+  --ink-primary: #1f2421;
+  --ink-secondary: #505853;
+  --ink-muted: #737b76;
+  --border-subtle: #e6e2d9;
+  --border-strong: #d3cdc1;
   --brand-forest: #1e3a34;
   --brand-teal: #1f7a6e;
   --brand-teal-hover: #176258;
   --brand-teal-soft: #e5f3f0;
+  /* Warm amber-gold focus palette contrasting naturally against sage-green watercolor map */
+  --focus-amber: #d97706;
+  --focus-amber-glow: #f59e0b;
+  --focus-amber-ink: #92400e;
+  --focus-amber-soft: #fdf6e9;
   --spotlight-amber: #d97706;
   --spotlight-amber-bright: #f59e0b;
   --spotlight-amber-soft: #fef3c7;
@@ -21,12 +26,12 @@
   --spotlight-cyan-bright: #00d4c8;
   --spotlight-cyan-soft: #dffaf7;
   --spotlight-cyan-ink: #0a5c56;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
-  --shadow-soft: 0 4px 16px rgba(24, 38, 34, 0.1);
-  --shadow-elevated: 0 12px 32px rgba(24, 38, 34, 0.16);
+  --shadow-soft: 0 4px 16px rgba(24, 30, 26, 0.08);
+  --shadow-elevated: 0 12px 32px rgba(24, 30, 26, 0.14);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -55,9 +60,10 @@ button {
 }
 
 button:focus-visible,
+a:focus-visible,
 select:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--brand-teal);
+  outline: 2px solid var(--focus-amber-ink);
   outline-offset: 2px;
 }
 
@@ -70,16 +76,16 @@ input:focus-visible {
   background-color: var(--bg-page);
 }
 
-/* ==================== COMPACT SINGLE-ROW HEADER ==================== */
+/* ==================== MINIMALIST EDITORIAL HEADER ==================== */
 .guide-header {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-block-size: 52px;
-  padding: 7px 16px;
-  background-color: rgba(255, 254, 251, 0.94);
+  gap: 16px;
+  min-block-size: 48px;
+  padding: 0 18px;
+  background-color: rgba(255, 254, 251, 0.96);
   backdrop-filter: blur(10px);
   border-block-end: 1px solid var(--border-subtle);
   z-index: 25;
@@ -90,12 +96,13 @@ input:focus-visible {
   align-items: center;
   gap: 10px;
   min-inline-size: 0;
+  padding-block: 6px;
 }
 
 .guide-brand-logo {
-  inline-size: 30px;
-  block-size: 30px;
-  border-radius: 7px;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 6px;
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -106,9 +113,10 @@ input:focus-visible {
 
 .guide-brand-text h1 {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--brand-forest);
+  letter-spacing: 0.02em;
+  color: var(--ink-primary);
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -117,7 +125,7 @@ input:focus-visible {
 
 .guide-brand-text p {
   margin: 1px 0 0;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -126,45 +134,44 @@ input:focus-visible {
 
 .guide-nav {
   display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
+  align-items: stretch;
+  gap: 4px;
+  block-size: 48px;
   flex-shrink: 0;
 }
 
 .guide-nav-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  block-size: 30px;
-  padding: 0 13px;
+  padding: 0 14px;
   border: none;
-  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color 140ms var(--ease-out),
-    color 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out);
+  transition: color 140ms var(--ease-out);
 }
 
 .guide-nav-btn:hover:not(.is-active) {
   color: var(--ink-primary);
-  background-color: rgba(255, 255, 255, 0.65);
 }
 
+.guide-nav-btn[aria-current='page'],
 .guide-nav-btn.is-active {
-  background-color: var(--brand-forest);
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(30, 58, 52, 0.25);
+  color: var(--ink-primary);
+}
+
+.guide-nav-btn[aria-current='page']::after,
+.guide-nav-btn.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 0;
+  border-block-end: 2px solid var(--focus-amber-ink);
 }
 
 .guide-header-share {
@@ -172,33 +179,31 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  block-size: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-surface);
-  color: var(--brand-forest);
-  font-size: 0.8rem;
+  min-inline-size: 36px;
+  block-size: 36px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
   transition:
     background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
     color 140ms var(--ease-out);
 }
 
 .guide-header-share:hover {
-  border-color: var(--brand-teal);
-  background-color: var(--brand-teal-soft);
-  color: var(--brand-teal-hover);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
 }
 
 .guide-header-share.is-copied {
-  border-color: var(--brand-teal);
-  background-color: var(--brand-teal);
-  color: #ffffff;
+  color: var(--focus-amber-ink);
+  background-color: var(--focus-amber-soft);
 }
 
 /* ==================== MAIN WORKSPACE ==================== */
@@ -1326,57 +1331,84 @@ input:focus-visible {
 .guide-sheet-body {
   flex: 1;
   min-block-size: 0;
-  padding: 14px 16px;
+  padding: 14px 18px 20px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.guide-editorial-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
 }
 
 .guide-sheet-desc {
   margin: 0;
-  font-size: 0.87rem;
-  line-height: 1.55;
-  color: var(--ink-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--ink-primary);
 }
 
-.guide-sheet-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.guide-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background-color: var(--brand-teal-soft);
-  color: var(--brand-teal-hover);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.guide-tag.is-soft {
-  background-color: var(--bg-subtle);
-  color: var(--ink-secondary);
-}
-
-.guide-rate-box {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background-color: #faf9f6;
-  border: 1px solid var(--border-subtle);
+.guide-info-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-block-start: 1px solid var(--border-subtle);
 }
 
-.guide-rate-title {
-  font-size: 0.74rem;
+.guide-info-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 11px 2px;
+  border: none;
+  border-block-end: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 0.83rem;
+  text-align: start;
+  text-decoration: none;
+}
+
+.guide-info-row.is-rate {
+  align-items: flex-start;
+}
+
+.guide-info-row.is-action {
+  align-items: center;
+  cursor: pointer;
+  transition: color 130ms var(--ease-out), background-color 130ms var(--ease-out);
+}
+
+.guide-info-row.is-action:hover {
+  color: var(--focus-amber-ink);
+  background-color: var(--focus-amber-soft);
+}
+
+.guide-info-label {
+  flex-shrink: 0;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-muted);
+  min-inline-size: 56px;
+}
+
+.guide-info-value {
+  flex: 1;
+  min-inline-size: 0;
+  text-align: end;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-info-value strong {
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .guide-rate-tiers {
@@ -1388,47 +1420,34 @@ input:focus-visible {
 .guide-rate-tier-row {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-  font-size: 0.84rem;
+  font-size: 0.81rem;
   flex-wrap: wrap;
 }
 
+.guide-rate-tier-row span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
 .guide-rate-tier-row strong {
-  color: var(--brand-forest);
+  color: var(--ink-primary);
+  font-weight: 700;
 }
 
-.guide-sheet-links {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.guide-link-chip {
+.guide-info-action-val {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--brand-forest);
-  font-size: 0.8rem;
+  justify-content: flex-end;
+  gap: 5px;
   font-weight: 600;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
+  color: var(--ink-primary);
+  min-inline-size: 0;
 }
 
-.guide-link-chip:hover {
-  border-color: var(--brand-teal);
-  background-color: var(--brand-teal-soft);
-}
-
-.guide-link-chip.is-official {
-  border-color: rgba(31, 122, 110, 0.35);
-  background-color: #f4fbf9;
-  color: var(--brand-teal-hover);
+.guide-info-row.is-action:hover .guide-info-action-val {
+  color: var(--focus-amber-ink);
 }
 
 /* ==================== OFFICIAL PHOTO GALLERY & NATIVE <dialog> LIGHTBOX ==================== */
@@ -1554,7 +1573,7 @@ input:focus-visible {
 }
 
 .guide-gallery-thumb.is-active {
-  border-color: var(--spotlight-cyan);
+  border-color: var(--focus-amber);
   opacity: 1;
 }
 
@@ -1790,42 +1809,39 @@ dialog.guide-lightbox-dialog::backdrop {
 .guide-share-cta {
   inline-size: 100%;
   block-size: 38px;
-  border: none;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background-color: var(--brand-teal);
-  color: #ffffff;
-  font-size: 0.85rem;
-  font-weight: 700;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.83rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   cursor: pointer;
+  transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out), background-color 140ms var(--ease-out);
 }
 
 .guide-share-cta:hover {
-  background-color: var(--brand-teal-hover);
+  border-color: var(--focus-amber-ink);
+  color: var(--focus-amber-ink);
+  background-color: var(--focus-amber-soft);
 }
 
 .guide-sheet-body.is-inline {
   flex: none;
   overflow: visible;
-  padding: 10px 14px 12px;
+  padding: 12px 18px max(26px, env(safe-area-inset-bottom, 0px));
 }
 
-.guide-sheet-foot.is-inline {
-  padding: 10px 14px max(18px, env(safe-area-inset-bottom, 0px));
-  border-block-start: 1px solid var(--border-subtle);
-  background-color: transparent;
-}
-
-/* ==================== JAPANESE MINIMALIST ARCHITECTURAL SITE PLAN ==================== */
+/* ==================== JAPANESE EDITORIAL SITE PLAN & OFF-MAP CONTEXT BAR ==================== */
 .guide-dir-wrap {
-  max-inline-size: 1140px;
+  max-inline-size: 1120px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .siteplan-layout {
@@ -1836,7 +1852,7 @@ dialog.guide-lightbox-dialog::backdrop {
   inline-size: 100%;
   block-size: 100%;
   overflow: hidden;
-  background-color: #f5f1e8;
+  background-color: var(--bg-page);
 }
 
 .siteplan-stage-col {
@@ -1845,7 +1861,7 @@ dialog.guide-lightbox-dialog::backdrop {
   min-block-size: 0;
   display: flex;
   flex-direction: column;
-  background-color: #f6f2e8;
+  background-color: var(--bg-page);
   overflow: hidden;
 }
 
@@ -1857,7 +1873,7 @@ dialog.guide-lightbox-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f6f2e8;
+  background-color: var(--bg-page);
   overflow: hidden;
   user-select: none;
   touch-action: none;
@@ -1880,6 +1896,28 @@ dialog.guide-lightbox-dialog::backdrop {
   font-size: 0.92rem;
 }
 
+.siteplan-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.siteplan-pill-btn.is-primary {
+  background-color: var(--brand-forest);
+  border-color: var(--brand-forest);
+  color: #ffffff;
+}
+
 .siteplan-svg {
   display: block;
   inline-size: 100%;
@@ -1896,300 +1934,159 @@ dialog.guide-lightbox-dialog::backdrop {
   cursor: grabbing;
 }
 
-/* Corner minimal HUD controls */
-.siteplan-hud-left {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-start: 10px;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.siteplan-hud-right {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.siteplan-compass-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(255, 253, 249, 0.9);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(196, 189, 174, 0.85);
-  color: var(--ink-secondary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  pointer-events: none;
-  box-shadow: 0 2px 8px rgba(30, 50, 44, 0.08);
-}
-
-.siteplan-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-block-size: 32px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(196, 189, 174, 0.95);
-  background-color: rgba(255, 253, 249, 0.95);
-  backdrop-filter: blur(8px);
-  color: var(--ink-primary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(30, 50, 44, 0.1);
-  transition:
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    color 140ms var(--ease-out);
-}
-
-.siteplan-pill-btn:hover {
-  border-color: var(--brand-teal);
-  color: var(--brand-forest);
-}
-
-.siteplan-pill-btn.is-primary {
-  background-color: var(--brand-forest);
-  border-color: var(--brand-forest);
-  color: #ffffff;
-}
-
-.siteplan-pill-btn.is-primary:hover {
-  background-color: var(--brand-teal);
-  border-color: var(--brand-teal);
-  color: #ffffff;
-}
-
-.siteplan-zoom-group {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(255, 253, 249, 0.94);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(196, 189, 174, 0.95);
-  box-shadow: 0 2px 10px rgba(30, 50, 44, 0.09);
-}
-
-.siteplan-zoom-btn {
-  position: relative;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  color: var(--ink-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.siteplan-zoom-btn:hover {
-  background-color: var(--brand-teal-soft);
-  color: var(--brand-teal-hover);
-}
-
-/* Contextual Compact 2x2 Main Lodge Floor Compass Mini-Card */
-.siteplan-compass-card {
-  position: absolute;
-  inset-block-end: 10px;
-  inset-inline-end: 10px;
-  z-index: 7;
-  inline-size: 122px;
-  padding: 7px 8px 6px;
-  border-radius: 12px;
-  background-color: rgba(255, 253, 249, 0.95);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(30, 58, 52, 0.2);
-  box-shadow: 0 6px 20px rgba(24, 38, 34, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.siteplan-compass-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-  padding-block-end: 2px;
-  border-block-end: 1px solid var(--border-subtle);
-}
-
-.siteplan-compass-head strong {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--brand-forest);
-}
-
-.siteplan-compass-head span {
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
-.siteplan-compass-dir {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-  line-height: 1.2;
-}
-
-.siteplan-compass-dir.is-valley {
-  color: var(--brand-teal-hover);
-}
-
-.siteplan-compass-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.siteplan-compass-row.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.siteplan-compass-cell {
-  min-block-size: 26px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  border: 1.2px solid #d7d0c3;
-  background-color: #ffffff;
-  color: var(--ink-primary);
-  font-size: 0.72rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    background-color 130ms var(--ease-out),
-    border-color 130ms var(--ease-out),
-    color 130ms var(--ease-out);
-}
-
-.siteplan-compass-cell:hover:not(.is-selected) {
-  border-color: var(--brand-teal);
-  color: var(--brand-teal-hover);
-}
-
-.siteplan-compass-cell.is-selected {
-  background-color: var(--brand-teal);
-  border-color: var(--brand-teal);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(31, 122, 110, 0.32);
-}
-
-.siteplan-compass-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  block-size: 10px;
-}
-
-.siteplan-compass-link-slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--brand-teal);
-  opacity: 0.85;
-}
-
-.siteplan-route-strip {
+/* Off-Map Minimalist Context Bar (Strictly outside the map canvas — never obstructs art) */
+.siteplan-context-bar {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background-color: var(--brand-forest);
-  color: #ffffff;
+  justify-content: space-between;
+  gap: 10px;
+  min-block-size: 36px;
+  padding: 5px 14px;
+  background-color: #f8f6f1;
+  border-block-start: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
   font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
   line-height: 1.3;
 }
 
-/* Interactive SVG Building & Parking Overlays */
+.siteplan-context-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.siteplan-context-msg.is-active {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.siteplan-context-msg svg {
+  color: var(--focus-amber-ink);
+  flex-shrink: 0;
+}
+
+.siteplan-context-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.siteplan-context-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--focus-amber-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 130ms var(--ease-out);
+}
+
+.siteplan-context-reset:hover {
+  background-color: var(--focus-amber-soft);
+}
+
+.siteplan-context-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.siteplan-context-icon-btn {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.siteplan-context-icon-btn:hover {
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+/* Interactive Invisible SVG Building & Parking Hotspots (Subtle warm hover hairline only) */
 .siteplan-hit,
 .siteplan-poly-hit {
   cursor: pointer;
-  transition: opacity 140ms var(--ease-out), filter 160ms var(--ease-out);
+  transition: opacity 150ms var(--ease-out);
 }
 
-.siteplan-hit:hover .siteplan-bldg-poly {
-  fill: rgba(31, 122, 110, 0.22);
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 2;
-}
-
-.siteplan-hit.is-selected:hover .siteplan-bldg-poly {
-  fill: rgba(31, 122, 110, 0.48);
+.siteplan-hit:hover:not(.is-selected) .siteplan-bldg-poly {
+  fill: rgba(245, 158, 11, 0.08);
+  stroke: rgba(217, 119, 6, 0.65);
+  stroke-width: 1.6;
 }
 
 .siteplan-poly-hit:hover:not(.is-active-pad) {
-  fill: rgba(29, 99, 184, 0.16);
+  fill: rgba(245, 158, 11, 0.08);
+  stroke: rgba(217, 119, 6, 0.55);
+  stroke-width: 1.4;
 }
 
 .siteplan-hit:focus-visible,
 .siteplan-poly-hit:focus-visible {
-  outline: 2px solid var(--brand-teal);
+  outline: 2px solid var(--focus-amber);
   outline-offset: 2px;
 }
 
 @keyframes siteplanDashFlow {
   to {
-    stroke-dashoffset: -26;
+    stroke-dashoffset: -22;
   }
 }
 
 @keyframes siteplanPulseRing {
   0%,
   100% {
-    opacity: 0.85;
+    opacity: 0.78;
   }
   50% {
-    opacity: 0.28;
+    opacity: 0.25;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .siteplan-route-dash {
-    animation: siteplanDashFlow 1.15s linear infinite;
+    animation: siteplanDashFlow 1.2s linear infinite;
   }
 
   .siteplan-pulse-ring {
-    animation: siteplanPulseRing 1.9s ease-in-out infinite;
+    animation: siteplanPulseRing 2s ease-in-out infinite;
   }
 }
 
-/* ==================== INDEPENDENT EXPLORER / DETAIL PANEL ==================== */
+/* ==================== INDEPENDENT EDITORIAL PANEL ==================== */
 .siteplan-panel {
   container: siteplan-panel / inline-size;
-  flex: 0 0 396px;
-  inline-size: 396px;
+  flex: 0 0 388px;
+  inline-size: 388px;
   min-block-size: 0;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-surface);
-  border-inline-start: 1px solid var(--border-strong);
-  box-shadow: -4px 0 20px rgba(24, 38, 34, 0.06);
+  border-inline-start: 1px solid var(--border-subtle);
   overflow: hidden;
 }
 
@@ -2201,18 +2098,18 @@ dialog.guide-lightbox-dialog::backdrop {
   overflow: hidden;
 }
 
-/* Single-row scrollable zone tabs (WCAG 1.4.1 underline indicator) */
+/* Minimalist single-row scrollable zone tabs (WCAG 1.4.1 underline via border-block-end, zero dimension shift) */
 .siteplan-tabs {
   flex-shrink: 0;
   display: flex;
   align-items: stretch;
-  gap: 2px;
-  padding-inline: 10px;
+  gap: 6px;
+  padding-inline: 14px;
   overflow-x: auto;
   scrollbar-width: none;
   scroll-snap-type: inline proximity;
   border-block-end: 1px solid var(--border-subtle);
-  background-color: #fbfaf7;
+  background-color: var(--bg-surface);
 }
 
 .siteplan-tabs::-webkit-scrollbar {
@@ -2224,62 +2121,57 @@ dialog.guide-lightbox-dialog::backdrop {
   flex: none;
   scroll-snap-align: start;
   min-block-size: 44px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   cursor: pointer;
   transition: color 130ms var(--ease-out);
 }
 
 .siteplan-tab-btn:hover {
-  color: var(--brand-forest);
+  color: var(--ink-primary);
 }
 
 .siteplan-tab-btn[aria-selected='true'] {
-  color: var(--brand-forest);
+  color: var(--ink-primary);
 }
 
 .siteplan-tab-btn[aria-selected='true']::after {
   content: '';
   position: absolute;
-  inset: auto 8px 0;
-  border-block-end: 2.5px solid var(--brand-teal);
+  inset: auto 6px 0;
+  border-block-end: 2px solid var(--focus-amber-ink);
 }
 
 .siteplan-explorer-scroll {
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding: 12px 14px max(22px, env(safe-area-inset-bottom, 0px));
+  padding: 14px 18px max(24px, env(safe-area-inset-bottom, 0px));
 }
 
-/* Main Lodge All-Floors Matrix (3F / 2F / 1F visible at once — ZERO floor switching!) */
-.siteplan-explorer-hint {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
+/* Main Lodge 1F–3F Hairline Editorial Matrix (Zero heavy boxes, all 3 floors visible at once) */
 .siteplan-lodge-matrix {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .siteplan-matrix-head {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  padding-inline: 2px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 2px 8px;
+  border-block-end: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
+  letter-spacing: 0.02em;
 }
 
 .siteplan-matrix-group-col {
@@ -2289,39 +2181,36 @@ dialog.guide-lightbox-dialog::backdrop {
 .siteplan-matrix-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .siteplan-matrix-row {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 10px;
-  border-radius: 11px;
-  background-color: #faf8f3;
-  border: 1px solid var(--border-subtle);
+  gap: 10px;
+  padding: 12px 2px;
+  border-block-end: 1px solid var(--border-subtle);
 }
 
 .siteplan-matrix-floor-label {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-inline-size: 0;
 }
 
 .siteplan-matrix-floor-label strong {
   font-size: 0.94rem;
-  font-weight: 900;
-  color: var(--brand-forest);
+  font-weight: 700;
+  color: var(--ink-primary);
   line-height: 1.15;
 }
 
 .siteplan-matrix-floor-label span {
-  font-size: 0.64rem;
-  font-weight: 600;
+  font-size: 0.65rem;
+  font-weight: 500;
   color: var(--ink-muted);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .siteplan-matrix-pair {
@@ -2331,126 +2220,112 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .siteplan-matrix-pair.is-rear-col {
-  padding-inline-start: 8px;
-  border-inline-start: 1px dashed #d7d1c5;
+  padding-inline-start: 10px;
+  border-inline-start: 1px dashed var(--border-strong);
 }
 
 .siteplan-matrix-pair.is-single {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Unified neutral room chips so the single brand-teal highlight stands out unmistakably */
-.siteplan-room-chip {
+/* Airy borderless room cell (replaces clunky rounded button wall) */
+.siteplan-room-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
   min-block-size: 46px;
-  padding: 5px 4px;
-  border-radius: 9px;
-  border: 1.5px solid #d9d3c7;
-  background-color: #ffffff;
+  padding: 6px 4px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background-color: #faf9f6;
   color: var(--ink-primary);
   cursor: pointer;
   transition:
     background-color 130ms var(--ease-out),
     border-color 130ms var(--ease-out),
-    color 130ms var(--ease-out),
-    transform 110ms var(--ease-out);
+    color 130ms var(--ease-out);
 }
 
-.siteplan-room-chip strong {
+.siteplan-room-cell strong {
   font-size: 0.92rem;
-  font-weight: 800;
-  color: var(--brand-forest);
+  font-weight: 700;
+  color: var(--ink-primary);
   line-height: 1.15;
 }
 
-.siteplan-room-chip span {
+.siteplan-room-cell span {
   font-size: 0.66rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   line-height: 1.15;
 }
 
-.siteplan-room-chip:hover:not(.is-selected) {
-  border-color: var(--brand-teal);
-  background-color: #f4faf8;
+.siteplan-room-cell:hover:not(.is-selected) {
+  background-color: var(--focus-amber-soft);
+  border-color: rgba(217, 119, 6, 0.35);
 }
 
-.siteplan-room-chip:active {
-  transform: scale(0.97);
+.siteplan-room-cell:hover:not(.is-selected) strong {
+  color: var(--focus-amber-ink);
 }
 
-.siteplan-room-chip.is-selected {
-  background-color: var(--brand-teal);
-  border-color: var(--brand-teal);
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(31, 122, 110, 0.28);
+.siteplan-room-cell.is-selected {
+  background-color: var(--focus-amber-soft);
+  border-color: var(--focus-amber);
 }
 
-.siteplan-room-chip.is-selected strong,
-.siteplan-room-chip.is-selected span {
-  color: #ffffff;
+.siteplan-room-cell.is-selected strong {
+  color: var(--focus-amber-ink);
 }
 
-.siteplan-matrix-foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  background-color: #f2f6f4;
-  color: var(--ink-secondary);
+.siteplan-room-cell.is-selected span {
+  color: var(--focus-amber-ink);
+}
+
+.siteplan-matrix-caption {
+  margin: 10px 2px 0;
   font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
+  color: var(--ink-muted);
 }
 
-.siteplan-matrix-foot svg {
-  color: var(--brand-teal);
-  flex-shrink: 0;
-}
-
-.guide-sheet-pill.is-room-neutral {
-  background-color: var(--brand-teal-soft);
-  color: var(--brand-teal-hover);
-}
-
-/* Detached Cabins, Facilities & Parking Compact Lists */
+/* Hairline Editorial Lists (Cabins, Facilities & Parking) */
 .siteplan-list-stack {
   display: flex;
   flex-direction: column;
-  gap: 9px;
 }
 
-.siteplan-list-card {
+.siteplan-list-row {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   inline-size: 100%;
-  padding: 8px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-subtle);
-  background-color: #ffffff;
+  padding: 12px 4px;
+  border: none;
+  border-block-end: 1px solid var(--border-subtle);
+  background: transparent;
   text-align: start;
   cursor: pointer;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition: background-color 130ms var(--ease-out);
 }
 
-.siteplan-list-card:hover,
-.siteplan-list-card.is-selected {
-  border-color: var(--brand-teal);
-  background-color: #f4faf8;
+.siteplan-list-row:first-child {
+  padding-block-start: 4px;
+}
+
+.siteplan-list-row:hover,
+.siteplan-list-row.is-selected {
+  background-color: var(--focus-amber-soft);
 }
 
 .siteplan-list-thumb {
-  position: relative;
-  flex: 0 0 84px;
-  inline-size: 84px;
+  flex: 0 0 80px;
+  inline-size: 80px;
   aspect-ratio: 4 / 3;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   background-color: var(--bg-subtle);
   display: flex;
@@ -2466,30 +2341,6 @@ dialog.guide-lightbox-dialog::backdrop {
   object-fit: cover;
 }
 
-.siteplan-tier-badge {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-start: 4px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 0.66rem;
-  font-weight: 800;
-  color: #ffffff;
-  background-color: var(--brand-forest);
-}
-
-.siteplan-tier-badge.is-upper {
-  background-color: #9a5724;
-}
-
-.siteplan-tier-badge.is-lower {
-  background-color: #46683b;
-}
-
-.siteplan-tier-badge.is-facility {
-  background-color: #b45309;
-}
-
 .siteplan-list-body {
   flex: 1;
   min-inline-size: 0;
@@ -2498,71 +2349,71 @@ dialog.guide-lightbox-dialog::backdrop {
   gap: 3px;
 }
 
+.siteplan-list-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--focus-amber-ink);
+  letter-spacing: 0.03em;
+}
+
 .siteplan-list-title {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink-primary);
   line-height: 1.3;
-  text-wrap: balance;
 }
 
 .siteplan-list-meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 5px;
   font-size: 0.76rem;
   color: var(--ink-secondary);
-}
-
-.siteplan-list-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.siteplan-list-meta strong {
-  color: var(--brand-teal-hover);
+  font-variant-numeric: tabular-nums;
 }
 
 .siteplan-list-sub {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--ink-muted);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .siteplan-park-row {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
+  gap: 12px;
   inline-size: 100%;
-  padding: 11px 12px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-subtle);
-  background-color: #ffffff;
+  padding: 13px 4px;
+  border: none;
+  border-block-end: 1px solid var(--border-subtle);
+  background: transparent;
   text-align: start;
   cursor: pointer;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition: background-color 130ms var(--ease-out);
+}
+
+.siteplan-park-row:first-child {
+  padding-block-start: 6px;
 }
 
 .siteplan-park-row:hover,
 .siteplan-park-row.is-selected {
-  border-color: var(--brand-teal);
-  background-color: #f4faf8;
+  background-color: var(--focus-amber-soft);
 }
 
 .siteplan-park-p {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: 28px;
+  block-size: 28px;
   border-radius: 50%;
-  background-color: #1d63b8;
-  color: #ffffff;
-  font-size: 0.92rem;
-  font-weight: 900;
+  border: 1.2px solid var(--focus-amber-ink);
+  color: var(--focus-amber-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  margin-block-start: 1px;
 }
 
 .siteplan-park-info {
@@ -2570,7 +2421,7 @@ dialog.guide-lightbox-dialog::backdrop {
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .siteplan-park-title {
@@ -2581,27 +2432,25 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .siteplan-park-title strong {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 700;
   color: var(--ink-primary);
 }
 
 .siteplan-park-title span {
   font-size: 0.74rem;
-  font-weight: 700;
-  color: #1d63b8;
+  font-weight: 600;
+  color: var(--focus-amber-ink);
   white-space: nowrap;
 }
 
 .siteplan-park-best {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   font-size: 0.76rem;
-  color: var(--ink-secondary);
-  line-height: 1.4;
+  color: var(--ink-muted);
+  line-height: 1.45;
 }
 
-/* Inline Detail View inside Bottom/Right Panel (Zero map obstruction!) */
+/* ==================== MINIMALIST DETAIL VIEW & EMBEDDED FLOOR SWITCHER ==================== */
 .siteplan-detail-wrap {
   flex: 1;
   min-block-size: 0;
@@ -2618,8 +2467,8 @@ dialog.guide-lightbox-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  background-color: rgba(255, 254, 251, 0.96);
+  padding: 6px 14px;
+  background-color: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   border-block-end: 1px solid var(--border-subtle);
 }
@@ -2628,62 +2477,139 @@ dialog.guide-lightbox-dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-block-size: 36px;
-  padding: 4px 10px 4px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
-  color: var(--brand-forest);
+  min-block-size: 34px;
+  padding: 4px 6px 4px 2px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-secondary);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
+  transition: color 130ms var(--ease-out);
 }
 
 .siteplan-back-btn:hover {
-  border-color: var(--brand-teal);
-  background-color: var(--brand-teal-soft);
+  color: var(--ink-primary);
 }
 
 .siteplan-mini-share {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  min-block-size: 36px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
+  min-inline-size: 34px;
+  min-block-size: 34px;
+  padding: 4px 7px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 130ms var(--ease-out), background-color 130ms var(--ease-out);
+}
+
+.siteplan-mini-share:hover {
   background-color: var(--bg-subtle);
   color: var(--ink-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .siteplan-mini-share.is-copied {
-  border-color: var(--brand-teal);
-  background-color: var(--brand-teal);
-  color: #ffffff;
+  color: var(--focus-amber-ink);
+  background-color: var(--focus-amber-soft);
 }
 
 .siteplan-detail-title-block {
-  padding: 12px 14px 2px;
+  padding: 14px 18px 4px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+}
+
+.siteplan-detail-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--focus-amber-ink);
 }
 
 .siteplan-detail-title-block h2 {
   margin: 0;
-  font-size: 1.04rem;
+  font-size: 1.06rem;
+  font-weight: 700;
   line-height: 1.32;
   color: var(--ink-primary);
   text-wrap: balance;
 }
 
+/* Embedded Main Lodge Same-Floor Front/Rear Quick-Switch Strip (Replaces map-blocking 2x2 card!) */
+.siteplan-floor-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 8px 18px 2px;
+  padding: 8px 0;
+  border-block: 1px solid var(--border-subtle);
+}
+
+.siteplan-floor-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.siteplan-floor-dir {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.siteplan-floor-codes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.siteplan-floor-code-btn {
+  position: relative;
+  min-inline-size: 32px;
+  block-size: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+
+.siteplan-floor-code-btn:hover:not(.is-selected) {
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.siteplan-floor-code-btn.is-selected {
+  background-color: var(--focus-amber-soft);
+  border-color: var(--focus-amber);
+  color: var(--focus-amber-ink);
+}
+
+.siteplan-floor-sep {
+  inline-size: 1px;
+  block-size: 14px;
+  background-color: var(--border-strong);
+}
+
 @container siteplan-panel (max-width: 340px) {
   .siteplan-list-thumb {
-    flex-basis: 72px;
-    inline-size: 72px;
+    flex-basis: 70px;
+    inline-size: 70px;
   }
 }
 
@@ -2717,38 +2643,15 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 }
 
-/* ==================== DIRECTORY VIEW (PHOTO-FIRST, COMPACT SINGLE-ROW STICKY FILTER) ==================== */
-.guide-essentials-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.guide-essential-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-subtle);
-  color: var(--ink-secondary);
-  font-size: 0.74rem;
-  white-space: nowrap;
-}
-
-.guide-essential-pill svg {
-  color: var(--brand-teal);
-  flex-shrink: 0;
-}
-
-.guide-essential-pill strong {
-  color: var(--ink-primary);
-  font-weight: 700;
+/* ==================== DIRECTORY VIEW (JAPANESE EDITORIAL CARDS & COMPACT FILTER) ==================== */
+.guide-essentials-line {
+  margin: 0;
+  padding: 2px 2px 10px;
+  border-block-end: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
 }
 
 .guide-dir-filter-bar {
@@ -2758,27 +2661,25 @@ dialog.guide-lightbox-dialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-glass-strong);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 4px 14px rgba(24, 38, 34, 0.05);
+  padding: 0 2px;
+  background-color: rgba(246, 244, 239, 0.94);
+  backdrop-filter: blur(10px);
+  border-block-end: 1px solid var(--border-subtle);
 }
 
 .guide-dir-filter-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-inline-size: 0;
 }
 
-/* Single-row horizontally scrollable category tabs with scroll-driven edge fade */
+/* Single-row horizontally scrollable underline category tabs with scroll-driven edge fade */
 .guide-dir-cat-pills {
   flex: 1;
   min-inline-size: 0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   flex-wrap: nowrap;
   gap: 6px;
   overflow-x: auto;
@@ -2815,35 +2716,36 @@ dialog.guide-lightbox-dialog::backdrop {
   align-items: center;
   gap: 4px;
   min-block-size: 32px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
   color: var(--ink-secondary);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 130ms var(--ease-out),
-    border-color 130ms var(--ease-out),
-    color 130ms var(--ease-out);
+  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out);
+}
+
+.guide-dir-cap-toggle:hover {
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
 }
 
 .guide-dir-cap-toggle.is-active {
-  background-color: var(--brand-teal-soft);
-  border-color: var(--brand-teal);
-  color: var(--brand-teal-hover);
+  background-color: var(--focus-amber-soft);
+  color: var(--focus-amber-ink);
 }
 
 .guide-dir-cap-pills {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-block-start: 2px;
+  padding-block: 4px 8px;
 }
 
 .guide-dir-cap-pills::-webkit-scrollbar {
@@ -2856,98 +2758,93 @@ dialog.guide-lightbox-dialog::backdrop {
   scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-block-size: 32px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--ink-secondary);
-  font-size: 0.8rem;
-  font-weight: 700;
+  gap: 4px;
+  min-block-size: 40px;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out);
+  transition: color 130ms var(--ease-out);
 }
 
 .guide-dir-cat-btn:hover {
-  border-color: var(--brand-teal);
-  color: var(--brand-forest);
+  color: var(--ink-primary);
 }
 
 .guide-dir-cat-btn[aria-selected='true'],
 .guide-dir-cat-btn.is-active {
-  background-color: var(--brand-forest);
-  border-color: var(--brand-forest);
-  color: #ffffff;
+  color: var(--ink-primary);
+}
+
+.guide-dir-cat-btn[aria-selected='true']::after,
+.guide-dir-cat-btn.is-active::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px 0;
+  border-block-end: 2px solid var(--focus-amber-ink);
 }
 
 .guide-dir-cat-count {
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(24, 38, 34, 0.08);
   font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 17px;
-}
-
-.guide-dir-cat-btn[aria-selected='true'] .guide-dir-cat-count,
-.guide-dir-cat-btn.is-active .guide-dir-cat-count {
-  background-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .guide-dir-cap-btn {
   flex: none;
   min-block-size: 28px;
   padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ink-secondary);
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), color 120ms var(--ease-out);
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
 }
 
 .guide-dir-cap-btn:hover {
-  border-color: var(--brand-teal);
-  color: var(--brand-teal-hover);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
 }
 
 .guide-dir-cap-btn.is-active {
-  background-color: var(--brand-teal);
-  border-color: var(--brand-teal);
-  color: #ffffff;
+  background-color: var(--focus-amber-soft);
+  border-color: var(--focus-amber);
+  color: var(--focus-amber-ink);
 }
 
 .guide-dir-empty {
-  padding: 28px 18px;
+  padding: 32px 18px;
   text-align: center;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1px dashed var(--border-strong);
+  border: 1px solid var(--border-subtle);
   color: var(--ink-secondary);
 }
 
 .guide-dir-reset-btn {
   margin-block-start: 8px;
   padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background-color: var(--brand-teal);
-  color: #ffffff;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .guide-dir-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .guide-dir-head {
@@ -2960,49 +2857,49 @@ dialog.guide-lightbox-dialog::backdrop {
 
 .guide-dir-head h2 {
   margin: 0;
-  font-size: 1.04rem;
-  color: var(--brand-forest);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: 0.02em;
 }
 
 .guide-dir-head span {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--ink-muted);
 }
 
-/* Photo-first flex room cards (safe with container-type: inline-size!) */
+/* Editorial Photo-First Room Cards (Zero layout shift on selection) */
 .guide-room-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 16px;
 }
 
 .guide-room-card {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 9px;
   background-color: var(--bg-surface);
-  border: 2px solid var(--border-subtle);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out), transform 140ms var(--ease-out);
+  transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
 }
 
 .guide-room-card:hover {
-  border-color: var(--brand-teal);
-  box-shadow: 0 8px 22px rgba(24, 38, 34, 0.08);
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
+  box-shadow: 0 6px 20px rgba(24, 30, 26, 0.06);
 }
 
 .guide-room-card.is-selected {
-  border-color: var(--brand-teal);
-  box-shadow: 0 0 0 3px rgba(31, 122, 110, 0.22);
+  border-color: var(--focus-amber);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22);
 }
 
 .guide-room-media {
   position: relative;
   aspect-ratio: 16 / 10;
-  background-color: #1a2d28;
+  background-color: #1f2421;
   overflow: hidden;
   cursor: pointer;
 }
@@ -3012,11 +2909,11 @@ dialog.guide-lightbox-dialog::backdrop {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  transition: transform 240ms var(--ease-out);
+  transition: transform 280ms var(--ease-out);
 }
 
 .guide-room-card:hover .guide-room-media img {
-  transform: scale(1.03);
+  transform: scale(1.025);
 }
 
 .guide-room-media-placeholder {
@@ -3025,50 +2922,41 @@ dialog.guide-lightbox-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.guide-room-media-badge {
-  position: absolute;
-  inset-block-start: 8px;
-  inset-inline-start: 8px;
-  padding: 2.5px 8px;
-  border-radius: 6px;
-  background-color: rgba(24, 48, 42, 0.88);
-  backdrop-filter: blur(4px);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(10, 20, 18, 0.24);
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .guide-room-photo-pill {
   position: absolute;
   inset-block-end: 8px;
   inset-inline-end: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
   padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(15, 29, 25, 0.78);
+  border-radius: 4px;
+  background-color: rgba(20, 22, 18, 0.68);
   color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .guide-room-card-head {
-  padding-inline: 12px;
+  flex: 1;
+  padding: 12px 14px 10px;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guide-card-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--focus-amber-ink);
 }
 
 .guide-room-card-head h3 {
   margin: 0;
   font-size: 0.94rem;
-  line-height: 1.32;
+  line-height: 1.35;
 }
 
 .guide-room-title-btn {
@@ -3076,51 +2964,25 @@ dialog.guide-lightbox-dialog::backdrop {
   border: none;
   background: transparent;
   color: var(--ink-primary);
-  font-weight: 800;
+  font-weight: 700;
   text-align: start;
   cursor: pointer;
 }
 
 .guide-room-title-btn:hover {
-  color: var(--brand-teal-hover);
+  color: var(--focus-amber-ink);
 }
 
-.guide-room-cap-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background-color: var(--bg-subtle);
-  color: var(--ink-secondary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.guide-room-card-tags {
-  flex: 1;
-  padding-inline: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-content: flex-start;
-}
-
-.guide-room-mini-tag {
-  padding: 2px 7px;
-  border-radius: 5px;
-  background-color: #f4f2ec;
-  color: var(--ink-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
+.guide-room-card-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
 }
 
 .guide-room-card-foot {
-  padding: 9px 12px 11px;
-  border-block-start: 1px solid var(--bg-subtle);
-  background-color: #fcfbf8;
+  padding: 10px 14px 12px;
+  border-block-start: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3132,90 +2994,72 @@ dialog.guide-lightbox-dialog::backdrop {
   flex-direction: column;
   gap: 1px;
   min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .guide-room-price strong {
   font-size: 0.84rem;
-  color: var(--brand-forest);
-  font-weight: 800;
+  color: var(--ink-primary);
+  font-weight: 700;
 }
 
 .guide-room-price span {
   font-size: 0.72rem;
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .guide-room-actions {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-.guide-room-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-block-size: 30px;
-  padding: 0 10px;
-  border-radius: 7px;
-  font-size: 0.76rem;
-  font-weight: 700;
+.guide-room-text-btn {
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), color 120ms var(--ease-out);
+  white-space: nowrap;
+  transition: color 120ms var(--ease-out);
 }
 
-.guide-room-btn.is-photo {
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
+.guide-room-text-btn:hover {
   color: var(--ink-primary);
 }
 
-.guide-room-btn.is-photo:hover {
-  border-color: var(--brand-teal);
-  color: var(--brand-teal-hover);
+.guide-room-text-btn.is-accent {
+  color: var(--focus-amber-ink);
 }
 
-.guide-room-btn.is-locate {
-  border: 1px solid var(--brand-teal);
-  background-color: var(--brand-teal-soft);
-  color: var(--brand-teal-hover);
+.guide-room-text-btn.is-accent:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.guide-room-btn.is-locate:hover {
-  background-color: var(--brand-teal);
-  color: #ffffff;
+.guide-room-action-dot {
+  color: var(--border-strong);
+  font-size: 0.78rem;
 }
 
-@container (max-width: 245px) {
-  .guide-room-card-foot {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .guide-room-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* Public Facilities Grid */
+/* Public Facilities & Parking Editorial Cards */
 .guide-fac-grid,
 .guide-park-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .guide-fac-card,
 .guide-park-card {
   display: flex;
   flex-direction: column;
-  gap: 9px;
   background-color: var(--bg-surface);
-  border: 2px solid var(--border-subtle);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: border-color 140ms var(--ease-out);
@@ -3223,8 +3067,8 @@ dialog.guide-lightbox-dialog::backdrop {
 
 .guide-fac-card.is-selected,
 .guide-park-card.is-selected {
-  border-color: var(--spotlight-cyan);
-  box-shadow: 0 0 0 3px rgba(0, 212, 200, 0.22);
+  border-color: var(--focus-amber);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22);
 }
 
 .guide-fac-img {
@@ -3236,8 +3080,7 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .guide-fac-head {
-  padding-inline: 14px;
-  padding-block-start: 4px;
+  padding: 12px 14px 4px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -3246,45 +3089,46 @@ dialog.guide-lightbox-dialog::backdrop {
 .guide-fac-head h3,
 .guide-park-head h3 {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
+  font-weight: 700;
   color: var(--ink-primary);
 }
 
 .guide-fac-desc,
 .guide-park-desc {
   margin: 0;
-  padding-inline: 14px;
-  font-size: 0.82rem;
-  line-height: 1.5;
+  padding: 4px 14px 12px;
+  font-size: 0.8rem;
+  line-height: 1.55;
   color: var(--ink-secondary);
   flex: 1;
 }
 
 .guide-fac-foot,
 .guide-park-foot {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   padding: 10px 14px 12px;
-  border-block-start: 1px solid var(--bg-subtle);
-  background-color: #fcfbf8;
+  border-block-start: 1px solid var(--border-subtle);
 }
 
 .guide-park-head {
-  padding: 14px 14px 0;
+  padding: 14px 14px 6px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .guide-park-badge {
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 32px;
+  block-size: 32px;
   border-radius: 50%;
-  background-color: #1d63b8;
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 900;
+  border: 1.4px solid var(--focus-amber-ink);
+  color: var(--focus-amber-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3292,19 +3136,17 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .guide-park-cap {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: #1d63b8;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--focus-amber-ink);
 }
 
 .guide-dir-note {
-  padding-inline: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.78rem;
-  color: var(--brand-teal-hover);
-  font-weight: 600;
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
 }
 
 /* ==================== OPTIONAL ADMIN EDITOR (?edit=1) ==================== */
@@ -3442,7 +3284,7 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 }
 
-/* ==================== NARROW / MOBILE VERTICAL SPLIT (TOP MAP + BOTTOM PANEL) ==================== */
+/* ==================== NARROW / MOBILE VERTICAL SPLIT (TOP PURE MAP + BOTTOM PANEL) ==================== */
 @media (max-width: 859px) {
   .guide-main {
     flex-direction: column;
@@ -3455,8 +3297,7 @@ dialog.guide-lightbox-dialog::backdrop {
   .siteplan-stage-col {
     flex: 0 0 auto;
     inline-size: 100%;
-    border-block-end: 1px solid var(--border-strong);
-    box-shadow: 0 4px 14px rgba(30, 50, 44, 0.06);
+    border-block-end: 1px solid var(--border-subtle);
   }
 
   .siteplan-stage {
@@ -3464,47 +3305,23 @@ dialog.guide-lightbox-dialog::backdrop {
     inline-size: 100%;
     aspect-ratio: 16 / 9;
     block-size: auto;
-    max-block-size: 36dvh;
+    max-block-size: 38dvh;
+  }
+
+  .siteplan-context-bar {
+    min-block-size: 32px;
+    padding: 4px 12px;
+    font-size: 0.73rem;
+  }
+
+  .siteplan-context-zoom {
+    display: none;
   }
 
   .siteplan-panel {
     flex: 1;
     inline-size: 100%;
     border-inline-start: none;
-    box-shadow: none;
-  }
-
-  .siteplan-zoom-group {
-    display: none;
-  }
-
-  .siteplan-hud-left {
-    inset-block-start: 8px;
-    inset-inline-start: 8px;
-  }
-
-  .siteplan-hud-right {
-    inset-block-start: 8px;
-    inset-inline-end: 8px;
-  }
-
-  .siteplan-compass-card {
-    inset-block-end: 6px;
-    inset-inline-end: 6px;
-    inline-size: 108px;
-    padding: 5px 6px 5px;
-    border-radius: 10px;
-    gap: 2px;
-  }
-
-  .siteplan-compass-cell {
-    min-block-size: 24px;
-    font-size: 0.68rem;
-  }
-
-  .siteplan-route-strip {
-    font-size: 0.74rem;
-    padding: 5px 10px;
   }
 
   .guide-sheet {
@@ -3553,16 +3370,6 @@ dialog.guide-lightbox-dialog::backdrop {
     display: none;
   }
 
-  .guide-essentials-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .guide-essentials-strip::-webkit-scrollbar {
-    display: none;
-  }
-
   .guide-lightbox-stage {
     padding: 10px 12px;
   }
@@ -3574,12 +3381,12 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 }
 
-/* ==================== MOBILE / LINE WEBVIEW (SINGLE-ROW COMPACT HEADER & FILTER!) ==================== */
+/* ==================== MOBILE / LINE WEBVIEW (COMPACT BORDERLESS HEADER & FILTER) ==================== */
 @media (max-width: 767px) {
   .guide-header {
-    padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px));
+    padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
     gap: 8px;
-    min-block-size: 50px;
+    min-block-size: 46px;
   }
 
   .guide-brand-text {
@@ -3587,29 +3394,24 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .guide-brand-logo {
-    inline-size: 28px;
-    block-size: 28px;
+    inline-size: 26px;
+    block-size: 26px;
   }
 
   .guide-nav {
     flex: 1;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .guide-nav.has-three {
-    grid-template-columns: repeat(3, 1fr);
+    justify-content: center;
+    block-size: 46px;
+    gap: 12px;
   }
 
   .guide-nav-btn {
-    padding: 0 8px;
-    font-size: 0.82rem;
-    gap: 5px;
-    min-block-size: 34px;
+    padding: 0 10px;
+    font-size: 0.84rem;
   }
 
   .guide-header-share {
-    padding: 0 10px;
+    padding: 0 6px;
     block-size: 36px;
   }
 
@@ -3618,44 +3420,37 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .guide-scroll-page {
-    padding: 8px 10px 88px;
+    padding: 10px 14px 88px;
   }
 
   .guide-dir-wrap {
-    gap: 10px;
+    gap: 12px;
   }
 
-  .guide-essentials-strip {
-    padding: 5px 8px;
-    gap: 5px;
-  }
-
-  .guide-essential-pill {
-    padding: 3px 8px;
+  .guide-essentials-line {
     font-size: 0.72rem;
+    padding-block-end: 8px;
   }
 
-  /* Keep sticky filter bar strictly 1 compact row (~44px) on mobile unless capacity drawer opened */
-  .guide-dir-filter-bar {
-    padding: 6px 8px;
-    gap: 6px;
-    border-radius: 10px;
-  }
-
+  /* Keep sticky filter bar strictly 1 compact row (~40px) on mobile unless capacity drawer opened */
   .guide-dir-cat-btn {
-    min-block-size: 30px;
-    padding: 3px 9px;
-    font-size: 0.78rem;
+    min-block-size: 38px;
+    padding: 4px 6px;
+    font-size: 0.8rem;
   }
 
   .guide-dir-cap-toggle {
     min-block-size: 30px;
-    padding: 3px 9px;
+    padding: 3px 7px;
     font-size: 0.74rem;
   }
 
   .guide-dir-cap-pills:not(.is-mobile-open) {
     display: none;
+  }
+
+  .siteplan-explorer-scroll {
+    padding: 12px 14px max(22px, env(safe-area-inset-bottom, 0px));
   }
 
   .siteplan-matrix-head,
@@ -3665,11 +3460,23 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .siteplan-matrix-row {
-    padding: 7px 6px 7px 8px;
+    padding: 10px 0;
   }
 
   .siteplan-matrix-pair.is-rear-col {
     padding-inline-start: 6px;
+  }
+
+  .siteplan-detail-title-block {
+    padding: 12px 14px 4px;
+  }
+
+  .siteplan-floor-strip {
+    margin: 6px 14px 2px;
+  }
+
+  .guide-sheet-body.is-inline {
+    padding: 12px 14px max(24px, env(safe-area-inset-bottom, 0px));
   }
 
   .campus3d-top-left {
@@ -3727,27 +3534,35 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .siteplan-tab-btn,
-  .siteplan-room-chip {
+  .siteplan-room-cell {
     min-block-size: 44px;
   }
 
+  .siteplan-floor-code-btn {
+    min-block-size: 32px;
+    min-inline-size: 36px;
+  }
+
   .guide-header-share {
-    min-inline-size: 44px;
+    min-inline-size: 40px;
     min-block-size: 40px;
   }
 }
 
 @media (forced-colors: active) {
-  .guide-nav-btn.is-active,
   .campus3d-zone-pill.is-active,
   .campus3d-room-pin.is-selected,
-  .siteplan-room-chip.is-selected,
-  .siteplan-compass-cell.is-selected,
-  .guide-dir-cat-btn[aria-selected='true'] {
+  .siteplan-room-cell.is-selected,
+  .siteplan-floor-code-btn.is-selected,
+  .guide-room-card.is-selected,
+  .guide-fac-card.is-selected,
+  .guide-park-card.is-selected {
     outline: 2px solid Highlight;
   }
 
-  .siteplan-tab-btn[aria-selected='true']::after {
+  .guide-nav-btn[aria-current='page']::after,
+  .siteplan-tab-btn[aria-selected='true']::after,
+  .guide-dir-cat-btn[aria-selected='true']::after {
     border-block-end-color: Highlight;
   }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  ArrowRight,
+  ArrowUpRight,
   Camera,
   Check,
   ChevronDown,
@@ -7,18 +9,12 @@ import {
   ChevronRight,
   ChevronUp,
   ExternalLink,
-  Link2,
-  MapPin,
   Maximize2,
-  ParkingSquare,
   Share2,
-  Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import {
   PARKING_SPOTS,
-  ROOM_CATEGORY_META,
   type FacilityInfo,
   type GuestRoom,
   type ParkingSpotInfo,
@@ -372,6 +368,11 @@ export function SpotDetailContent({
     const nearbyParking = PARKING_SPOTS.find((p) => p.id === room.nearbyParkingId);
     const spotKey = room.code;
     const isCopied = copiedSpotKey === spotKey;
+    const capacitySummary =
+      room.maxCapacity > room.standardCapacity
+        ? `標準 ${room.standardCapacity} 人（最多 ${room.maxCapacity} 人）`
+        : `標準 ${room.standardCapacity} 人`;
+    const summaryParts = [capacitySummary, ...room.highlights];
 
     return (
       <>
@@ -385,94 +386,93 @@ export function SpotDetailContent({
             />
           )}
 
+          <p className="guide-editorial-meta">{summaryParts.join(' · ')}</p>
+
           <p className="guide-sheet-desc">{room.description}</p>
 
-          <div className="guide-sheet-tags">
-            <span className="guide-tag">
-              <Users size={13} aria-hidden="true" />
-              標準 {room.standardCapacity} 人
-              {room.maxCapacity > room.standardCapacity
-                ? `（最多 ${room.maxCapacity} 人）`
-                : ''}
-            </span>
-            {room.highlights.map((h) => (
-              <span key={h} className="guide-tag is-soft">
-                <Sparkles size={12} aria-hidden="true" />
-                {h}
-              </span>
-            ))}
-          </div>
-
-          <div className="guide-rate-box">
-            <div className="guide-rate-title">參考房價（實際依訂房確認為準）</div>
-            {room.rateTiers ? (
-              <div className="guide-rate-tiers">
-                {room.rateTiers.map((t) => (
-                  <div key={t.label} className="guide-rate-tier-row">
-                    <span>{t.label}</span>
-                    <strong>
-                      平日 NT$ {t.standardRate.toLocaleString()} ／ 假日 NT${' '}
-                      {t.weekendRate.toLocaleString()}
-                    </strong>
+          <div className="guide-info-list">
+            <div className="guide-info-row is-rate">
+              <span className="guide-info-label">參考房價</span>
+              <div className="guide-info-value">
+                {room.rateTiers ? (
+                  <div className="guide-rate-tiers">
+                    {room.rateTiers.map((t) => (
+                      <div key={t.label} className="guide-rate-tier-row">
+                        <span>{t.label}</span>
+                        <strong>
+                          平日 ${t.standardRate.toLocaleString()} ／ 假日 ${t.weekendRate.toLocaleString()}
+                        </strong>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                ) : (
+                  <strong>
+                    平日 NT$ {room.standardRate.toLocaleString()} ／ 假日 NT${' '}
+                    {room.weekendRate.toLocaleString()}
+                  </strong>
+                )}
               </div>
-            ) : (
-              <div className="guide-rate-tier-row">
-                <span>每晚房價</span>
-                <strong>
-                  平日 NT$ {room.standardRate.toLocaleString()} ／ 假日 NT${' '}
-                  {room.weekendRate.toLocaleString()}
-                </strong>
-              </div>
-            )}
-          </div>
+            </div>
 
-          <div className="guide-sheet-links">
             {room.connectingRoomCode && onJumpRoomByCode && (
               <button
                 type="button"
-                className="guide-link-chip"
+                className="guide-info-row is-action"
                 onClick={() => onJumpRoomByCode(room.connectingRoomCode!)}
               >
-                <Link2 size={14} aria-hidden="true" />
-                查看連通房 {room.connectingRoomCode}
+                <span className="guide-info-label">連通套房</span>
+                <span className="guide-info-action-val">
+                  <span>查看連通房 {room.connectingRoomCode}</span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </span>
               </button>
             )}
+
             {nearbyParking && (
               <button
                 type="button"
-                className="guide-link-chip"
+                className="guide-info-row is-action"
                 onClick={() => onFocusParking(nearbyParking)}
               >
-                <ParkingSquare size={14} aria-hidden="true" />
-                建議停放：{nearbyParking.title}（{nearbyParking.capacity}車）
+                <span className="guide-info-label">建議停車</span>
+                <span className="guide-info-action-val">
+                  <span>
+                    {nearbyParking.title}（{nearbyParking.capacity} 位）
+                  </span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                </span>
               </button>
             )}
+
             {room.officialUrl && (
               <a
                 href={room.officialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="guide-link-chip is-official"
+                className="guide-info-row is-action"
               >
-                <ExternalLink size={14} aria-hidden="true" />
-                前往官網查看此房型完整相簿
+                <span className="guide-info-label">官網相簿</span>
+                <span className="guide-info-action-val">
+                  <span>前往官網查看完整相簿</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </span>
               </a>
             )}
           </div>
         </div>
 
-        <div className={`guide-sheet-foot ${inline ? 'is-inline' : ''}`}>
-          <button
-            type="button"
-            className="guide-share-cta"
-            onClick={() => onShareSpot(spotKey, room.name)}
-          >
-            {isCopied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
-            {isCopied ? '已複製專屬連結，可直接貼到 LINE' : '複製此房型連結（分享給親友）'}
-          </button>
-        </div>
+        {!inline && (
+          <div className="guide-sheet-foot">
+            <button
+              type="button"
+              className="guide-share-cta"
+              onClick={() => onShareSpot(spotKey, room.name)}
+            >
+              {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
+              <span>{isCopied ? '已複製位置連結' : '分享此房型位置'}</span>
+            </button>
+          </div>
+        )}
       </>
     );
   }
@@ -485,22 +485,26 @@ export function SpotDetailContent({
       <>
         <div className={`guide-sheet-body ${inline ? 'is-inline' : ''}`}>
           <p className="guide-sheet-desc">{spot.detail}</p>
-          <div className="guide-parking-best">
-            <MapPin size={14} aria-hidden="true" />
-            <span>{spot.bestFor}</span>
+          <div className="guide-info-list">
+            <div className="guide-info-row">
+              <span className="guide-info-label">適合房型</span>
+              <span className="guide-info-value">{spot.bestFor}</span>
+            </div>
           </div>
         </div>
 
-        <div className={`guide-sheet-foot ${inline ? 'is-inline' : ''}`}>
-          <button
-            type="button"
-            className="guide-share-cta"
-            onClick={() => onShareSpot(spot.id, spot.title)}
-          >
-            {isCopied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
-            {isCopied ? '已複製停車位置連結！' : '複製此停車場連結（貼到 LINE）'}
-          </button>
-        </div>
+        {!inline && (
+          <div className="guide-sheet-foot">
+            <button
+              type="button"
+              className="guide-share-cta"
+              onClick={() => onShareSpot(spot.id, spot.title)}
+            >
+              {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
+              <span>{isCopied ? '已複製停車連結' : '分享此停車場位置'}</span>
+            </button>
+          </div>
+        )}
       </>
     );
   }
@@ -520,41 +524,42 @@ export function SpotDetailContent({
           />
         )}
 
+        {facility.highlights.length > 0 && (
+          <p className="guide-editorial-meta">{facility.highlights.join(' · ')}</p>
+        )}
+
         <p className="guide-sheet-desc">{facility.detail}</p>
-        <div className="guide-sheet-tags">
-          {facility.highlights.map((h) => (
-            <span key={h} className="guide-tag is-soft">
-              <Sparkles size={12} aria-hidden="true" />
-              {h}
-            </span>
-          ))}
-        </div>
 
         {facility.officialUrl && (
-          <div className="guide-sheet-links">
+          <div className="guide-info-list">
             <a
               href={facility.officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="guide-link-chip is-official"
+              className="guide-info-row is-action"
             >
-              <ExternalLink size={14} aria-hidden="true" />
-              前往官網查看設施相簿
+              <span className="guide-info-label">官網相簿</span>
+              <span className="guide-info-action-val">
+                <span>前往官網查看設施相簿</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </span>
             </a>
           </div>
         )}
       </div>
 
-      <div className={`guide-sheet-foot ${inline ? 'is-inline' : ''}`}>
-        <button
-          type="button"
-          className="guide-share-cta"
-          onClick={() => onShareSpot(facility.id, facility.title)}
-        >
-          {isCopied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
-          {isCopied ? '已複製設施位置連結！' : '複製此設施連結（貼到 LINE）'}
-        </button>
-      </div>
+      {!inline && (
+        <div className="guide-sheet-foot">
+          <button
+            type="button"
+            className="guide-share-cta"
+            onClick={() => onShareSpot(facility.id, facility.title)}
+          >
+            {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
+            <span>{isCopied ? '已複製設施連結' : '分享此設施位置'}</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -577,7 +582,6 @@ export function SpotDetailSheet({
 
   if (selected.kind === 'room') {
     const { room } = selected;
-    const cat = ROOM_CATEGORY_META[room.category];
     const coverPhoto = room.photos?.[0];
     const compactPrice = room.rateTiers
       ? `平日 NT$ ${room.rateTiers[0].standardRate.toLocaleString()} 起`
@@ -608,11 +612,8 @@ export function SpotDetailSheet({
               </button>
             )}
             <div className="guide-sheet-title-wrap">
-              <span
-                className="guide-sheet-pill"
-                style={{ backgroundColor: cat.cssSoft, color: cat.cssFill }}
-              >
-                {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟'}
+              <span className="siteplan-detail-eyebrow">
+                {room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟木屋'}
               </span>
               <h3>{room.name}</h3>
               <div className="guide-sheet-compact-meta">
@@ -667,7 +668,7 @@ export function SpotDetailSheet({
       >
         <div className="guide-sheet-head">
           <div className="guide-sheet-title-wrap">
-            <span className="guide-sheet-pill is-parking">
+            <span className="siteplan-detail-eyebrow">
               停車場 P・約 {spot.capacity} 車位
             </span>
             <h3>{spot.title}</h3>
@@ -732,7 +733,7 @@ export function SpotDetailSheet({
             </button>
           )}
           <div className="guide-sheet-title-wrap">
-            <span className="guide-sheet-pill is-facility">{facility.badge}</span>
+            <span className="siteplan-detail-eyebrow">{facility.badge}</span>
             <h3>{facility.title}</h3>
           </div>
         </div>

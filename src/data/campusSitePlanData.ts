@@ -164,8 +164,8 @@ export const PARKING_MAP_PADS: Array<{
     pinX: 734,
     pinY: 182,
     cap: '2',
-    shortLabel: '後方 3F 停車',
-    ariaLabel: '後方高處小平台停車場（約2車位，直達3F）',
+    shortLabel: '後方高處停車',
+    ariaLabel: '後方高處小平台停車場（約2車位，適用 E1、C1、D1）',
   },
 ];
 
@@ -180,7 +180,7 @@ export const MAIN_LODGE_OUTLINE_POLYGON =
 export const LODGE_ALL_FLOORS: LodgeFloorRowSpec[] = [
   {
     floor: '3F',
-    accessShort: '後方空橋直達',
+    accessShort: '最高層視野',
     frontRooms: [
       { code: 'E', capLabel: '4人', sub: '左・雲海' },
       { code: 'F', capLabel: '4~5人', sub: '右・陽台' },
@@ -190,7 +190,7 @@ export const LODGE_ALL_FLOORS: LodgeFloorRowSpec[] = [
   },
   {
     floor: '2F',
-    accessShort: '2F 空橋進出',
+    accessShort: '景觀中層',
     frontRooms: [
       { code: 'C', capLabel: '4人', sub: '左・山景' },
       { code: 'D', capLabel: '4人', sub: '右・山景' },
@@ -370,33 +370,33 @@ export const COOKING_SPOT_MARKERS: CookingSpotMarker[] = [
 
 /** Gentle local focus viewBoxes calibrated to the 960x540 hand-painted campus map */
 export const SPOT_FOCUS_VIEWBOXES: Record<string, ViewBoxRect> = {
-  // Main Lodge 1F & 2F (frames Upper Main Parking + Main Lodge cleanly left of bottom-right 2x2 compass)
-  'room-a': { x: 88, y: 98, w: 760, h: 427 },
-  'room-a1': { x: 88, y: 98, w: 760, h: 427 },
-  'room-b': { x: 88, y: 98, w: 760, h: 427 },
-  'room-b1': { x: 88, y: 98, w: 760, h: 427 },
-  'room-c': { x: 88, y: 94, w: 760, h: 427 },
-  'room-c1': { x: 88, y: 94, w: 760, h: 427 },
-  'room-d': { x: 88, y: 94, w: 760, h: 427 },
-  'room-d1': { x: 88, y: 94, w: 760, h: 427 },
+  // Main Lodge rooms linked to Upper Main Parking (A, A1, B, B1, C, D, E, F)
+  'room-a': { x: 48, y: 100, w: 690, h: 388 },
+  'room-a1': { x: 48, y: 100, w: 690, h: 388 },
+  'room-b': { x: 48, y: 100, w: 690, h: 388 },
+  'room-b1': { x: 48, y: 100, w: 690, h: 388 },
+  'room-c': { x: 48, y: 94, w: 690, h: 388 },
+  'room-d': { x: 48, y: 94, w: 690, h: 388 },
+  'room-e': { x: 48, y: 88, w: 690, h: 388 },
+  'room-f': { x: 48, y: 88, w: 690, h: 388 },
 
-  // Main Lodge 3F (frames Main Lodge + Rear 3F Ridge Driveway & Parking cleanly left of 2x2 compass)
-  'room-e': { x: 310, y: 76, w: 580, h: 326 },
-  'room-e1': { x: 310, y: 76, w: 580, h: 326 },
-  'room-f': { x: 310, y: 76, w: 580, h: 326 },
+  // Main Lodge rear rooms eligible for Rear High Parking (C1, D1, E1)
+  'room-c1': { x: 280, y: 80, w: 560, h: 315 },
+  'room-d1': { x: 280, y: 80, w: 560, h: 315 },
+  'room-e1': { x: 280, y: 74, w: 560, h: 315 },
 
   // Upper Detached Units
-  'room-villa-10': { x: 16, y: 152, w: 510, h: 287 },
-  'room-cabin-24': { x: 48, y: 152, w: 520, h: 292 },
+  'room-villa-10': { x: 14, y: 148, w: 500, h: 281 },
+  'room-cabin-24': { x: 44, y: 148, w: 510, h: 287 },
 
   // Lower View Cabins directly under Grand Viewing Deck
-  'room-cabin-4-2r': { x: 184, y: 222, w: 480, h: 270 },
-  'room-cabin-view-4': { x: 210, y: 222, w: 500, h: 281 },
+  'room-cabin-4-2r': { x: 184, y: 218, w: 470, h: 264 },
+  'room-cabin-view-4': { x: 210, y: 218, w: 480, h: 270 },
 
   // Public Facilities
   dining: { x: 430, y: 112, w: 520, h: 292 },
-  deck: { x: 215, y: 186, w: 540, h: 304 },
-  'cook-areas': { x: 96, y: 120, w: 820, h: 416 },
+  deck: { x: 215, y: 186, w: 530, h: 298 },
+  'cook-areas': { x: 70, y: 116, w: 820, h: 461 },
 
   // Parking Lots
   'parking-main': { x: 0, y: 154, w: 460, h: 259 },
@@ -404,7 +404,7 @@ export const SPOT_FOCUS_VIEWBOXES: Record<string, ViewBoxRect> = {
   'parking-rear': { x: 410, y: 74, w: 500, h: 281 },
 };
 
-/** Contextual dashed walking routes tracing the real upper walkway, open wooden stairs & rear 3F path */
+/** Contextual dashed walking routes tracing the real upper walkway, open wooden stairs & rear path */
 export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
   'room-a': {
     parkingId: 'parking-main',
@@ -454,17 +454,18 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [538, 338],
       [538, 324],
     ],
-    badge: '上層主停車場 步行至本館（可走後方 2F 空橋直達）',
+    badge: '上層主停車場 步行至本館 2F',
   },
   'room-c1': {
-    parkingId: 'parking-main',
+    parkingId: 'parking-rear',
     points: [
-      [154, 286],
-      [286, 240],
-      [442, 212],
-      [464, 258],
+      [720, 184],
+      [648, 198],
+      [612, 214],
+      [612, 248],
+      [528, 258],
     ],
-    badge: '上層主停車場 經後方 2F 空橋直達',
+    badge: '後方高處停車場（E1／C1／D1 適用）經後方通往 2F',
   },
   'room-d': {
     parkingId: 'parking-main',
@@ -474,27 +475,27 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [538, 338],
       [538, 324],
     ],
-    badge: '上層主停車場 步行至本館（可走後方 2F 空橋直達）',
+    badge: '上層主停車場 步行至本館 2F',
   },
   'room-d1': {
-    parkingId: 'parking-main',
-    points: [
-      [154, 286],
-      [286, 240],
-      [442, 212],
-      [612, 206],
-      [612, 258],
-    ],
-    badge: '上層主停車場 經後方 2F 空橋直達',
-  },
-  'room-e': {
     parkingId: 'parking-rear',
     points: [
       [720, 184],
       [648, 198],
-      [610, 218],
+      [612, 214],
+      [612, 258],
     ],
-    badge: '後方 3F 停車場 走空橋直達 3F',
+    badge: '後方高處停車場（E1／C1／D1 適用）經後方通往 2F',
+  },
+  'room-e': {
+    parkingId: 'parking-main',
+    points: [
+      [146, 304],
+      [252, 338],
+      [538, 338],
+      [538, 324],
+    ],
+    badge: '上層主停車場 步行至本館 3F',
   },
   'room-e1': {
     parkingId: 'parking-rear',
@@ -503,16 +504,17 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [648, 194],
       [594, 198],
     ],
-    badge: '後方 3F 停車場 走空橋直達 3F',
+    badge: '後方高處停車場（E1／C1／D1 適用）走空橋直達 3F',
   },
   'room-f': {
-    parkingId: 'parking-rear',
+    parkingId: 'parking-main',
     points: [
-      [720, 184],
-      [648, 198],
-      [610, 218],
+      [146, 304],
+      [252, 338],
+      [538, 338],
+      [538, 324],
     ],
-    badge: '後方 3F 停車場 走空橋直達 3F',
+    badge: '上層主停車場 步行至本館 3F',
   },
   'room-villa-10': {
     parkingId: 'parking-main',

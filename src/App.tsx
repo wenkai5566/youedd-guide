@@ -8,10 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  Box,
   Check,
-  List,
-  Map as MapIcon,
   Share2,
 } from 'lucide-react';
 import {
@@ -329,8 +326,7 @@ export function App() {
             className={`guide-nav-btn ${activeTab === 'map' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('map')}
           >
-            <MapIcon size={15} aria-hidden="true" />
-            <span>園區地圖</span>
+            園區地圖
           </button>
 
           {show3DTab && (
@@ -340,8 +336,7 @@ export function App() {
               className={`guide-nav-btn ${activeTab === '3d' ? 'is-active' : ''}`}
               onClick={() => setActiveTab('3d')}
             >
-              <Box size={15} aria-hidden="true" />
-              <span>3D 園區</span>
+              3D 園區
             </button>
           )}
 
@@ -351,25 +346,25 @@ export function App() {
             className={`guide-nav-btn ${activeTab === 'directory' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('directory')}
           >
-            <List size={15} aria-hidden="true" />
-            <span>房型總覽</span>
+            房型總覽
           </button>
         </nav>
 
         <button
           type="button"
           className={`guide-header-share ${copiedPageLink ? 'is-copied' : ''}`}
-          aria-label="分享園區導覽連結"
+          aria-label={copiedPageLink ? '已複製園區導覽連結' : '分享園區導覽連結'}
+          title={copiedPageLink ? '已複製連結' : '分享園區導覽連結'}
           onClick={() => void handleSharePage()}
         >
           {copiedPageLink ? (
-            <Check size={14} aria-hidden="true" />
+            <Check size={16} aria-hidden="true" />
           ) : (
-            <Share2 size={14} aria-hidden="true" />
+            <Share2 size={16} aria-hidden="true" />
           )}
-          <span className="guide-header-share-label">
-            {copiedPageLink ? '已複製' : '分享'}
-          </span>
+          {copiedPageLink && (
+            <span className="guide-header-share-label">已複製</span>
+          )}
         </button>
       </header>
 
