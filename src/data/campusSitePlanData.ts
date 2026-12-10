@@ -46,22 +46,29 @@ export interface LodgeFloorRowSpec {
   connectingCodes: Array<[string, string]>;
 }
 
+export type MapPinIconKind = 'lodge' | 'cabin' | 'deck' | 'dining';
+
 export interface BuildingPolygonHotspot {
   id: string;
   kind: 'room' | 'facility' | 'parking';
+  icon: MapPinIconKind;
   code?: string;
   label: string;
   shortLabel: string;
+  /** Editorial hover card eyebrow (e.g. "上層獨棟") */
+  hoverEyebrow: string;
+  /** Editorial hover card concise summary (e.g. "8–10 人 · 平日 $8,000 起") */
+  hoverSub: string;
   /** Exact full-building footprint polygon points in 960x540 SVG space */
   polygon: string;
-  /** Clean beacon center inside the building footprint */
+  /** Clean beacon & idle icon pin center inside the building footprint */
   beaconX: number;
   beaconY: number;
   labelX: number;
   labelY: number;
 }
 
-/** Exact 16:9 vector overlay canvas locked 1:1 to src/assets/youedd-arch-map.jpg (1024x576) */
+/** Exact 16:9 vector overlay canvas locked 1:1 to src/assets/youedd-arch-map.jpg (2720x1530) */
 export const FULL_SITEPLAN_VIEWBOX: ViewBoxRect = {
   x: 0,
   y: 0,
@@ -78,9 +85,12 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'room-villa-10',
     kind: 'room',
+    icon: 'cabin',
     code: '獨棟別墅',
     label: '侑德園・獨棟別墅（8~10人）',
     shortLabel: '獨棟別墅',
+    hoverEyebrow: '侑德園・上層獨棟',
+    hoverSub: '8–10 人包棟 · 平日 $8,000 起',
     polygon: '286,335 286,289 288,257 378,255 379,289 379,335',
     beaconX: 332,
     beaconY: 292,
@@ -90,9 +100,12 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'room-cabin-24',
     kind: 'room',
+    icon: 'cabin',
     code: '獨棟木屋',
     label: '侑德園・獨棟小木屋（2~4人）',
-    shortLabel: '獨棟木屋',
+    shortLabel: '獨棟小木屋',
+    hoverEyebrow: '侑德園・上層獨棟',
+    hoverSub: '2–4 人 · 獨立庭園與烹煮區',
     polygon: '403,326 404,288 407,255 454,255 456,291 456,326',
     beaconX: 430,
     beaconY: 290,
@@ -102,8 +115,11 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'deck',
     kind: 'facility',
+    icon: 'deck',
     label: '大觀景平台（180° 山谷雲海・下層木屋正上方）',
     shortLabel: '大觀景平台',
+    hoverEyebrow: '公共設施',
+    hoverSub: '180° 山谷雲海・露天觀景座區',
     polygon: '401,376 549,376 542,337 405,337',
     beaconX: 475,
     beaconY: 356,
@@ -113,9 +129,12 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'room-cabin-4-2r',
     kind: 'room',
+    icon: 'cabin',
     code: '景觀四人兩房木屋',
     label: '侑德園・景觀四人兩房木屋（大觀景台左下方）',
-    shortLabel: '景觀兩房木屋',
+    shortLabel: '景觀四人兩房木屋',
+    hoverEyebrow: '侑德園・下層景觀',
+    hoverSub: '4–5 人 · 兩間獨立臥室',
     polygon: '383,418 476,418 476,376 385,376',
     beaconX: 430,
     beaconY: 397,
@@ -125,9 +144,12 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'room-cabin-view-4',
     kind: 'room',
+    icon: 'cabin',
     code: '景觀四人木屋',
     label: '侑德園・景觀木屋（大觀景台右下方・2~4人）',
     shortLabel: '景觀四人木屋',
+    hoverEyebrow: '侑德園・下層景觀',
+    hoverSub: '2–4 人 · 無遮蔽山谷視野',
     polygon: '476,418 569,418 565,376 476,376',
     beaconX: 522,
     beaconY: 397,
@@ -137,8 +159,11 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
   {
     id: 'dining',
     kind: 'facility',
+    icon: 'dining',
     label: '餐廳（早餐／烹煮區）與棚下區',
-    shortLabel: '餐廳・早餐',
+    shortLabel: '餐廳・早餐與烹煮區',
+    hoverEyebrow: '公共設施',
+    hoverSub: '中西式早餐 · 室內外自炊聚餐',
     polygon: '774,274 810,294 894,266 898,242 862,230 774,248',
     beaconX: 836,
     beaconY: 258,
@@ -155,6 +180,7 @@ export const PARKING_MAP_PADS: Array<{
   pinY: number;
   cap: string;
   shortLabel: string;
+  hoverSub: string;
   ariaLabel: string;
 }> = [
   {
@@ -163,7 +189,8 @@ export const PARKING_MAP_PADS: Array<{
     pinX: 132,
     pinY: 294,
     cap: '10',
-    shortLabel: '上層主停車場',
+    shortLabel: '上層大停車場',
+    hoverSub: '約 10 車位 · 獨棟與本館多數房型',
     ariaLabel: '上層大停車場（約10車位）',
   },
   {
@@ -172,7 +199,8 @@ export const PARKING_MAP_PADS: Array<{
     pinX: 282,
     pinY: 396,
     cap: '2',
-    shortLabel: '下層木屋停車',
+    shortLabel: '景觀木屋前停車場',
+    hoverSub: '約 2 車位 · 下層景觀木屋最近',
     ariaLabel: '景觀木屋前停車場（約2車位）',
   },
   {
@@ -181,7 +209,8 @@ export const PARKING_MAP_PADS: Array<{
     pinX: 734,
     pinY: 182,
     cap: '2',
-    shortLabel: '後方高處停車',
+    shortLabel: '後方高處小平台停車場',
+    hoverSub: '約 2 車位 · 適用 E1、C1、D1',
     ariaLabel: '後方高處小平台停車場（約2車位，適用 E1、C1、D1）',
   },
 ];
