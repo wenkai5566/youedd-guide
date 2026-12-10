@@ -6,6 +6,7 @@ import {
   Compass,
   Flame,
   Footprints,
+  Link2,
   Minus,
   Plus,
   RotateCcw,
@@ -34,7 +35,7 @@ import {
   type ViewBoxRect,
 } from '../data/campusSitePlanData';
 import { SpotDetailContent, type SelectedSpot } from './SpotDetailSheet';
-import campusMapUrl from '../assets/youedd-arch-map.webp';
+import campusMapUrl from '../assets/youedd-arch-map.jpg';
 
 type ExplorerTab = 'lodge' | 'cabins' | 'facilities' | 'parking';
 
@@ -56,7 +57,7 @@ const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string }> = [
 ];
 
 function clampViewBox(vb: ViewBoxRect): ViewBoxRect {
-  const minW = FULL_SITEPLAN_VIEWBOX.w * 0.44;
+  const minW = FULL_SITEPLAN_VIEWBOX.w * 0.5;
   const maxW = FULL_SITEPLAN_VIEWBOX.w;
   const w = Math.max(minW, Math.min(maxW, vb.w));
   const h = (w / FULL_SITEPLAN_VIEWBOX.w) * FULL_SITEPLAN_VIEWBOX.h;
@@ -262,7 +263,7 @@ export function CampusSitePlanGuide({
     if (selectedSpot) {
       onClearSelection();
     }
-    animateViewBoxTo({ x: 250, y: 74, w: 580, h: 326 });
+    animateViewBoxTo({ x: 180, y: 60, w: 680, h: 382.5 });
   };
 
   const handleZoomStep = (factor: number) => {
@@ -505,7 +506,7 @@ export function CampusSitePlanGuide({
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
         >
-          {/* Pure Unobstructed Watercolor Canvas + SVG Spotlight Mask & Warm Amber-Gold Focus */}
+          {/* Pure Unobstructed Watercolor Canvas + 52% Deep Spotlight + Japanese Vermilion Focus */}
           <svg
             ref={svgRef}
             viewBox={`${viewBox.x.toFixed(1)} ${viewBox.y.toFixed(1)} ${viewBox.w.toFixed(1)} ${viewBox.h.toFixed(1)}`}
@@ -515,28 +516,45 @@ export function CampusSitePlanGuide({
             aria-label="拉拉山・侑德心悅與侑德園手繪園區座落圖"
           >
             <defs>
-              {/* Soft warm amber-gold luminous halo for focused building / floor */}
-              <filter id="sp-amber-glow" x="-25%" y="-25%" width="150%" height="150%">
+              {/* Crisp Japanese vermilion outer halo for high contrast against green trees & cedar wood */}
+              <filter id="sp-vermilion-glow" x="-30%" y="-30%" width="160%" height="160%">
                 <feDropShadow
                   dx="0"
                   dy="0"
-                  stdDeviation="4.5"
-                  floodColor="#f59e0b"
-                  floodOpacity="0.68"
+                  stdDeviation="5"
+                  floodColor="#e04f3e"
+                  floodOpacity="0.72"
                 />
               </filter>
 
-              <filter id="sp-pin-shadow" x="-30%" y="-30%" width="160%" height="160%">
+              <filter id="sp-pin-shadow" x="-35%" y="-35%" width="170%" height="170%">
                 <feDropShadow
                   dx="0"
-                  dy="1.5"
-                  stdDeviation="2"
-                  floodColor="#1a1612"
-                  floodOpacity="0.28"
+                  dy="2"
+                  stdDeviation="2.5"
+                  floodColor="#141210"
+                  floodOpacity="0.38"
                 />
               </filter>
 
-              {/* Soft warm charcoal spotlight mask: white = dimmed veil, black = full original vivid art */}
+              <filter id="sp-mask-soft" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="10" />
+              </filter>
+
+              {/* Soft directional sightline cone gradients: Front Valley (down) vs Rear Forest (up) */}
+              <linearGradient id="sp-sight-down" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#fffaf0" stopOpacity="0.72" />
+                <stop offset="45%" stopColor="#e04f3e" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#c93b2b" stopOpacity="0" />
+              </linearGradient>
+
+              <linearGradient id="sp-sight-up" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#fffaf0" stopOpacity="0.75" />
+                <stop offset="48%" stopColor="#e04f3e" stopOpacity="0.36" />
+                <stop offset="100%" stopColor="#c93b2b" stopOpacity="0" />
+              </linearGradient>
+
+              {/* 52% Deep Spotlight Mask: white = dimmed surroundings, black = 100% vivid original art */}
               <mask id="sp-spotlight-mask">
                 <rect x="0" y="0" width="960" height="540" fill="#ffffff" />
 
@@ -544,18 +562,40 @@ export function CampusSitePlanGuide({
                   <polygon points={selectedBuildingSpot.polygon} fill="#000000" />
                 )}
 
-                {activeLodgeHighlight && (
+                {activeLodgeHighlight && activeLodgeHighlight.row === 'front' && (
                   <>
-                    {/* Slightly lift entire Main Lodge silhouette for calm architectural context */}
-                    <polygon points={MAIN_LODGE_OUTLINE_POLYGON} fill="#9c9c9c" />
-                    {/* Fully illuminate the exact selected floor half-wing */}
+                    {/* Soft architectural context on Main Lodge + vivid full reveal on selected front window + valley view */}
+                    <polygon points={MAIN_LODGE_OUTLINE_POLYGON} fill="#8a8a8a" />
                     <rect
-                      x={activeLodgeHighlight.rect.x}
-                      y={activeLodgeHighlight.rect.y}
-                      width={activeLodgeHighlight.rect.w}
-                      height={activeLodgeHighlight.rect.h}
-                      rx="4"
+                      x={activeLodgeHighlight.rect.x - 3}
+                      y={activeLodgeHighlight.rect.y - 3}
+                      width={activeLodgeHighlight.rect.w + 6}
+                      height={activeLodgeHighlight.rect.h + 6}
+                      rx="5"
                       fill="#000000"
+                    />
+                    <ellipse
+                      cx={activeLodgeHighlight.rect.x + activeLodgeHighlight.rect.w / 2}
+                      cy={activeLodgeHighlight.rect.y + activeLodgeHighlight.rect.h + 24}
+                      rx="46"
+                      ry="28"
+                      fill="#353535"
+                      filter="url(#sp-mask-soft)"
+                    />
+                  </>
+                )}
+
+                {activeLodgeHighlight && activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor && (
+                  <>
+                    {/* Soft context on Main Lodge + feathered sunbeam spotlight behind north roof edge into the forest */}
+                    <polygon points={MAIN_LODGE_OUTLINE_POLYGON} fill="#8a8a8a" />
+                    <ellipse
+                      cx={activeLodgeHighlight.rearAnchor.x}
+                      cy={activeLodgeHighlight.rearAnchor.y - 12}
+                      rx="72"
+                      ry="46"
+                      fill="#000000"
+                      filter="url(#sp-mask-soft)"
                     />
                   </>
                 )}
@@ -563,18 +603,18 @@ export function CampusSitePlanGuide({
                 {activeParkingPad && (
                   <polygon
                     points={activeParkingPad.polygon}
-                    fill={selectedParkingId ? '#000000' : '#555555'}
+                    fill={selectedParkingId ? '#000000' : '#424242'}
                   />
                 )}
 
                 {isCookingVisible &&
                   COOKING_SPOT_MARKERS.map((spot) => (
-                    <circle key={`mask-${spot.id}`} cx={spot.x} cy={spot.y} r="28" fill="#000000" />
+                    <circle key={`mask-${spot.id}`} cx={spot.x} cy={spot.y} r="32" fill="#000000" />
                   ))}
               </mask>
             </defs>
 
-            {/* 1. Pure Hand-Painted Campus Illustration */}
+            {/* 1. Original Lossless Hand-Painted Campus Illustration */}
             <rect x="0" y="0" width="960" height="540" fill="#f6f4ef" />
             <image
               href={campusMapUrl}
@@ -585,44 +625,61 @@ export function CampusSitePlanGuide({
               preserveAspectRatio="none"
             />
 
-            {/* 2. Soft Warm Spotlight Veil (ONLY active when an item is selected — zero tint when idle) */}
+            {/* 2. Deep 52% Spotlight Veil (Zero dim when idle; strong unmistakable focus when selected) */}
             {hasSpotlight && (
               <rect
                 x="0"
                 y="0"
                 width="960"
                 height="540"
-                fill={isCookingVisible ? 'rgba(20, 22, 18, 0.22)' : 'rgba(20, 22, 18, 0.30)'}
+                fill={isCookingVisible ? 'rgba(14, 18, 16, 0.38)' : 'rgba(14, 18, 16, 0.52)'}
                 mask="url(#sp-spotlight-mask)"
                 pointerEvents="none"
               />
             )}
 
-            {/* 3. Invisible Full-Area Hit Polygons for Parking Pads (subtle hover hairline only) */}
+            {/* 3. Invisible Full-Area Hit Polygons for Parking Pads */}
             {PARKING_MAP_PADS.map((pad) => {
               const isDirectSelected = selectedParkingId === pad.id;
               const isRouteLinked = highlightedParkingId === pad.id;
               return (
-                <polygon
-                  key={`pad-${pad.id}`}
-                  points={pad.polygon}
-                  className={`siteplan-poly-hit ${isRouteLinked ? 'is-active-pad' : ''}`}
-                  fill="rgba(255, 255, 255, 0.001)"
-                  stroke={isDirectSelected ? '#d97706' : isRouteLinked ? 'rgba(217, 119, 6, 0.72)' : 'transparent'}
-                  strokeWidth={isDirectSelected ? 2 : isRouteLinked ? 1.4 : 0}
-                  strokeDasharray={isRouteLinked && !isDirectSelected ? '4 3' : undefined}
-                  strokeLinejoin="round"
-                  filter={isDirectSelected ? 'url(#sp-amber-glow)' : undefined}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={pad.ariaLabel}
-                  onClick={() => triggerParkingById(pad.id)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(pad.id)}
-                />
+                <g key={`pad-${pad.id}`}>
+                  {isDirectSelected && (
+                    <polygon
+                      points={pad.polygon}
+                      fill="none"
+                      stroke="#fffbf2"
+                      strokeWidth="3.6"
+                      strokeLinejoin="round"
+                      filter="url(#sp-vermilion-glow)"
+                      pointerEvents="none"
+                    />
+                  )}
+                  <polygon
+                    points={pad.polygon}
+                    className={`siteplan-poly-hit ${isRouteLinked ? 'is-active-pad' : ''}`}
+                    fill="rgba(255, 255, 255, 0.001)"
+                    stroke={
+                      isDirectSelected
+                        ? '#c93b2b'
+                        : isRouteLinked
+                          ? 'rgba(255, 251, 242, 0.85)'
+                          : 'transparent'
+                    }
+                    strokeWidth={isDirectSelected ? 2.2 : isRouteLinked ? 1.6 : 0}
+                    strokeDasharray={isRouteLinked && !isDirectSelected ? '4 3' : undefined}
+                    strokeLinejoin="round"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={pad.ariaLabel}
+                    onClick={() => triggerParkingById(pad.id)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(pad.id)}
+                  />
+                </g>
               );
             })}
 
-            {/* 4. Invisible Full-Building Hit Polygons for Cabins, Villa, Dining & Viewing Deck */}
+            {/* 4. Invisible Full-Building Hit Polygons + Crisp Ivory/Vermilion Focus & Beacon */}
             {BUILDING_HOTSPOTS.map((spot) => {
               const isSelected = selectedSpotId === spot.id;
               const onActivate = () => {
@@ -644,25 +701,58 @@ export function CampusSitePlanGuide({
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onActivate()}
                 >
                   {isSelected && (
-                    <polygon
-                      points={spot.polygon}
-                      fill="none"
-                      stroke="#f59e0b"
-                      strokeWidth="3.2"
-                      strokeOpacity="0.45"
-                      strokeLinejoin="round"
-                      filter="url(#sp-amber-glow)"
-                      pointerEvents="none"
-                    />
+                    <>
+                      {/* Outer soft vermilion halo + crisp ivory inner contrast rim */}
+                      <polygon
+                        points={spot.polygon}
+                        fill="none"
+                        stroke="#e04f3e"
+                        strokeWidth="5.2"
+                        strokeOpacity="0.46"
+                        strokeLinejoin="round"
+                        filter="url(#sp-vermilion-glow)"
+                        pointerEvents="none"
+                      />
+                      <polygon
+                        points={spot.polygon}
+                        fill="none"
+                        stroke="#fffbf2"
+                        strokeWidth="3.6"
+                        strokeLinejoin="round"
+                        pointerEvents="none"
+                      />
+                    </>
                   )}
+
                   <polygon
                     points={spot.polygon}
                     className="siteplan-bldg-poly"
                     fill="rgba(255, 255, 255, 0.001)"
-                    stroke={isSelected ? '#d97706' : 'transparent'}
-                    strokeWidth={isSelected ? 1.9 : 0}
+                    stroke={isSelected ? '#c93b2b' : 'transparent'}
+                    strokeWidth={isSelected ? 2.1 : 0}
                     strokeLinejoin="round"
                   />
+
+                  {/* Refined pulsing vermilion locator beacon at building center */}
+                  {isSelected && (
+                    <g
+                      transform={`translate(${spot.beaconX}, ${spot.beaconY})`}
+                      pointerEvents="none"
+                    >
+                      <circle
+                        r="14"
+                        fill="rgba(224, 79, 62, 0.34)"
+                        className="siteplan-pulse-ring"
+                      />
+                      <circle
+                        r="6"
+                        fill="#c93b2b"
+                        stroke="#fffbf2"
+                        strokeWidth="2.2"
+                        filter="url(#sp-pin-shadow)"
+                      />
+                    </g>
+                  )}
                 </g>
               );
             })}
@@ -686,83 +776,204 @@ export function CampusSitePlanGuide({
               />
             </g>
 
-            {/* 5B. Focused Main Lodge Room — Refined Warm Amber-Gold Halo (Front Solid vs Rear Dashed) */}
-            {activeLodgeHighlight && (
-              <g pointerEvents="none">
-                <rect
-                  x={activeLodgeHighlight.rect.x}
-                  y={activeLodgeHighlight.rect.y}
-                  width={activeLodgeHighlight.rect.w}
-                  height={activeLodgeHighlight.rect.h}
-                  rx="4"
-                  fill="none"
-                  stroke="#f59e0b"
-                  strokeWidth="3.4"
-                  strokeOpacity="0.5"
-                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '5 3.5' : undefined}
-                  filter="url(#sp-amber-glow)"
-                />
-                <rect
-                  x={activeLodgeHighlight.rect.x}
-                  y={activeLodgeHighlight.rect.y}
-                  width={activeLodgeHighlight.rect.w}
-                  height={activeLodgeHighlight.rect.h}
-                  rx="4"
-                  fill={
-                    activeLodgeHighlight.row === 'rear'
-                      ? 'rgba(217, 119, 6, 0.14)'
-                      : 'rgba(245, 158, 11, 0.06)'
-                  }
-                  stroke="#d97706"
-                  strokeWidth="2"
-                  strokeDasharray={activeLodgeHighlight.row === 'rear' ? '5 3.5' : undefined}
-                />
-
-                {/* Minimal refined room code badge centered cleanly inside the illuminated bay */}
-                <g
-                  transform={`translate(${activeLodgeHighlight.rect.x + activeLodgeHighlight.rect.w / 2}, ${activeLodgeHighlight.rect.y + activeLodgeHighlight.rect.h / 2})`}
-                  filter="url(#sp-pin-shadow)"
-                >
-                  <rect
-                    x="-15"
-                    y="-10"
-                    width="30"
-                    height="20"
-                    rx="10"
-                    fill="#92400e"
-                    stroke="#fef6e7"
-                    strokeWidth="1.2"
+            {/* 5B. Main Lodge FRONT Valley Room: Illuminated Front Window + Downward Valley Sightline Fan */}
+            {activeLodgeHighlight && activeLodgeHighlight.row === 'front' && (() => {
+              const { rect, code } = activeLodgeHighlight;
+              const cx = rect.x + rect.w / 2;
+              const bottomY = rect.y + rect.h;
+              return (
+                <g pointerEvents="none">
+                  {/* Soft sightline cone fanning DOWNWARD toward the southern mountain valley */}
+                  <path
+                    d={`M ${cx - 22} ${bottomY} L ${cx + 22} ${bottomY} L ${cx + 50} ${bottomY + 46} Q ${cx} ${bottomY + 56} ${cx - 50} ${bottomY + 46} Z`}
+                    fill="url(#sp-sight-down)"
                   />
                   <text
-                    x="0"
-                    y="4"
+                    x={cx}
+                    y={bottomY + 26}
                     textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize="11"
+                    fill="#fffbf2"
+                    fontSize="10.5"
                     fontWeight="700"
+                    stroke="rgba(20, 18, 16, 0.72)"
+                    strokeWidth="2.8"
+                    paintOrder="stroke"
                   >
-                    {activeLodgeHighlight.code}
+                    ▼ 面山谷
                   </text>
-                </g>
-              </g>
-            )}
 
-            {/* 6. Contextual Animated Walking Route (Warm Amber-Gold Dashed Line) */}
+                  {/* Crisp Ivory + Japanese Vermilion focus frame on exact front window bay */}
+                  <rect
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.w}
+                    height={rect.h}
+                    rx="4"
+                    fill="none"
+                    stroke="#e04f3e"
+                    strokeWidth="5"
+                    strokeOpacity="0.5"
+                    filter="url(#sp-vermilion-glow)"
+                  />
+                  <rect
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.w}
+                    height={rect.h}
+                    rx="4"
+                    fill="none"
+                    stroke="#fffbf2"
+                    strokeWidth="3.4"
+                  />
+                  <rect
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.w}
+                    height={rect.h}
+                    rx="4"
+                    fill="rgba(201, 59, 43, 0.08)"
+                    stroke="#c93b2b"
+                    strokeWidth="2"
+                  />
+
+                  {/* Crisp vermilion seal badge */}
+                  <g
+                    transform={`translate(${cx}, ${rect.y + rect.h / 2})`}
+                    filter="url(#sp-pin-shadow)"
+                  >
+                    <rect
+                      x="-15"
+                      y="-10"
+                      width="30"
+                      height="20"
+                      rx="10"
+                      fill="#c93b2b"
+                      stroke="#fffbf2"
+                      strokeWidth="1.6"
+                    />
+                    <text
+                      x="0"
+                      y="4"
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="11.5"
+                      fontWeight="800"
+                    >
+                      {code}
+                    </text>
+                  </g>
+                </g>
+              );
+            })()}
+
+            {/* 5C. Main Lodge REAR Forest Room: Subtle X-Ray Floor Band + Curved Depth Link + North Forest Sightline Fan */}
+            {activeLodgeHighlight && activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor && (() => {
+              const { rect, rearAnchor, code, floor, side } = activeLodgeHighlight;
+              const rx = rearAnchor.x;
+              const ry = rearAnchor.y;
+              // Curve up around the side edge (left/right) or center so it visually reads as "behind this floor"
+              const floorAnchorX =
+                side === 'left' ? rect.x + 10 : side === 'right' ? rect.x + rect.w - 10 : rect.x + rect.w / 2;
+              const floorAnchorY = rect.y + rect.h / 2;
+              const ctrlX = side === 'left' ? rect.x - 16 : side === 'right' ? rect.x + rect.w + 16 : rx;
+              const ctrlY = (floorAnchorY + ry) / 2;
+              const rearLabel = `▲ ${code}・${floor} 後排面樹林`;
+              const badgeW = Math.max(106, rearLabel.length * 10 + 18);
+
+              return (
+                <g pointerEvents="none">
+                  {/* Subtle X-ray dashed floor level indicator on the elevation */}
+                  <rect
+                    x={rect.x}
+                    y={rect.y}
+                    width={rect.w}
+                    height={rect.h}
+                    rx="4"
+                    fill="rgba(201, 59, 43, 0.16)"
+                    stroke="rgba(255, 251, 242, 0.85)"
+                    strokeWidth="1.6"
+                    strokeDasharray="4 3"
+                  />
+                  <text
+                    x={rect.x + rect.w / 2}
+                    y={rect.y + rect.h / 2 + 4}
+                    textAnchor="middle"
+                    fill="#fffbf2"
+                    fontSize="10"
+                    fontWeight="700"
+                    stroke="rgba(20, 18, 16, 0.65)"
+                    strokeWidth="2.5"
+                    paintOrder="stroke"
+                  >
+                    {floor} 背面
+                  </text>
+
+                  {/* Curved dashed depth connector rising behind the building to the north forest side */}
+                  <path
+                    d={`M ${floorAnchorX} ${floorAnchorY} Q ${ctrlX} ${ctrlY} ${rx} ${ry + 12}`}
+                    fill="none"
+                    stroke="rgba(255, 251, 242, 0.9)"
+                    strokeWidth="3.6"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M ${floorAnchorX} ${floorAnchorY} Q ${ctrlX} ${ctrlY} ${rx} ${ry + 12}`}
+                    fill="none"
+                    stroke="#c93b2b"
+                    strokeWidth="1.9"
+                    strokeDasharray="4 3.5"
+                    strokeLinecap="round"
+                  />
+
+                  {/* Upward sightline fan opening NORTH into the forest trees behind the building */}
+                  <path
+                    d={`M ${rx - 22} ${ry - 8} L ${rx + 22} ${ry - 8} L ${rx + 56} ${ry - 56} Q ${rx} ${ry - 66} ${rx - 56} ${ry - 56} Z`}
+                    fill="url(#sp-sight-up)"
+                  />
+
+                  {/* Crisp vermilion seal badge anchored behind the building facing the forest */}
+                  <g transform={`translate(${rx}, ${ry})`} filter="url(#sp-pin-shadow)">
+                    <rect
+                      x={-badgeW / 2}
+                      y="-12"
+                      width={badgeW}
+                      height="24"
+                      rx="12"
+                      fill="#c93b2b"
+                      stroke="#fffbf2"
+                      strokeWidth="1.8"
+                    />
+                    <text
+                      x="0"
+                      y="4"
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="11"
+                      fontWeight="800"
+                    >
+                      {rearLabel}
+                    </text>
+                  </g>
+                </g>
+              );
+            })()}
+
+            {/* 6. Contextual Animated Walking Route (Crisp Ivory Halo + Japanese Vermilion Dashed Line) */}
             {activeRoute && (
               <g pointerEvents="none" className="siteplan-route-layer">
                 <path
                   d={pointsToSvgPath(activeRoute.points)}
                   fill="none"
-                  stroke="rgba(255, 250, 240, 0.88)"
-                  strokeWidth="5.2"
+                  stroke="rgba(255, 251, 242, 0.94)"
+                  strokeWidth="5.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
                 <path
                   d={pointsToSvgPath(activeRoute.points)}
                   fill="none"
-                  stroke="#d97706"
-                  strokeWidth="2.4"
+                  stroke="#c93b2b"
+                  strokeWidth="2.8"
                   strokeDasharray="6 5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -771,10 +982,10 @@ export function CampusSitePlanGuide({
                 <circle
                   cx={activeRoute.points[activeRoute.points.length - 1][0]}
                   cy={activeRoute.points[activeRoute.points.length - 1][1]}
-                  r="4.5"
-                  fill="#d97706"
-                  stroke="#fffaf0"
-                  strokeWidth="1.8"
+                  r="4.8"
+                  fill="#c93b2b"
+                  stroke="#fffbf2"
+                  strokeWidth="2"
                 />
               </g>
             )}
@@ -791,23 +1002,23 @@ export function CampusSitePlanGuide({
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(activeParkingPad.id)}
               >
                 <circle
-                  r="16"
-                  fill="rgba(245, 158, 11, 0.24)"
+                  r="17"
+                  fill="rgba(224, 79, 62, 0.32)"
                   className="siteplan-pulse-ring"
                 />
                 <circle
-                  r="10.5"
-                  fill="#b45309"
-                  stroke="#fffaf0"
-                  strokeWidth="1.8"
+                  r="11"
+                  fill="#c93b2b"
+                  stroke="#fffbf2"
+                  strokeWidth="2"
                   filter="url(#sp-pin-shadow)"
                 />
                 <text
                   x="0"
-                  y="3.8"
+                  y="4"
                   textAnchor="middle"
                   fill="#ffffff"
-                  fontSize="11"
+                  fontSize="11.5"
                   fontWeight="800"
                 >
                   P
@@ -830,10 +1041,10 @@ export function CampusSitePlanGuide({
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelectFacility('cook-areas')}
                   >
                     <circle
-                      r="10.5"
-                      fill="#c2571a"
-                      stroke="#fffaf0"
-                      strokeWidth="1.8"
+                      r="11"
+                      fill="#c93b2b"
+                      stroke="#fffbf2"
+                      strokeWidth="2"
                       filter="url(#sp-pin-shadow)"
                     />
                     <g transform="translate(-5.5, -5.5)" color="#ffffff">
@@ -870,7 +1081,7 @@ export function CampusSitePlanGuide({
                 type="button"
                 className="siteplan-context-icon-btn"
                 aria-label="縮小導覽圖"
-                onClick={() => handleZoomStep(1.3)}
+                onClick={() => handleZoomStep(1.28)}
               >
                 <Minus size={14} aria-hidden="true" />
               </button>
@@ -878,7 +1089,7 @@ export function CampusSitePlanGuide({
                 type="button"
                 className="siteplan-context-icon-btn"
                 aria-label="放大導覽圖"
-                onClick={() => handleZoomStep(0.76)}
+                onClick={() => handleZoomStep(0.78)}
               >
                 <Plus size={14} aria-hidden="true" />
               </button>
@@ -921,52 +1132,74 @@ export function CampusSitePlanGuide({
               <h2>{detailMeta.title}</h2>
             </div>
 
-            {/* Embedded Main Lodge Same-Floor Front/Rear Quick Switcher (Off-Map!) */}
+            {/* Embedded Top-Down Architectural 2-Row Floor Plan (North Rear Forest vs South Front Valley, Off-Map!) */}
             {activeLodgeHighlight && activeFloorRow && (
               <div
-                className="siteplan-floor-strip"
-                aria-label={`本館 ${activeFloorRow.floor} 同層前後排快速切換`}
+                className="siteplan-floorplan"
+                aria-label={`本館 ${activeFloorRow.floor} 前後排俯視平面示意圖`}
               >
-                <div className="siteplan-floor-group">
-                  <span className="siteplan-floor-dir">後排樹林</span>
-                  <div className="siteplan-floor-codes">
-                    {activeFloorRow.rearRooms.map((rm) => {
-                      const isSel = selectedRoom?.code === rm.code;
-                      return (
-                        <button
-                          key={rm.code}
-                          type="button"
-                          className={`siteplan-floor-code-btn ${isSel ? 'is-selected' : ''}`}
-                          aria-pressed={isSel}
-                          onClick={() => triggerRoomByCode(rm.code)}
-                        >
-                          {rm.code}
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="siteplan-floorplan-dir is-north">
+                  ▲ 北・後排面樹林（建築背面）
                 </div>
 
-                <span className="siteplan-floor-sep" aria-hidden="true" />
+                <div
+                  className={`siteplan-floorplan-row ${activeFloorRow.rearRooms.length === 1 ? 'is-single' : ''}`}
+                >
+                  {activeFloorRow.rearRooms.map((rm) => {
+                    const isSel = selectedRoom?.code === rm.code;
+                    return (
+                      <button
+                        key={rm.code}
+                        type="button"
+                        className={`siteplan-floorplan-cell ${isSel ? 'is-selected' : ''}`}
+                        aria-pressed={isSel}
+                        onClick={() => triggerRoomByCode(rm.code)}
+                      >
+                        <strong>{rm.code}</strong>
+                        <span>{rm.capLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                <div className="siteplan-floor-group">
-                  <span className="siteplan-floor-dir">前排山谷</span>
-                  <div className="siteplan-floor-codes">
-                    {activeFloorRow.frontRooms.map((rm) => {
-                      const isSel = selectedRoom?.code === rm.code;
-                      return (
-                        <button
-                          key={rm.code}
-                          type="button"
-                          className={`siteplan-floor-code-btn ${isSel ? 'is-selected' : ''}`}
-                          aria-pressed={isSel}
-                          onClick={() => triggerRoomByCode(rm.code)}
-                        >
-                          {rm.code}
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="siteplan-floorplan-links" aria-hidden="true">
+                  {activeFloorRow.frontRooms.map((frontRm, idx) => {
+                    const hasConn = activeFloorRow.connectingCodes.some(
+                      ([f]) => f === frontRm.code
+                    );
+                    return (
+                      <span key={idx} className="siteplan-floorplan-link-slot">
+                        {hasConn ? (
+                          <>
+                            <Link2 size={10} />
+                            <span>連通</span>
+                          </>
+                        ) : null}
+                      </span>
+                    );
+                  })}
+                </div>
+
+                <div className="siteplan-floorplan-row">
+                  {activeFloorRow.frontRooms.map((rm) => {
+                    const isSel = selectedRoom?.code === rm.code;
+                    return (
+                      <button
+                        key={rm.code}
+                        type="button"
+                        className={`siteplan-floorplan-cell ${isSel ? 'is-selected' : ''}`}
+                        aria-pressed={isSel}
+                        onClick={() => triggerRoomByCode(rm.code)}
+                      >
+                        <strong>{rm.code}</strong>
+                        <span>{rm.capLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="siteplan-floorplan-dir is-south">
+                  ▼ 南・前排面山谷雲海（建築正面）
                 </div>
               </div>
             )}

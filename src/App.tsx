@@ -1,90 +1,26 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Share2 } from 'lucide-react';
 import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
-import {
-  Check,
-  Share2,
-} from 'lucide-react';
-import {
-  getRoomFocusCamera,
   GUEST_ROOMS,
   PARKING_SPOTS,
   PROPERTY_INFO,
   PUBLIC_FACILITIES,
   type GuestRoom,
-  type HighlightZoneId,
   type ParkingSpotInfo,
 } from './data/campusGuideData';
-import type { CameraFocusRequest } from './components/Campus3DGuide';
 import { CampusSitePlanGuide } from './components/CampusSitePlanGuide';
 import { GuestDirectory } from './components/GuestDirectory';
 import { SpotDetailSheet, type SelectedSpot } from './components/SpotDetailSheet';
 
-const Campus3DGuide = lazy(() =>
-  import('./components/Campus3DGuide').then((m) => ({ default: m.Campus3DGuide }))
-);
-
-class Canvas3DErrorBoundary extends Component<
-  { onFallbackToMap: () => void; children: ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError(): { hasError: boolean } {
-    return { hasError: true };
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="guide-3d-fallback">
-          <p>此裝置或瀏覽器目前未啟用 3D WebGL 顯示功能。</p>
-          <button
-            type="button"
-            className="siteplan-pill-btn is-primary"
-            onClick={this.props.onFallbackToMap}
-          >
-            切換回 2D 園區地圖
-          </button>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
-type GuideTab = 'map' | '3d' | 'directory';
-
-function isNarrowViewport(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
-}
+type GuideTab = 'map' | 'directory';
 
 function parseInitialParams(): {
   tab: GuideTab;
-  allowEditor: boolean;
   initialSpot: SelectedSpot | null;
-  initialZone: HighlightZoneId;
-  initialFocus: CameraFocusRequest | null;
 } {
   const params = new URLSearchParams(window.location.search);
   const viewParam = params.get('view');
-  const allowEditor = params.get('edit') === '1';
-  const mobile = isNarrowViewport();
-
-  let tab: GuideTab = 'map';
-  if (viewParam === 'list') {
-    tab = 'directory';
-  } else if (viewParam === '3d' && (!mobile || allowEditor)) {
-    tab = '3d';
-  } else if (viewParam === '2d' || viewParam === 'map') {
-    tab = 'map';
-  }
+  const tab: GuideTab = viewParam === 'list' ? 'directory' : 'map';
 
   const spotParam = params.get('spot')?.trim();
 
@@ -95,84 +31,31 @@ function parseInitialParams(): {
         r.id.toLowerCase() === spotParam.toLowerCase()
     );
     if (matchedRoom) {
-      const cam = getRoomFocusCamera(matchedRoom);
-      return {
-        tab,
-        allowEditor,
-        initialSpot: { kind: 'room', room: matchedRoom },
-        initialZone: matchedRoom.zoneId,
-        initialFocus: { pos: cam.pos, target: cam.target, nonce: 1 },
-      };
+      return { tab, initialSpot: { kind: 'room', room: matchedRoom } };
     }
 
     const matchedParking = PARKING_SPOTS.find((p) => p.id === spotParam);
     if (matchedParking) {
-      return {
-        tab,
-        allowEditor,
-        initialSpot: { kind: 'parking', spot: matchedParking },
-        initialZone: 'all',
-        initialFocus: {
-          pos: matchedParking.cameraPos,
-          target: matchedParking.cameraTarget,
-          nonce: 1,
-        },
-      };
+      return { tab, initialSpot: { kind: 'parking', spot: matchedParking } };
     }
 
     const matchedFacility = PUBLIC_FACILITIES.find((f) => f.id === spotParam);
     if (matchedFacility) {
-      return {
-        tab,
-        allowEditor,
-        initialSpot: { kind: 'facility', facility: matchedFacility },
-        initialZone: matchedFacility.zoneId,
-        initialFocus: {
-          pos: matchedFacility.cameraPos,
-          target: matchedFacility.cameraTarget,
-          nonce: 1,
-        },
-      };
+      return { tab, initialSpot: { kind: 'facility', facility: matchedFacility } };
     }
   }
 
-  return {
-    tab,
-    allowEditor,
-    initialSpot: null,
-    initialZone: 'all',
-    initialFocus: null,
-  };
+  return { tab, initialSpot: null };
 }
 
 export function App() {
   const init = useMemo(() => parseInitialParams(), []);
-  const [isMobile, setIsMobile] = useState<boolean>(() => isNarrowViewport());
   const [activeTab, setActiveTab] = useState<GuideTab>(init.tab);
-  const [activeZone, setActiveZone] = useState<HighlightZoneId>(init.initialZone);
   const [selectedSpot, setSelectedSpot] = useState<SelectedSpot | null>(
     init.initialSpot
   );
-  const [focusRequest, setFocusRequest] = useState<CameraFocusRequest | null>(
-    init.initialFocus
-  );
   const [copiedSpotKey, setCopiedSpotKey] = useState<string | null>(null);
   const [copiedPageLink, setCopiedPageLink] = useState(false);
-
-  // Hide 3D tab on mobile viewports & fall back cleanly to architectural site plan
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = (e: MediaQueryListEvent) => {
-      setIsMobile(e.matches);
-      if (e.matches && !init.allowEditor) {
-        setActiveTab((prev) => (prev === '3d' ? 'map' : prev));
-      }
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, [init.allowEditor]);
-
-  const show3DTab = !isMobile || init.allowEditor;
 
   const syncSpotUrl = (spotKey: string | null) => {
     try {
@@ -207,49 +90,22 @@ export function App() {
 
   const handleSelectRoom = (room: GuestRoom, targetTab?: GuideTab) => {
     if (targetTab) setActiveTab(targetTab);
-    setActiveZone(room.zoneId);
     setSelectedSpot({ kind: 'room', room });
     syncSpotUrl(room.code);
-    const cam = getRoomFocusCamera(room);
-    setFocusRequest({
-      pos: cam.pos,
-      target: cam.target,
-      nonce: Date.now(),
-    });
   };
 
   const handleSelectParking = (spot: ParkingSpotInfo, targetTab?: GuideTab) => {
     if (targetTab) setActiveTab(targetTab);
-    setActiveZone('all');
     setSelectedSpot({ kind: 'parking', spot });
     syncSpotUrl(spot.id);
-    setFocusRequest({
-      pos: spot.cameraPos,
-      target: spot.cameraTarget,
-      nonce: Date.now(),
-    });
   };
 
   const handleSelectFacility = (facilityId: string, targetTab?: GuideTab) => {
     const facility = PUBLIC_FACILITIES.find((f) => f.id === facilityId);
     if (!facility) return;
     if (targetTab) setActiveTab(targetTab);
-    setActiveZone(facility.zoneId);
     setSelectedSpot({ kind: 'facility', facility });
     syncSpotUrl(facility.id);
-    setFocusRequest({
-      pos: facility.cameraPos,
-      target: facility.cameraTarget,
-      nonce: Date.now(),
-    });
-  };
-
-  const handleSelectZone = (zone: HighlightZoneId) => {
-    setActiveZone(zone);
-    if (zone === 'all') {
-      setSelectedSpot(null);
-      syncSpotUrl(null);
-    }
   };
 
   const copyText = async (text: string) => {
@@ -306,8 +162,8 @@ export function App() {
           <img
             src="./icons/icon-192.png"
             alt=""
-            width={30}
-            height={30}
+            width={26}
+            height={26}
             className="guide-brand-logo"
           />
           <div className="guide-brand-text">
@@ -316,10 +172,7 @@ export function App() {
           </div>
         </div>
 
-        <nav
-          className={`guide-nav ${show3DTab ? 'has-three' : 'has-two'}`}
-          aria-label="導覽檢視模式"
-        >
+        <nav className="guide-nav" aria-label="導覽檢視模式">
           <button
             type="button"
             aria-current={activeTab === 'map' ? 'page' : undefined}
@@ -328,17 +181,6 @@ export function App() {
           >
             園區地圖
           </button>
-
-          {show3DTab && (
-            <button
-              type="button"
-              aria-current={activeTab === '3d' ? 'page' : undefined}
-              className={`guide-nav-btn ${activeTab === '3d' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('3d')}
-            >
-              3D 園區
-            </button>
-          )}
 
           <button
             type="button"
@@ -383,36 +225,6 @@ export function App() {
           </div>
         )}
 
-        {activeTab === '3d' && show3DTab && (
-          <div className="guide-3d-page">
-            <Canvas3DErrorBoundary onFallbackToMap={() => setActiveTab('map')}>
-              <Suspense
-                fallback={
-                  <div className="guide-loading">
-                    <span>正在載入 3D 山坡園區模型…</span>
-                  </div>
-                }
-              >
-                <Campus3DGuide
-                  rooms={GUEST_ROOMS}
-                  selectedRoomId={selectedRoomId}
-                  selectedParkingId={selectedParkingId}
-                  selectedFacilityId={selectedFacilityId}
-                  hasSelectedSpot={Boolean(selectedSpot)}
-                  activeZone={activeZone}
-                  focusRequest={focusRequest}
-                  allowEditor={init.allowEditor}
-                  onSelectZone={handleSelectZone}
-                  onSelectRoom={(room) => handleSelectRoom(room)}
-                  onSelectParking={(spot) => handleSelectParking(spot)}
-                  onSelectFacility={(id) => handleSelectFacility(id)}
-                  onClearSelection={handleClearSelection}
-                />
-              </Suspense>
-            </Canvas3DErrorBoundary>
-          </div>
-        )}
-
         {activeTab === 'directory' && (
           <div className="guide-scroll-page">
             <GuestDirectory
@@ -435,9 +247,7 @@ export function App() {
             copiedSpotKey={copiedSpotKey}
             onClose={handleClearSelection}
             onShareSpot={(key, title) => void handleShareSpot(key, title)}
-            onFocusParking={(spot) =>
-              handleSelectParking(spot, activeTab === '3d' ? '3d' : 'map')
-            }
+            onFocusParking={(spot) => handleSelectParking(spot, 'map')}
             onJumpRoomByCode={(code) => {
               const found = GUEST_ROOMS.find((r) => r.code === code);
               if (found) handleSelectRoom(found);

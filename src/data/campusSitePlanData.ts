@@ -25,9 +25,11 @@ export interface LodgeRoomHighlightSpec {
   floor: '1F' | '2F' | '3F';
   row: 'front' | 'rear';
   side: 'left' | 'right' | 'center';
-  /** Full-area highlight rect on the 960x540 Japanese ink-and-watercolor campus map */
+  /** Exact floor half-wing rect on the 960x540 map */
   rect: { x: number; y: number; w: number; h: number };
-  /** Anchor for the crisp floating callout pill above the Main Lodge */
+  /** For rear forest rooms: anchor behind the Main Lodge north roof edge facing the forest */
+  rearAnchor?: { x: number; y: number };
+  /** Anchor for callout reference */
   calloutX: number;
   calloutY: number;
   /** Concise position description e.g. "2F 後排左・C1（面樹林）" */
@@ -52,11 +54,14 @@ export interface BuildingPolygonHotspot {
   shortLabel: string;
   /** Exact full-building footprint polygon points in 960x540 SVG space */
   polygon: string;
+  /** Clean beacon center inside the building footprint */
+  beaconX: number;
+  beaconY: number;
   labelX: number;
   labelY: number;
 }
 
-/** Exact 16:9 vector overlay canvas locked 1:1 to src/assets/youedd-arch-map.webp (1024x576) */
+/** Exact 16:9 vector overlay canvas locked 1:1 to src/assets/youedd-arch-map.jpg (1024x576) */
 export const FULL_SITEPLAN_VIEWBOX: ViewBoxRect = {
   x: 0,
   y: 0,
@@ -77,6 +82,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '侑德園・獨棟別墅（8~10人）',
     shortLabel: '獨棟別墅',
     polygon: '286,335 286,289 288,257 378,255 379,289 379,335',
+    beaconX: 332,
+    beaconY: 292,
     labelX: 332,
     labelY: 242,
   },
@@ -87,6 +94,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '侑德園・獨棟小木屋（2~4人）',
     shortLabel: '獨棟木屋',
     polygon: '403,326 404,288 407,255 454,255 456,291 456,326',
+    beaconX: 430,
+    beaconY: 290,
     labelX: 430,
     labelY: 242,
   },
@@ -96,6 +105,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '大觀景平台（180° 山谷雲海・下層木屋正上方）',
     shortLabel: '大觀景平台',
     polygon: '401,376 549,376 542,337 405,337',
+    beaconX: 475,
+    beaconY: 356,
     labelX: 475,
     labelY: 328,
   },
@@ -106,6 +117,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '侑德園・景觀四人兩房木屋（大觀景台左下方）',
     shortLabel: '景觀兩房木屋',
     polygon: '383,418 476,418 476,376 385,376',
+    beaconX: 430,
+    beaconY: 397,
     labelX: 422,
     labelY: 432,
   },
@@ -116,6 +129,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '侑德園・景觀木屋（大觀景台右下方・2~4人）',
     shortLabel: '景觀四人木屋',
     polygon: '476,418 569,418 565,376 476,376',
+    beaconX: 522,
+    beaconY: 397,
     labelX: 528,
     labelY: 432,
   },
@@ -125,6 +140,8 @@ export const BUILDING_HOTSPOTS: BuildingPolygonHotspot[] = [
     label: '餐廳（早餐／烹煮區）與棚下區',
     shortLabel: '餐廳・早餐',
     polygon: '774,274 810,294 894,266 898,242 862,230 774,248',
+    beaconX: 836,
+    beaconY: 258,
     labelX: 836,
     labelY: 217,
   },
@@ -224,10 +241,8 @@ export const LODGE_ALL_FLOORS: LodgeFloorRowSpec[] = [
 
 /**
  * Exact elevation highlight zones for all 11 Main Lodge rooms on the 960x540 map:
- * - 3F front band: y=214..247 | 2F front band: y=250..286 | 1F front band: y=289..324
- * - Left wing: x=467..532 | Right wing: x=552..610
- * - Front Valley rooms: solid glowing teal fill covering the entire half-floor facade.
- * - Rear Forest rooms: dashed hatch rear-side overlay + crisp callout pill + 2x2 compass card.
+ * - Front Valley rooms: illuminated front window bay + downward valley sightline fan.
+ * - Rear Forest rooms: subtle X-ray floor level outline + curved depth link to rearAnchor behind the north roof edge + upward forest sightline fan.
  */
 export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
   // 3F
@@ -258,7 +273,8 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
     floor: '3F',
     row: 'rear',
     side: 'center',
-    rect: { x: 486, y: 178, w: 104, h: 32 },
+    rect: { x: 486, y: 214, w: 104, h: 33 },
+    rearAnchor: { x: 538, y: 152 },
     calloutX: 538,
     calloutY: 144,
     calloutLabel: '3F 後排中・E1（面樹林）',
@@ -293,7 +309,8 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
     floor: '2F',
     row: 'rear',
     side: 'left',
-    rect: { x: 464, y: 244, w: 65, h: 36 },
+    rect: { x: 467, y: 250, w: 65, h: 36 },
+    rearAnchor: { x: 492, y: 154 },
     calloutX: 538,
     calloutY: 148,
     calloutLabel: '2F 後排左・C1（面樹林）',
@@ -304,7 +321,8 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
     floor: '2F',
     row: 'rear',
     side: 'right',
-    rect: { x: 555, y: 244, w: 58, h: 36 },
+    rect: { x: 552, y: 250, w: 58, h: 36 },
+    rearAnchor: { x: 584, y: 154 },
     calloutX: 542,
     calloutY: 148,
     calloutLabel: '2F 後排右・D1（面樹林）',
@@ -339,7 +357,8 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
     floor: '1F',
     row: 'rear',
     side: 'left',
-    rect: { x: 464, y: 283, w: 65, h: 35 },
+    rect: { x: 468, y: 289, w: 64, h: 35 },
+    rearAnchor: { x: 492, y: 158 },
     calloutX: 538,
     calloutY: 148,
     calloutLabel: '1F 後排左・A1（面樹林）',
@@ -350,7 +369,8 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
     floor: '1F',
     row: 'rear',
     side: 'right',
-    rect: { x: 555, y: 283, w: 58, h: 35 },
+    rect: { x: 552, y: 289, w: 58, h: 35 },
+    rearAnchor: { x: 584, y: 158 },
     calloutX: 542,
     calloutY: 148,
     calloutLabel: '1F 後排右・B1（面樹林）',
@@ -358,7 +378,7 @@ export const LODGE_ROOM_HIGHLIGHTS: Record<string, LodgeRoomHighlightSpec> = {
   },
 };
 
-/** 6 outdoor cooking & tea spots — shown ONLY when user selects "戶外烹煮／泡茶區" in Facilities */
+/** 6 outdoor cooking & tea spots — shown ONLY when user selects "園區戶外烹煮／泡茶區" in Facilities */
 export const COOKING_SPOT_MARKERS: CookingSpotMarker[] = [
   { id: 'cook-villa', label: '別墅專屬烹煮區', x: 360, y: 316 },
   { id: 'cook-upper-cabin', label: '獨棟木屋泡茶區', x: 428, y: 316 },
@@ -368,40 +388,40 @@ export const COOKING_SPOT_MARKERS: CookingSpotMarker[] = [
   { id: 'cook-lower-right', label: '景觀木屋東側烹煮區', x: 588, y: 392 },
 ];
 
-/** Gentle local focus viewBoxes calibrated to the 960x540 hand-painted campus map */
+/** Gentle focus viewBoxes (max ~1.4x zoom to preserve crisp illustration lines without over-scaling) */
 export const SPOT_FOCUS_VIEWBOXES: Record<string, ViewBoxRect> = {
   // Main Lodge rooms linked to Upper Main Parking (A, A1, B, B1, C, D, E, F)
-  'room-a': { x: 48, y: 100, w: 690, h: 388 },
-  'room-a1': { x: 48, y: 100, w: 690, h: 388 },
-  'room-b': { x: 48, y: 100, w: 690, h: 388 },
-  'room-b1': { x: 48, y: 100, w: 690, h: 388 },
-  'room-c': { x: 48, y: 94, w: 690, h: 388 },
-  'room-d': { x: 48, y: 94, w: 690, h: 388 },
-  'room-e': { x: 48, y: 88, w: 690, h: 388 },
-  'room-f': { x: 48, y: 88, w: 690, h: 388 },
+  'room-a': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-a1': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-b': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-b1': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-c': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-d': { x: 24, y: 68, w: 760, h: 427.5 },
+  'room-e': { x: 24, y: 62, w: 760, h: 427.5 },
+  'room-f': { x: 24, y: 62, w: 760, h: 427.5 },
 
-  // Main Lodge rear rooms eligible for Rear High Parking (C1, D1, E1)
-  'room-c1': { x: 280, y: 80, w: 560, h: 315 },
-  'room-d1': { x: 280, y: 80, w: 560, h: 315 },
-  'room-e1': { x: 280, y: 74, w: 560, h: 315 },
+  // Main Lodge rear rooms eligible for Rear High Parking (C1, D1, E1) — frames north forest & rear parking cleanly
+  'room-c1': { x: 210, y: 42, w: 680, h: 382.5 },
+  'room-d1': { x: 210, y: 42, w: 680, h: 382.5 },
+  'room-e1': { x: 210, y: 42, w: 680, h: 382.5 },
 
   // Upper Detached Units
-  'room-villa-10': { x: 14, y: 148, w: 500, h: 281 },
-  'room-cabin-24': { x: 44, y: 148, w: 510, h: 287 },
+  'room-villa-10': { x: 0, y: 98, w: 660, h: 371.25 },
+  'room-cabin-24': { x: 20, y: 98, w: 660, h: 371.25 },
 
   // Lower View Cabins directly under Grand Viewing Deck
-  'room-cabin-4-2r': { x: 184, y: 218, w: 470, h: 264 },
-  'room-cabin-view-4': { x: 210, y: 218, w: 480, h: 270 },
+  'room-cabin-4-2r': { x: 110, y: 152, w: 640, h: 360 },
+  'room-cabin-view-4': { x: 130, y: 152, w: 640, h: 360 },
 
   // Public Facilities
-  dining: { x: 430, y: 112, w: 520, h: 292 },
-  deck: { x: 215, y: 186, w: 530, h: 298 },
-  'cook-areas': { x: 70, y: 116, w: 820, h: 461 },
+  dining: { x: 300, y: 82, w: 660, h: 371.25 },
+  deck: { x: 150, y: 126, w: 660, h: 371.25 },
+  'cook-areas': { x: 40, y: 76, w: 880, h: 495 },
 
   // Parking Lots
-  'parking-main': { x: 0, y: 154, w: 460, h: 259 },
-  'parking-lower': { x: 140, y: 230, w: 460, h: 259 },
-  'parking-rear': { x: 410, y: 74, w: 500, h: 281 },
+  'parking-main': { x: 0, y: 112, w: 640, h: 360 },
+  'parking-lower': { x: 80, y: 164, w: 640, h: 360 },
+  'parking-rear': { x: 300, y: 52, w: 660, h: 371.25 },
 };
 
 /** Contextual dashed walking routes tracing the real upper walkway, open wooden stairs & rear path */
@@ -465,7 +485,7 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [612, 248],
       [528, 258],
     ],
-    badge: '後方高處停車場（E1／C1／D1 適用）經後方通往 2F',
+    badge: '後方高處停車 經後方往 2F（E1/C1/D1）',
   },
   'room-d': {
     parkingId: 'parking-main',
@@ -485,7 +505,7 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [612, 214],
       [612, 258],
     ],
-    badge: '後方高處停車場（E1／C1／D1 適用）經後方通往 2F',
+    badge: '後方高處停車 經後方往 2F（E1/C1/D1）',
   },
   'room-e': {
     parkingId: 'parking-main',
@@ -504,7 +524,7 @@ export const WALKING_ROUTES: Record<string, WalkingRouteSpec> = {
       [648, 194],
       [594, 198],
     ],
-    badge: '後方高處停車場（E1／C1／D1 適用）走空橋直達 3F',
+    badge: '後方高處停車 走空橋往 3F（E1/C1/D1）',
   },
   'room-f': {
     parkingId: 'parking-main',

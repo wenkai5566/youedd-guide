@@ -13,11 +13,11 @@
   --brand-teal: #1f7a6e;
   --brand-teal-hover: #176258;
   --brand-teal-soft: #e5f3f0;
-  /* Warm amber-gold focus palette contrasting naturally against sage-green watercolor map */
-  --focus-amber: #d97706;
-  --focus-amber-glow: #f59e0b;
-  --focus-amber-ink: #92400e;
-  --focus-amber-soft: #fdf6e9;
+  /* Japanese vermilion seal-red focus palette — maximum contrast against green trees & cedar wood */
+  --focus-amber: #c93b2b;
+  --focus-amber-glow: #e04f3e;
+  --focus-amber-ink: #a32a1d;
+  --focus-amber-soft: #fdf2f0;
   --spotlight-amber: #d97706;
   --spotlight-amber-bright: #f59e0b;
   --spotlight-amber-soft: #fef3c7;
@@ -2034,15 +2034,15 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .siteplan-hit:hover:not(.is-selected) .siteplan-bldg-poly {
-  fill: rgba(245, 158, 11, 0.08);
-  stroke: rgba(217, 119, 6, 0.65);
-  stroke-width: 1.6;
+  fill: rgba(201, 59, 43, 0.1);
+  stroke: rgba(201, 59, 43, 0.72);
+  stroke-width: 1.8;
 }
 
 .siteplan-poly-hit:hover:not(.is-active-pad) {
-  fill: rgba(245, 158, 11, 0.08);
-  stroke: rgba(217, 119, 6, 0.55);
-  stroke-width: 1.4;
+  fill: rgba(201, 59, 43, 0.1);
+  stroke: rgba(201, 59, 43, 0.65);
+  stroke-width: 1.6;
 }
 
 .siteplan-hit:focus-visible,
@@ -2544,66 +2544,98 @@ dialog.guide-lightbox-dialog::backdrop {
   text-wrap: balance;
 }
 
-/* Embedded Main Lodge Same-Floor Front/Rear Quick-Switch Strip (Replaces map-blocking 2x2 card!) */
-.siteplan-floor-strip {
+/* Embedded Top-Down 2-Row Architectural Floor Plan (North Rear Forest vs South Front Valley — Off-Map!) */
+.siteplan-floorplan {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin: 8px 18px 2px;
-  padding: 8px 0;
-  border-block: 1px solid var(--border-subtle);
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 18px 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background-color: #faf9f6;
+  border: 1px solid var(--border-subtle);
 }
 
-.siteplan-floor-group {
+.siteplan-floorplan-dir {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.siteplan-floorplan-dir.is-south {
+  color: var(--ink-secondary);
+}
+
+.siteplan-floorplan-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.siteplan-floorplan-row.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.siteplan-floorplan-cell {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  min-block-size: 32px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-out),
+    border-color 120ms var(--ease-out),
+    color 120ms var(--ease-out);
+}
+
+.siteplan-floorplan-cell strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.siteplan-floorplan-cell span {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.siteplan-floorplan-cell:hover:not(.is-selected) {
+  border-color: rgba(201, 59, 43, 0.45);
+  background-color: var(--focus-amber-soft);
+}
+
+.siteplan-floorplan-cell.is-selected {
+  background-color: var(--focus-amber);
+  border-color: var(--focus-amber);
+  color: #ffffff;
+}
+
+.siteplan-floorplan-cell.is-selected span {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.siteplan-floorplan-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  block-size: 14px;
+}
+
+.siteplan-floorplan-link-slot {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.siteplan-floor-dir {
-  font-size: 0.7rem;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.64rem;
   font-weight: 600;
   color: var(--ink-muted);
-  white-space: nowrap;
-}
-
-.siteplan-floor-codes {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.siteplan-floor-code-btn {
-  position: relative;
-  min-inline-size: 32px;
-  block-size: 26px;
-  padding: 0 7px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out);
-}
-
-.siteplan-floor-code-btn:hover:not(.is-selected) {
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
-}
-
-.siteplan-floor-code-btn.is-selected {
-  background-color: var(--focus-amber-soft);
-  border-color: var(--focus-amber);
-  color: var(--focus-amber-ink);
-}
-
-.siteplan-floor-sep {
-  inline-size: 1px;
-  block-size: 14px;
-  background-color: var(--border-strong);
 }
 
 @container siteplan-panel (max-width: 340px) {
@@ -3471,57 +3503,13 @@ dialog.guide-lightbox-dialog::backdrop {
     padding: 12px 14px 4px;
   }
 
-  .siteplan-floor-strip {
-    margin: 6px 14px 2px;
+  .siteplan-floorplan {
+    margin: 8px 14px 2px;
+    padding: 8px 10px;
   }
 
   .guide-sheet-body.is-inline {
     padding: 12px 14px max(24px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .campus3d-top-left {
-    inset-block-start: 10px;
-    inset-inline-start: 10px;
-    max-inline-size: calc(100% - 118px);
-  }
-
-  .campus3d-compass-pill {
-    font-size: 0.7rem;
-    padding: 4px 9px;
-  }
-
-  .campus3d-top-right {
-    inset-block-start: 10px;
-    inset-inline-end: 10px;
-    gap: 5px;
-  }
-
-  .campus3d-fab {
-    block-size: 34px;
-    padding: 0 10px;
-  }
-
-  .campus3d-fab-label {
-    display: none;
-  }
-
-  .campus3d-bottom-dock {
-    inset-block-end: 12px;
-    max-inline-size: calc(100% - 16px);
-    padding: 4px 5px;
-    gap: 4px;
-  }
-
-  .campus3d-finder-trigger {
-    block-size: 32px;
-    padding: 0 10px;
-    font-size: 0.76rem;
-  }
-
-  .campus3d-zone-pill {
-    block-size: 32px;
-    padding: 0 10px;
-    font-size: 0.76rem;
   }
 }
 
@@ -3538,9 +3526,8 @@ dialog.guide-lightbox-dialog::backdrop {
     min-block-size: 44px;
   }
 
-  .siteplan-floor-code-btn {
-    min-block-size: 32px;
-    min-inline-size: 36px;
+  .siteplan-floorplan-cell {
+    min-block-size: 36px;
   }
 
   .guide-header-share {
@@ -3550,10 +3537,8 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 @media (forced-colors: active) {
-  .campus3d-zone-pill.is-active,
-  .campus3d-room-pin.is-selected,
   .siteplan-room-cell.is-selected,
-  .siteplan-floor-code-btn.is-selected,
+  .siteplan-floorplan-cell.is-selected,
   .guide-room-card.is-selected,
   .guide-fac-card.is-selected,
   .guide-park-card.is-selected {
