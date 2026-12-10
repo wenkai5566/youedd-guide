@@ -1,12 +1,16 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Flame,
   Footprints,
   Link2,
+  Maximize2,
+  Minimize2,
   Minus,
   Plus,
   RotateCcw,
@@ -124,19 +128,55 @@ function renderUnifiedPinIcon(kind: MapPinIconKind) {
   );
 }
 
-function clampViewBox(vb: ViewBoxRect): ViewBoxRect {
-  const minW = FULL_SITEPLAN_VIEWBOX.w * 0.5;
-  const maxW = FULL_SITEPLAN_VIEWBOX.w;
-  const w = Math.max(minW, Math.min(maxW, vb.w));
-  const h = (w / FULL_SITEPLAN_VIEWBOX.w) * FULL_SITEPLAN_VIEWBOX.h;
-  const maxX = FULL_SITEPLAN_VIEWBOX.w - w;
-  const maxY = FULL_SITEPLAN_VIEWBOX.h - h;
+type MobileMapMode = 'compact' | 'balanced' | 'expanded';
+
+const FULL_ASPECT = FULL_SITEPLAN_VIEWBOX.w / FULL_SITEPLAN_VIEWBOX.h;
+const MOBILE_OVERVIEW_CENTER_X = 472;
+
+function getActiveAspect(isMobile: boolean, stageW: number, stageH: number): number {
+  if (!isMobile || stageW <= 0 || stageH <= 0) return FULL_ASPECT;
+  return Math.max(0.55, Math.min(FULL_ASPECT, stageW / stageH));
+}
+
+function clampViewBoxForAspect(vb: ViewBoxRect, aspect: number): ViewBoxRect {
+  const safeAspect = Math.max(0.55, Math.min(FULL_ASPECT, aspect));
+  const maxH = FULL_SITEPLAN_VIEWBOX.h;
+  const maxW = Math.min(FULL_SITEPLAN_VIEWBOX.w, maxH * safeAspect);
+  const minH = safeAspect < FULL_ASPECT - 0.05 ? maxH * 0.42 : maxH * 0.5;
+  const minW = minH * safeAspect;
+  let w = Math.max(minW, Math.min(maxW, vb.w));
+  let h = w / safeAspect;
+  if (h > maxH) {
+    h = maxH;
+    w = Math.min(FULL_SITEPLAN_VIEWBOX.w, h * safeAspect);
+  }
+  const maxX = Math.max(0, FULL_SITEPLAN_VIEWBOX.w - w);
+  const maxY = Math.max(0, FULL_SITEPLAN_VIEWBOX.h - h);
   return {
     x: Math.max(0, Math.min(maxX, vb.x)),
     y: Math.max(0, Math.min(maxY, vb.y)),
     w,
     h,
   };
+}
+
+function getOverviewViewBox(aspect: number): ViewBoxRect {
+  if (aspect >= FULL_ASPECT - 0.05) return FULL_SITEPLAN_VIEWBOX;
+  const h = FULL_SITEPLAN_VIEWBOX.h;
+  const w = Math.min(FULL_SITEPLAN_VIEWBOX.w, h * aspect);
+  const x = Math.max(0, Math.min(FULL_SITEPLAN_VIEWBOX.w - w, MOBILE_OVERVIEW_CENTER_X - w / 2));
+  return { x, y: 0, w, h };
+}
+
+function adaptFocusViewBox(target: ViewBoxRect, aspect: number): ViewBoxRect {
+  if (aspect >= FULL_ASPECT - 0.05) {
+    return clampViewBoxForAspect(target, FULL_ASPECT);
+  }
+  const cx = target.x + target.w / 2;
+  const cy = target.y + target.h / 2;
+  const h = Math.min(FULL_SITEPLAN_VIEWBOX.h, Math.max(target.h * 1.18, 360));
+  const w = Math.min(FULL_SITEPLAN_VIEWBOX.w, h * aspect);
+  return clampViewBoxForAspect({ x: cx - w / 2, y: cy - h / 2, w, h }, aspect);
 }
 
 function getSelectedSpotId(selected: SelectedSpot | null): string | null {
@@ -162,12 +202,21 @@ export function CampusSitePlanGuide({
   onShareSpot,
 }: CampusSitePlanGuideProps) {
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('lodge');
+  const [mobileMapMode, setMobileMapMode] = useState<MobileMapMode>('balanced');
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 859px)').matches : false
+  );
   const [viewBox, setViewBox] = useState<ViewBoxRect>(FULL_SITEPLAN_VIEWBOX);
   const [hoveredSpot, setHoveredSpot] = useState<HoveredMapSpot | null>(null);
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const hoverCloseTimerRef = useRef<number | null>(null);
   const viewBoxRef = useRef<ViewBoxRect>(FULL_SITEPLAN_VIEWBOX);
+  const activeAspectRef = useRef<number>(FULL_ASPECT);
+  const hasMeasuredStageRef = useRef<boolean>(false);
   const animFrameRef = useRef<number | null>(null);
+  const suppressNextClickRef = useRef<boolean>(false);
+  const sheetDragStartYRef = useRef<number | null>(null);
+  const sheetSwipedRef = useRef<boolean>(false);
 
   const stageRef = useRef<HTMLElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -241,15 +290,47 @@ export function CampusSitePlanGuide({
   const hasSpotlight = Boolean(
     selectedBuildingSpot || activeLodgeHighlight || selectedParkingId || isCookingVisible
   );
-  const isZoomed = viewBox.w < FULL_SITEPLAN_VIEWBOX.w - 18;
 
-  // Track rendered stage dimensions for crisp pixel-exact HTML editorial tooltip placement
+  const activeAspect = useMemo(
+    () => getActiveAspect(isMobileViewport, stageSize.w, stageSize.h),
+    [isMobileViewport, stageSize.w, stageSize.h]
+  );
+  const overviewViewBox = useMemo(() => getOverviewViewBox(activeAspect), [activeAspect]);
+  const homeViewBox = useMemo(() => {
+    if (isMobileViewport && selectedSpotId && SPOT_FOCUS_VIEWBOXES[selectedSpotId]) {
+      return adaptFocusViewBox(SPOT_FOCUS_VIEWBOXES[selectedSpotId], activeAspect);
+    }
+    return overviewViewBox;
+  }, [isMobileViewport, selectedSpotId, activeAspect, overviewViewBox]);
+  const isPannable =
+    viewBox.w < FULL_SITEPLAN_VIEWBOX.w - 6 || viewBox.h < FULL_SITEPLAN_VIEWBOX.h - 6;
+  const isViewModified =
+    Math.abs(viewBox.w - homeViewBox.w) > 16 ||
+    Math.abs(viewBox.h - homeViewBox.h) > 16 ||
+    Math.abs(viewBox.x - homeViewBox.x) > 24 ||
+    Math.abs(viewBox.y - homeViewBox.y) > 24;
+
+  // Track responsive breakpoint for mobile Proposal A big-canvas viewBox & drawer
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 859px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Track rendered stage dimensions for aspect-matched mobile canvas & crisp HTML tooltip placement
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const update = () => {
       const r = el.getBoundingClientRect();
-      setStageSize({ w: r.width, h: r.height });
+      setStageSize((prev) =>
+        Math.abs(prev.w - r.width) < 0.5 && Math.abs(prev.h - r.height) < 0.5
+          ? prev
+          : { w: r.width, h: r.height }
+      );
     };
     update();
     if (typeof ResizeObserver === 'undefined') return;
@@ -257,6 +338,54 @@ export function CampusSitePlanGuide({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Keep viewBox seamlessly matched to stage aspect ratio on mobile resize / drawer height toggle
+  useEffect(() => {
+    if (stageSize.w === 0 || stageSize.h === 0) return;
+    const prevAspect = activeAspectRef.current;
+    activeAspectRef.current = activeAspect;
+
+    if (!hasMeasuredStageRef.current) {
+      hasMeasuredStageRef.current = true;
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+      const focusTarget = selectedSpotId ? SPOT_FOCUS_VIEWBOXES[selectedSpotId] : null;
+      const initial = focusTarget
+        ? adaptFocusViewBox(focusTarget, activeAspect)
+        : getOverviewViewBox(activeAspect);
+      viewBoxRef.current = initial;
+      setViewBox(initial);
+      return;
+    }
+
+    if (Math.abs(prevAspect - activeAspect) < 0.008) return;
+    if (animFrameRef.current !== null) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+
+    const focusTarget = selectedSpotId ? SPOT_FOCUS_VIEWBOXES[selectedSpotId] : null;
+    if (focusTarget) {
+      const refocused = adaptFocusViewBox(focusTarget, activeAspect);
+      viewBoxRef.current = refocused;
+      setViewBox(refocused);
+      return;
+    }
+
+    const cur = viewBoxRef.current;
+    const cx = cur.x + cur.w / 2;
+    const cy = cur.y + cur.h / 2;
+    const nextH = cur.h;
+    const nextW = nextH * activeAspect;
+    const next = clampViewBoxForAspect(
+      { x: cx - nextW / 2, y: cy - nextH / 2, w: nextW, h: nextH },
+      activeAspect
+    );
+    viewBoxRef.current = next;
+    setViewBox(next);
+  }, [activeAspect, stageSize.w, stageSize.h, selectedSpotId]);
 
   // WCAG 1.4.13 Dismissible: Escape dismisses open hover tooltip without moving pointer/focus
   useEffect(() => {
@@ -278,30 +407,33 @@ export function CampusSitePlanGuide({
     };
   }, []);
 
-  const cancelHoverClose = () => {
+  const cancelHoverClose = useCallback(() => {
     if (hoverCloseTimerRef.current !== null) {
       window.clearTimeout(hoverCloseTimerRef.current);
       hoverCloseTimerRef.current = null;
     }
-  };
+  }, []);
 
-  const openHoverSpot = (spot: HoveredMapSpot) => {
-    cancelHoverClose();
-    setHoveredSpot(spot);
-  };
+  const openHoverSpot = useCallback(
+    (spot: HoveredMapSpot) => {
+      cancelHoverClose();
+      setHoveredSpot(spot);
+    },
+    [cancelHoverClose]
+  );
 
-  const scheduleHoverClose = () => {
+  const scheduleHoverClose = useCallback(() => {
     cancelHoverClose();
     hoverCloseTimerRef.current = window.setTimeout(() => {
       setHoveredSpot(null);
       hoverCloseTimerRef.current = null;
     }, 110);
-  };
+  }, [cancelHoverClose]);
 
-  const clearHoverImmediately = () => {
+  const clearHoverImmediately = useCallback(() => {
     cancelHoverClose();
     setHoveredSpot(null);
-  };
+  }, [cancelHoverClose]);
 
   const tooltipPos = useMemo(() => {
     if (!hoveredSpot || stageSize.w === 0 || stageSize.h === 0) return null;
@@ -321,8 +453,8 @@ export function CampusSitePlanGuide({
     };
   }, [hoveredSpot, stageSize, viewBox]);
 
-  const animateViewBoxTo = (target: ViewBoxRect) => {
-    const clampedTarget = clampViewBox(target);
+  const animateViewBoxTo = useCallback((target: ViewBoxRect) => {
+    const clampedTarget = clampViewBoxForAspect(target, activeAspectRef.current);
     if (animFrameRef.current !== null) {
       cancelAnimationFrame(animFrameRef.current);
       animFrameRef.current = null;
@@ -360,7 +492,7 @@ export function CampusSitePlanGuide({
     };
 
     animFrameRef.current = requestAnimationFrame(step);
-  };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -373,9 +505,17 @@ export function CampusSitePlanGuide({
   // Sync explorer tab context & smooth camera focus whenever selection changes
   useEffect(() => {
     clearHoverImmediately();
+    const curAspect = activeAspectRef.current;
     if (!selectedSpot) {
-      animateViewBoxTo(FULL_SITEPLAN_VIEWBOX);
+      if (hasMeasuredStageRef.current) {
+        animateViewBoxTo(getOverviewViewBox(curAspect));
+      }
       return;
+    }
+
+    // If user tapped a pin while map was in full expanded mode, gently bring detail sheet into view
+    if (isMobileViewport) {
+      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : prev));
     }
 
     if (selectedSpot.kind === 'room') {
@@ -386,10 +526,14 @@ export function CampusSitePlanGuide({
       setExplorerTab('parking');
     }
 
-    const focusTarget = selectedSpotId ? SPOT_FOCUS_VIEWBOXES[selectedSpotId] : null;
-    animateViewBoxTo(focusTarget ?? FULL_SITEPLAN_VIEWBOX);
+    if (hasMeasuredStageRef.current) {
+      const focusTarget = selectedSpotId ? SPOT_FOCUS_VIEWBOXES[selectedSpotId] : null;
+      animateViewBoxTo(
+        focusTarget ? adaptFocusViewBox(focusTarget, curAspect) : getOverviewViewBox(curAspect)
+      );
+    }
     panelScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-  }, [selectedSpot, selectedSpotId]);
+  }, [selectedSpot, selectedSpotId, isMobileViewport, animateViewBoxTo, clearHoverImmediately]);
 
   const handleExplorerTabChange = (tab: ExplorerTab) => {
     setExplorerTab(tab);
@@ -415,17 +559,23 @@ export function CampusSitePlanGuide({
   const handleTapMainLodgeBuilding = () => {
     clearHoverImmediately();
     setExplorerTab('lodge');
+    if (isMobileViewport) {
+      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : prev));
+    }
     if (selectedSpot) {
       onClearSelection();
     }
-    animateViewBoxTo({ x: 180, y: 60, w: 680, h: 382.5 });
+    animateViewBoxTo(
+      adaptFocusViewBox({ x: 180, y: 60, w: 680, h: 382.5 }, activeAspectRef.current)
+    );
   };
 
   const handleZoomStep = (factor: number) => {
     clearHoverImmediately();
     const cur = viewBoxRef.current;
+    const aspect = activeAspectRef.current;
     const nextW = cur.w * factor;
-    const nextH = (nextW / FULL_SITEPLAN_VIEWBOX.w) * FULL_SITEPLAN_VIEWBOX.h;
+    const nextH = nextW / aspect;
     const cx = cur.x + cur.w / 2;
     const cy = cur.y + cur.h / 2;
     animateViewBoxTo({
@@ -438,11 +588,55 @@ export function CampusSitePlanGuide({
 
   const handleResetOverview = () => {
     clearHoverImmediately();
-    animateViewBoxTo(FULL_SITEPLAN_VIEWBOX);
+    animateViewBoxTo(homeViewBox);
   };
 
-  // Touch pinch-to-zoom & zoomed pan handlers on SVG stage
-  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleToggleMobileMapSize = () => {
+    clearHoverImmediately();
+    setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : 'expanded'));
+  };
+
+  const handleCycleMobileSheet = () => {
+    if (sheetSwipedRef.current) {
+      sheetSwipedRef.current = false;
+      return;
+    }
+    setMobileMapMode((prev) => {
+      if (prev === 'expanded') return 'balanced';
+      if (prev === 'balanced') return 'compact';
+      return 'balanced';
+    });
+  };
+
+  const handleSheetPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    sheetDragStartYRef.current = e.clientY;
+    sheetSwipedRef.current = false;
+  };
+
+  const handleSheetPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (sheetDragStartYRef.current === null) return;
+    const dy = e.clientY - sheetDragStartYRef.current;
+    sheetDragStartYRef.current = null;
+    if (Math.abs(dy) < 24) return;
+    sheetSwipedRef.current = true;
+    if (dy > 0) {
+      // Swipe down -> enlarge map
+      setMobileMapMode((prev) => (prev === 'compact' ? 'balanced' : 'expanded'));
+    } else {
+      // Swipe up -> enlarge list/detail panel
+      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : 'compact'));
+    }
+  };
+
+  const handleStageClickCapture = (e: React.MouseEvent<HTMLElement>) => {
+    if (!suppressNextClickRef.current) return;
+    suppressNextClickRef.current = false;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
+  // Touch pinch-to-zoom & single-finger pan handlers on SVG stage
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
     if (e.pointerType === 'touch') {
       clearHoverImmediately();
@@ -469,7 +663,11 @@ export function CampusSitePlanGuide({
         moved: true,
       };
       e.currentTarget.setPointerCapture(e.pointerId);
-    } else if (pts.length === 1 && viewBoxRef.current.w < FULL_SITEPLAN_VIEWBOX.w - 6) {
+    } else if (
+      pts.length === 1 &&
+      (viewBoxRef.current.w < FULL_SITEPLAN_VIEWBOX.w - 6 ||
+        viewBoxRef.current.h < FULL_SITEPLAN_VIEWBOX.h - 6)
+    ) {
       gestureRef.current = {
         mode: 'pan',
         startVb: viewBoxRef.current,
@@ -483,7 +681,7 @@ export function CampusSitePlanGuide({
     }
   };
 
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!pointersRef.current.has(e.pointerId)) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -493,6 +691,7 @@ export function CampusSitePlanGuide({
     if (rect.width === 0 || rect.height === 0) return;
 
     const g = gestureRef.current;
+    const aspect = activeAspectRef.current;
     if (g.mode === 'pinch' && pointersRef.current.size >= 2) {
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
@@ -503,16 +702,19 @@ export function CampusSitePlanGuide({
       const anchorRelX = (g.startMidX - rect.left) / rect.width;
       const anchorRelY = (g.startMidY - rect.top) / rect.height;
       const nextW = g.startVb.w * scale;
-      const nextH = (nextW / FULL_SITEPLAN_VIEWBOX.w) * FULL_SITEPLAN_VIEWBOX.h;
+      const nextH = nextW / aspect;
       const panDx = ((g.startMidX - midX) / rect.width) * nextW;
       const panDy = ((g.startMidY - midY) / rect.height) * nextH;
 
-      const next = clampViewBox({
-        x: g.startVb.x + anchorRelX * (g.startVb.w - nextW) + panDx,
-        y: g.startVb.y + anchorRelY * (g.startVb.h - nextH) + panDy,
-        w: nextW,
-        h: nextH,
-      });
+      const next = clampViewBoxForAspect(
+        {
+          x: g.startVb.x + anchorRelX * (g.startVb.w - nextW) + panDx,
+          y: g.startVb.y + anchorRelY * (g.startVb.h - nextH) + panDy,
+          w: nextW,
+          h: nextH,
+        },
+        aspect
+      );
       viewBoxRef.current = next;
       setViewBox(next);
     } else if (g.mode === 'pan' && pointersRef.current.size === 1) {
@@ -523,24 +725,35 @@ export function CampusSitePlanGuide({
       clearHoverImmediately();
       const svgDx = (dx / rect.width) * g.startVb.w;
       const svgDy = (dy / rect.height) * g.startVb.h;
-      const next = clampViewBox({
-        x: g.startVb.x - svgDx,
-        y: g.startVb.y - svgDy,
-        w: g.startVb.w,
-        h: g.startVb.h,
-      });
+      const next = clampViewBoxForAspect(
+        {
+          x: g.startVb.x - svgDx,
+          y: g.startVb.y - svgDy,
+          w: g.startVb.w,
+          h: g.startVb.h,
+        },
+        aspect
+      );
       viewBoxRef.current = next;
       setViewBox(next);
     }
   };
 
-  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleStagePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    const wasMoved = gestureRef.current.moved;
     pointersRef.current.delete(e.pointerId);
     if (pointersRef.current.size < 2 && gestureRef.current.mode === 'pinch') {
       gestureRef.current.mode = 'none';
     }
     if (pointersRef.current.size === 0) {
       gestureRef.current.mode = 'none';
+      gestureRef.current.moved = false;
+      if (wasMoved) {
+        suppressNextClickRef.current = true;
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 80);
+      }
     }
   };
 
@@ -580,8 +793,10 @@ export function CampusSitePlanGuide({
         ? '全園區共 6 處戶外烹煮／泡茶區'
         : selectedSpot.facility.title;
     }
-    return '點選地圖圖示或右側清單查看位置與實景';
-  }, [activeRoute, selectedSpot, isCookingVisible]);
+    return isMobileViewport
+      ? '單指滑動看全區 · 點選圖示看房型'
+      : '懸停或點選地圖圖示查看房型與實景';
+  }, [activeRoute, selectedSpot, isCookingVisible, isMobileViewport]);
 
   const renderDetachedRow = (room: GuestRoom) => {
     const cover = room.photos?.[0];
@@ -656,13 +871,14 @@ export function CampusSitePlanGuide({
   };
 
   return (
-    <div className="siteplan-layout">
+    <div className={`siteplan-layout is-mobile-${mobileMapMode}`}>
       {/* ==================== TOP (MOBILE) / LEFT (DESKTOP) PURE HAND-PAINTED SITE PLAN ==================== */}
       <div className="siteplan-stage-col">
         <section
           ref={stageRef}
           className="siteplan-stage"
           aria-label="拉拉山・侑德心悅與侑德園手繪園區導覽圖"
+          onClickCapture={handleStageClickCapture}
           onPointerDown={handleStagePointerDown}
           onPointerMove={handleStagePointerMove}
           onPointerUp={handleStagePointerUp}
@@ -672,7 +888,7 @@ export function CampusSitePlanGuide({
           <svg
             ref={svgRef}
             viewBox={`${viewBox.x.toFixed(1)} ${viewBox.y.toFixed(1)} ${viewBox.w.toFixed(1)} ${viewBox.h.toFixed(1)}`}
-            className={`siteplan-svg ${isZoomed ? 'is-pannable' : ''}`}
+            className={`siteplan-svg ${isPannable ? 'is-pannable' : ''}`}
             preserveAspectRatio="xMidYMid meet"
             role="img"
             aria-label="拉拉山・侑德心悅與侑德園手繪園區座落圖"
@@ -824,7 +1040,7 @@ export function CampusSitePlanGuide({
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && triggerParkingById(pad.id)}
                   onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
                   onPointerLeave={scheduleHoverClose}
-                  onFocus={() => openHoverSpot(hoverPayload)}
+                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
                   onBlur={scheduleHoverClose}
                 >
                   {isDirectSelected && (
@@ -856,22 +1072,22 @@ export function CampusSitePlanGuide({
 
                   {/* Unified Idle Minimal P Pin (automatically hides when spotlight is active) */}
                   {!hasSpotlight && (
-                    <g
-                      transform={`translate(${pad.pinX}, ${pad.pinY})`}
-                      filter="url(#sp-pin-shadow)"
-                    >
-                      <g className={`siteplan-idle-pin is-parking ${isHovered ? 'is-hovered' : ''}`}>
-                        <circle className="siteplan-idle-pin-bg" r="9.4" />
-                        <text
-                          x="0"
-                          y="3.5"
-                          textAnchor="middle"
-                          className="siteplan-idle-pin-p"
-                          fontSize="10"
-                          fontWeight="700"
-                        >
-                          P
-                        </text>
+                    <g transform={`translate(${pad.pinX}, ${pad.pinY})`}>
+                      <circle r="22" fill="transparent" />
+                      <g filter="url(#sp-pin-shadow)">
+                        <g className={`siteplan-idle-pin is-parking ${isHovered ? 'is-hovered' : ''}`}>
+                          <circle className="siteplan-idle-pin-bg" r="9.4" />
+                          <text
+                            x="0"
+                            y="3.5"
+                            textAnchor="middle"
+                            className="siteplan-idle-pin-p"
+                            fontSize="10"
+                            fontWeight="700"
+                          >
+                            P
+                          </text>
+                        </g>
                       </g>
                     </g>
                   )}
@@ -912,7 +1128,7 @@ export function CampusSitePlanGuide({
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onActivate()}
                   onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
                   onPointerLeave={scheduleHoverClose}
-                  onFocus={() => openHoverSpot(hoverPayload)}
+                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
                   onBlur={scheduleHoverClose}
                 >
                   {isSelected && (
@@ -949,13 +1165,13 @@ export function CampusSitePlanGuide({
 
                   {/* Unified Proposal B Minimal Icon Pin (visible at rest; hides once spotlight opens) */}
                   {!hasSpotlight && (
-                    <g
-                      transform={`translate(${spot.beaconX}, ${spot.beaconY})`}
-                      filter="url(#sp-pin-shadow)"
-                    >
-                      <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
-                        <circle className="siteplan-idle-pin-bg" r="10.2" />
-                        {renderUnifiedPinIcon(spot.icon)}
+                    <g transform={`translate(${spot.beaconX}, ${spot.beaconY})`}>
+                      <circle r="22" fill="transparent" />
+                      <g filter="url(#sp-pin-shadow)">
+                        <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
+                          <circle className="siteplan-idle-pin-bg" r="10.2" />
+                          {renderUnifiedPinIcon(spot.icon)}
+                        </g>
                       </g>
                     </g>
                   )}
@@ -998,7 +1214,7 @@ export function CampusSitePlanGuide({
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleTapMainLodgeBuilding()}
                   onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(MAIN_LODGE_PIN)}
                   onPointerLeave={scheduleHoverClose}
-                  onFocus={() => openHoverSpot(MAIN_LODGE_PIN)}
+                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(MAIN_LODGE_PIN)}
                   onBlur={scheduleHoverClose}
                 >
                   <polygon
@@ -1012,13 +1228,13 @@ export function CampusSitePlanGuide({
 
                   {/* Unified Matching Minimal Building Pin (same calm warm-ivory & sumi-ink style as all cabins!) */}
                   {!hasSpotlight && (
-                    <g
-                      transform={`translate(${MAIN_LODGE_PIN.x}, ${MAIN_LODGE_PIN.y})`}
-                      filter="url(#sp-pin-shadow)"
-                    >
-                      <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
-                        <circle className="siteplan-idle-pin-bg" r="10.2" />
-                        {renderUnifiedPinIcon('lodge')}
+                    <g transform={`translate(${MAIN_LODGE_PIN.x}, ${MAIN_LODGE_PIN.y})`}>
+                      <circle r="22" fill="transparent" />
+                      <g filter="url(#sp-pin-shadow)">
+                        <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
+                          <circle className="siteplan-idle-pin-bg" r="10.2" />
+                          {renderUnifiedPinIcon('lodge')}
+                        </g>
                       </g>
                     </g>
                   )}
@@ -1334,7 +1550,7 @@ export function CampusSitePlanGuide({
           </div>
 
           <div className="siteplan-context-actions">
-            {isZoomed && (
+            {isViewModified && (
               <button
                 type="button"
                 className="siteplan-context-reset"
@@ -1344,6 +1560,26 @@ export function CampusSitePlanGuide({
                 <span>重設視角</span>
               </button>
             )}
+
+            <button
+              type="button"
+              className="siteplan-mobile-size-btn"
+              aria-label={mobileMapMode === 'expanded' ? '縮小地圖回到標準比例' : '放大園區地圖畫布'}
+              aria-pressed={mobileMapMode === 'expanded'}
+              onClick={handleToggleMobileMapSize}
+            >
+              {mobileMapMode === 'expanded' ? (
+                <>
+                  <Minimize2 size={12} aria-hidden="true" />
+                  <span>縮小地圖</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 size={12} aria-hidden="true" />
+                  <span>放大地圖</span>
+                </>
+              )}
+            </button>
 
             <div className="siteplan-context-zoom" role="group" aria-label="縮放園區導覽圖">
               <button
@@ -1372,6 +1608,41 @@ export function CampusSitePlanGuide({
         className="siteplan-panel"
         aria-label={selectedSpot ? '選取點位詳細資訊' : '分區與房型瀏覽'}
       >
+        <button
+          type="button"
+          className="siteplan-sheet-handle"
+          aria-label={
+            mobileMapMode === 'expanded'
+              ? '展開下方房型清單'
+              : mobileMapMode === 'balanced'
+                ? '放大下方清單高度'
+                : '還原大畫布地圖高度'
+          }
+          onClick={handleCycleMobileSheet}
+          onPointerDown={handleSheetPointerDown}
+          onPointerUp={handleSheetPointerUp}
+        >
+          <span className="siteplan-sheet-pill" aria-hidden="true" />
+          <span className="siteplan-sheet-label">
+            {mobileMapMode === 'expanded' ? (
+              <>
+                <ChevronUp size={12} aria-hidden="true" />
+                <span>展開清單</span>
+              </>
+            ) : mobileMapMode === 'compact' ? (
+              <>
+                <ChevronDown size={12} aria-hidden="true" />
+                <span>還原大地圖</span>
+              </>
+            ) : (
+              <>
+                <ChevronUp size={12} aria-hidden="true" />
+                <span>調整高度</span>
+              </>
+            )}
+          </span>
+        </button>
+
         {selectedSpot && detailMeta && shareInfo ? (
           <div className="siteplan-detail-wrap" ref={panelScrollRef}>
             <div className="siteplan-detail-bar">

@@ -57,12 +57,18 @@ body,
 
 button {
   font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, select, input, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
 }
 
 button:focus-visible,
 a:focus-visible,
 select:focus-visible,
-input:focus-visible {
+input:focus-visible,
+.guide-room-media:focus-visible {
   outline: 2px solid var(--focus-amber-ink);
   outline-offset: 2px;
 }
@@ -1999,6 +2005,11 @@ dialog.guide-lightbox-dialog::backdrop {
   background-color: var(--focus-amber-soft);
 }
 
+.siteplan-mobile-size-btn,
+.siteplan-sheet-handle {
+  display: none;
+}
+
 .siteplan-context-zoom {
   display: inline-flex;
   align-items: center;
@@ -2030,7 +2041,15 @@ dialog.guide-lightbox-dialog::backdrop {
 .siteplan-hit,
 .siteplan-poly-hit {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: opacity 150ms var(--ease-out);
+}
+
+/* Suppress browser default black focus rectangle on SVG <g tabindex="0"> clicks/taps;
+   keyboard :focus-visible receives high-contrast vermilion building contour + pin ring instead */
+.siteplan-hit:focus,
+.siteplan-poly-hit:focus {
+  outline: none;
 }
 
 .siteplan-hit:hover:not(.is-selected) .siteplan-bldg-poly {
@@ -2045,10 +2064,11 @@ dialog.guide-lightbox-dialog::backdrop {
   stroke-width: 1.5;
 }
 
-.siteplan-hit:focus-visible,
-.siteplan-poly-hit:focus-visible {
-  outline: 2px solid var(--focus-amber);
-  outline-offset: 2px;
+.siteplan-hit:focus-visible .siteplan-bldg-poly,
+.siteplan-hit:focus-visible .siteplan-poly-hit {
+  fill: rgba(201, 59, 43, 0.14);
+  stroke: var(--focus-amber);
+  stroke-width: 2.6;
 }
 
 .siteplan-idle-pin {
@@ -3456,7 +3476,7 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 }
 
-/* ==================== NARROW / MOBILE VERTICAL SPLIT (TOP PURE MAP + BOTTOM PANEL) ==================== */
+/* ==================== NARROW / MOBILE VERTICAL SPLIT (PROPOSAL A: BIG CANVAS + RESIZABLE DRAWER) ==================== */
 @media (max-width: 859px) {
   .guide-main {
     flex-direction: column;
@@ -3475,25 +3495,119 @@ dialog.guide-lightbox-dialog::backdrop {
   .siteplan-stage {
     flex: none;
     inline-size: 100%;
+    aspect-ratio: auto;
+    block-size: clamp(300px, 46dvh, 410px);
+    max-block-size: none;
+  }
+
+  .siteplan-layout.is-mobile-expanded .siteplan-stage {
+    block-size: clamp(440px, 68dvh, 640px);
+  }
+
+  .siteplan-layout.is-mobile-compact .siteplan-stage {
     aspect-ratio: 16 / 9;
     block-size: auto;
-    max-block-size: 38dvh;
+    max-block-size: 28dvh;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .siteplan-stage {
+      transition: block-size 240ms var(--ease-out);
+    }
+  }
+
+  .siteplan-idle-pin {
+    transform: scale(1.14);
+  }
+
+  .siteplan-idle-pin.is-hovered,
+  .siteplan-hit:hover .siteplan-idle-pin,
+  .siteplan-hit:focus-visible .siteplan-idle-pin {
+    transform: scale(1.26);
   }
 
   .siteplan-context-bar {
-    min-block-size: 32px;
+    min-block-size: 34px;
     padding: 4px 12px;
-    font-size: 0.73rem;
+    font-size: 0.72rem;
   }
 
   .siteplan-context-zoom {
     display: none;
   }
 
+  .siteplan-mobile-size-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color 140ms var(--ease-out),
+      border-color 140ms var(--ease-out),
+      color 140ms var(--ease-out);
+  }
+
+  .siteplan-mobile-size-btn[aria-pressed='true'] {
+    border-color: var(--focus-amber);
+    background-color: var(--focus-amber-soft);
+    color: var(--focus-amber-ink);
+  }
+
   .siteplan-panel {
     flex: 1;
     inline-size: 100%;
     border-inline-start: none;
+  }
+
+  /* Tactile Google-Maps-style drawer resize handle (tap or vertical swipe) */
+  .siteplan-sheet-handle {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 28px;
+    padding: 4px 14px 3px;
+    border: none;
+    border-block-end: 1px solid rgba(230, 226, 217, 0.7);
+    background-color: #fffefb;
+    color: var(--ink-muted);
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  .siteplan-sheet-handle:active {
+    background-color: var(--bg-subtle);
+  }
+
+  .siteplan-sheet-pill {
+    inline-size: 34px;
+    block-size: 3.5px;
+    border-radius: 999px;
+    background-color: #cbc4b7;
+  }
+
+  .siteplan-sheet-label {
+    position: absolute;
+    inset-inline-end: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
   }
 
   .guide-sheet {
@@ -3666,6 +3780,13 @@ dialog.guide-lightbox-dialog::backdrop {
     min-block-size: 44px;
   }
 
+  .siteplan-mobile-size-btn::after,
+  .siteplan-sheet-handle::after {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+  }
+
   .siteplan-floorplan-cell {
     min-block-size: 36px;
   }
@@ -3677,6 +3798,7 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 @media (forced-colors: active) {
+  .siteplan-hit:focus-visible,
   .siteplan-room-cell.is-selected,
   .siteplan-floorplan-cell.is-selected,
   .guide-room-card.is-selected,
