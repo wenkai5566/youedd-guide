@@ -417,37 +417,37 @@ export const COOKING_SPOT_MARKERS: CookingSpotMarker[] = [
   { id: 'cook-lower-right', label: '景觀木屋東側烹煮區', x: 588, y: 392 },
 ];
 
-/** Gentle focus viewBoxes (max ~1.4x zoom to preserve crisp illustration lines without over-scaling) */
+/** Gentle focus viewBoxes centered cleanly on each building/spot (max ~1.5x zoom to preserve crisp illustration lines) */
 export const SPOT_FOCUS_VIEWBOXES: Record<string, ViewBoxRect> = {
-  // Main Lodge rooms linked to Upper Main Parking (A, A1, B, B1, C, D, E, F)
-  'room-a': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-a1': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-b': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-b1': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-c': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-d': { x: 24, y: 68, w: 760, h: 427.5 },
-  'room-e': { x: 24, y: 62, w: 760, h: 427.5 },
-  'room-f': { x: 24, y: 62, w: 760, h: 427.5 },
+  // Main Lodge front rooms centered cleanly on the 3-story building (x ≈ 538)
+  'room-a': { x: 190, y: 76, w: 680, h: 382.5 },
+  'room-b': { x: 190, y: 76, w: 680, h: 382.5 },
+  'room-c': { x: 190, y: 72, w: 680, h: 382.5 },
+  'room-d': { x: 190, y: 72, w: 680, h: 382.5 },
+  'room-e': { x: 190, y: 66, w: 680, h: 382.5 },
+  'room-f': { x: 190, y: 66, w: 680, h: 382.5 },
 
-  // Main Lodge rear rooms eligible for Rear High Parking (C1, D1, E1) — frames north forest & rear parking cleanly
-  'room-c1': { x: 210, y: 42, w: 680, h: 382.5 },
-  'room-d1': { x: 210, y: 42, w: 680, h: 382.5 },
-  'room-e1': { x: 210, y: 42, w: 680, h: 382.5 },
+  // Main Lodge rear rooms centered on the north roof edge & forest sightline
+  'room-a1': { x: 190, y: 52, w: 680, h: 382.5 },
+  'room-b1': { x: 190, y: 52, w: 680, h: 382.5 },
+  'room-c1': { x: 190, y: 46, w: 680, h: 382.5 },
+  'room-d1': { x: 190, y: 46, w: 680, h: 382.5 },
+  'room-e1': { x: 190, y: 46, w: 680, h: 382.5 },
 
   // Upper Detached Units
-  'room-villa-10': { x: 0, y: 98, w: 660, h: 371.25 },
-  'room-cabin-24': { x: 20, y: 98, w: 660, h: 371.25 },
+  'room-villa-10': { x: 36, y: 98, w: 620, h: 348.75 },
+  'room-cabin-24': { x: 120, y: 98, w: 620, h: 348.75 },
 
   // Lower View Cabins directly under Grand Viewing Deck
-  'room-cabin-4-2r': { x: 110, y: 152, w: 640, h: 360 },
-  'room-cabin-view-4': { x: 130, y: 152, w: 640, h: 360 },
+  'room-cabin-4-2r': { x: 120, y: 152, w: 620, h: 348.75 },
+  'room-cabin-view-4': { x: 204, y: 152, w: 620, h: 348.75 },
 
   // Public Facilities
   dining: { x: 300, y: 82, w: 660, h: 371.25 },
   deck: { x: 150, y: 126, w: 660, h: 371.25 },
   'cook-areas': { x: 40, y: 76, w: 880, h: 495 },
 
-  // Parking Lots
+  // Parking Lots (shown when user selects a parking spot or clicks 建議停車)
   'parking-main': { x: 0, y: 112, w: 640, h: 360 },
   'parking-lower': { x: 80, y: 164, w: 640, h: 360 },
   'parking-rear': { x: 300, y: 52, w: 660, h: 371.25 },

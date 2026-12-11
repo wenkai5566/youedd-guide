@@ -2052,18 +2052,8 @@ dialog.guide-lightbox-dialog::backdrop {
   outline: none;
 }
 
-.siteplan-hit:hover:not(.is-selected) .siteplan-bldg-poly {
-  fill: rgba(201, 59, 43, 0.08);
-  stroke: rgba(201, 59, 43, 0.72);
-  stroke-width: 1.7;
-}
-
-.siteplan-hit:hover:not(.is-selected) .siteplan-poly-hit:not(.is-active-pad) {
-  fill: rgba(201, 59, 43, 0.08);
-  stroke: rgba(201, 59, 43, 0.65);
-  stroke-width: 1.5;
-}
-
+/* Hover relies on unified Proposal B pin scale/color + editorial hover card (no hard polygon box);
+   keyboard :focus-visible retains a >=3:1 vermilion contour for WCAG 2.4.7 / 1.4.11 */
 .siteplan-hit:focus-visible .siteplan-bldg-poly,
 .siteplan-hit:focus-visible .siteplan-poly-hit {
   fill: rgba(201, 59, 43, 0.14);
@@ -2114,6 +2104,61 @@ dialog.guide-lightbox-dialog::backdrop {
 .siteplan-hit:hover .siteplan-idle-pin-p,
 .siteplan-hit:focus-visible .siteplan-idle-pin-p {
   fill: var(--focus-amber);
+}
+
+/* Scheme 2: Minimal Editorial Floating Nameplate Pill on Selected Spot */
+.siteplan-focus-pill {
+  position: absolute;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: rgba(255, 253, 248, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(214, 207, 194, 0.92);
+  box-shadow:
+    0 8px 22px rgba(18, 22, 20, 0.2),
+    0 2px 6px rgba(18, 22, 20, 0.1);
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -100%);
+}
+
+.siteplan-focus-pill.is-below {
+  transform: translate(-50%, 0);
+}
+
+.siteplan-focus-pill-arrow {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: -4.5px;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-start: -4px;
+  background-color: rgba(255, 253, 248, 0.96);
+  border-inline-end: 1px solid rgba(214, 207, 194, 0.92);
+  border-block-end: 1px solid rgba(214, 207, 194, 0.92);
+  pointer-events: none;
+}
+
+.siteplan-focus-pill.is-below .siteplan-focus-pill-arrow {
+  inset-block-end: auto;
+  inset-block-start: -4.5px;
+  border-inline-end: none;
+  border-block-end: none;
+  border-inline-start: 1px solid rgba(214, 207, 194, 0.92);
+  border-block-start: 1px solid rgba(214, 207, 194, 0.92);
+}
+
+.siteplan-focus-pill-text {
+  color: var(--ink-primary);
 }
 
 /* Custom Japanese Warm-Paper Editorial Hover Card (Non-native tooltip, WCAG 1.4.13 compliant) */
@@ -2224,8 +2269,9 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .siteplan-focus-pill,
   .siteplan-hover-card {
-    animation: siteplanHoverIn 140ms var(--ease-out) both;
+    animation: siteplanHoverIn 150ms var(--ease-out) both;
   }
 
   .siteplan-route-dash {
@@ -2516,6 +2562,121 @@ dialog.guide-lightbox-dialog::backdrop {
   letter-spacing: 0.03em;
 }
 
+.siteplan-list-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.siteplan-dir-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.siteplan-dir-badge.is-front {
+  background-color: #f8efe1;
+  color: #8a5d28;
+}
+
+.siteplan-dir-badge.is-rear {
+  background-color: #e7f1e8;
+  color: #2e5d3f;
+}
+
+.siteplan-conn-hint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.siteplan-lodge-unified {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.siteplan-lodge-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block-end: 2px;
+}
+
+.siteplan-lodge-filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.siteplan-lodge-filter-btn {
+  flex-shrink: 0;
+  min-block-size: 30px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: #faf8f4;
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 130ms var(--ease-out),
+    border-color 130ms var(--ease-out),
+    color 130ms var(--ease-out);
+}
+
+.siteplan-lodge-filter-btn:hover:not(.is-active) {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.siteplan-lodge-filter-btn.is-active {
+  background-color: var(--brand-forest);
+  border-color: var(--brand-forest);
+  color: #ffffff;
+}
+
+.siteplan-lodge-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.siteplan-lodge-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.siteplan-lodge-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 6px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.siteplan-lodge-group-head strong {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--brand-forest);
+  letter-spacing: 0.02em;
+}
+
+.siteplan-lodge-group-head span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
 .siteplan-list-title {
   font-size: 0.9rem;
   font-weight: 700;
@@ -2633,6 +2794,19 @@ dialog.guide-lightbox-dialog::backdrop {
   border-block-end: 1px solid var(--border-subtle);
 }
 
+.siteplan-detail-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.siteplan-detail-drag-pill,
+.siteplan-mobile-map-btn,
+.siteplan-mobile-drawer-backdrop,
+.siteplan-mobile-reopen-btn {
+  display: none;
+}
+
 .siteplan-back-btn {
   display: inline-flex;
   align-items: center;
@@ -2682,10 +2856,10 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .siteplan-detail-title-block {
-  padding: 14px 18px 4px;
+  padding: 12px 18px 2px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .siteplan-detail-eyebrow {
@@ -2704,16 +2878,64 @@ dialog.guide-lightbox-dialog::backdrop {
   text-wrap: balance;
 }
 
-/* Embedded Top-Down 2-Row Architectural Floor Plan (North Rear Forest vs South Front Valley — Off-Map!) */
+/* Embedded Top-Down 2-Row Architectural Floor Plan (Placed below room photos, with 3F/2F/1F switcher) */
 .siteplan-floorplan {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin: 10px 18px 2px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  gap: 6px;
+  margin: 0 18px 22px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
   background-color: #faf9f6;
   border: 1px solid var(--border-subtle);
+}
+
+.siteplan-floorplan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-end: 6px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.siteplan-floorplan-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.siteplan-floorplan-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background-color: var(--bg-subtle);
+}
+
+.siteplan-floorplan-tab {
+  min-block-size: 24px;
+  padding: 2px 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.siteplan-floorplan-tab:hover:not(.is-active) {
+  color: var(--ink-primary);
+}
+
+.siteplan-floorplan-tab.is-active {
+  background-color: var(--bg-surface);
+  color: var(--focus-amber-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(24, 30, 26, 0.08);
 }
 
 .siteplan-floorplan-dir {
@@ -2743,9 +2965,9 @@ dialog.guide-lightbox-dialog::backdrop {
   align-items: baseline;
   justify-content: center;
   gap: 5px;
-  min-block-size: 32px;
+  min-block-size: 34px;
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--ink-primary);
@@ -2764,6 +2986,7 @@ dialog.guide-lightbox-dialog::backdrop {
 .siteplan-floorplan-cell span {
   font-size: 0.68rem;
   color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .siteplan-floorplan-cell:hover:not(.is-selected) {
@@ -2778,7 +3001,7 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 .siteplan-floorplan-cell.is-selected span {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .siteplan-floorplan-links {
@@ -3483,6 +3706,7 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .siteplan-layout {
+    position: relative;
     flex-direction: column;
   }
 
@@ -3526,6 +3750,11 @@ dialog.guide-lightbox-dialog::backdrop {
     transform: scale(1.26);
   }
 
+  .siteplan-focus-pill {
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
   .siteplan-context-bar {
     min-block-size: 34px;
     padding: 4px 12px;
@@ -3566,6 +3795,146 @@ dialog.guide-lightbox-dialog::backdrop {
     flex: 1;
     inline-size: 100%;
     border-inline-start: none;
+  }
+
+  /* ==================== MOBILE OPTION 2: AIRBNB-STYLE NEAR-FULLSCREEN DETAIL DRAWER ==================== */
+  .siteplan-layout.is-mobile-drawer-open .siteplan-stage-col {
+    flex: 1;
+    min-block-size: 0;
+    border-block-end: none;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-stage {
+    flex: 1;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-size-btn {
+    display: none;
+  }
+
+  .siteplan-mobile-drawer-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto 0;
+    inline-size: 100%;
+    block-size: 18%;
+    z-index: 15;
+    padding: 0;
+    border: none;
+    background: linear-gradient(180deg, rgba(16, 20, 18, 0.08), rgba(16, 20, 18, 0.24));
+    cursor: pointer;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-panel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 87%;
+    max-block-size: calc(100% - 48px);
+    z-index: 20;
+    border-radius: 18px 18px 0 0;
+    border-block-start: 1px solid var(--border-strong);
+    box-shadow: 0 -12px 32px rgba(20, 24, 21, 0.2);
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .siteplan-layout.is-mobile-drawer-open .siteplan-panel {
+      transition: transform 280ms var(--ease-out);
+    }
+  }
+
+  .siteplan-layout.is-mobile-drawer-open.is-mobile-peeking-map .siteplan-panel {
+    transform: translateY(104%);
+    pointer-events: none;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-detail-bar {
+    padding: 15px 12px 8px;
+    border-radius: 18px 18px 0 0;
+    touch-action: pan-x;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-detail-drag-pill {
+    display: block;
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    inline-size: 36px;
+    block-size: 4px;
+    border-radius: 999px;
+    background-color: #cbc4b7;
+    pointer-events: none;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 32px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-page);
+    color: var(--brand-forest);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-map-btn:active {
+    background-color: var(--bg-subtle);
+  }
+
+  .siteplan-mobile-reopen-btn {
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-end: max(14px, env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 16;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 42px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-forest);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(18, 24, 20, 0.28);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .siteplan-mobile-reopen-btn:active {
+    transform: translateX(-50%) scale(0.98);
+  }
+
+  /* Map-first split when user selects a parking lot or clicks 建議停車 on mobile */
+  .siteplan-layout.is-mobile-parking-focus .siteplan-stage-col {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .siteplan-layout.is-mobile-parking-focus .siteplan-stage {
+    flex: 1;
+    block-size: auto;
+    min-block-size: 240px;
+  }
+
+  .siteplan-layout.is-mobile-parking-focus .siteplan-mobile-size-btn {
+    display: none;
+  }
+
+  .siteplan-layout.is-mobile-parking-focus .siteplan-panel {
+    flex: 0 0 auto;
+    max-block-size: 42dvh;
   }
 
   /* Tactile Google-Maps-style drawer resize handle (tap or vertical swipe) */
