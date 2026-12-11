@@ -7,7 +7,6 @@ import {
   Compass,
   Flame,
   Footprints,
-  Link2,
   MapPin,
   Maximize2,
   Minus,
@@ -1864,107 +1863,168 @@ export function CampusSitePlanGuide({
               inline
             />
 
-            {/* Main Lodge Top-Down Floor Plan with 3F / 2F / 1F Switcher */}
-            {activeLodgeHighlight && activeFloorRow && selectedRoomId && (
-              <div
-                className="siteplan-floorplan"
-                aria-label={`本館 ${activeFloorRow.floor} 平面位置`}
-              >
-                <div className="siteplan-floorplan-head">
-                  <span className="siteplan-floorplan-title">平面位置</span>
-                  <div className="siteplan-floorplan-tabs" role="group" aria-label="切換樓層">
-                    {LODGE_ALL_FLOORS.map((fl) => {
-                      const isCurrentFloor = fl.floor === activeFloorRow.floor;
-                      return (
-                        <button
-                          key={fl.floor}
-                          type="button"
-                          className={`siteplan-floorplan-tab ${isCurrentFloor ? 'is-active' : ''}`}
-                          aria-pressed={isCurrentFloor}
-                          onClick={() =>
-                            setDetailFloorOverride({ roomId: selectedRoomId, floor: fl.floor })
-                          }
+            {/* Main Lodge Architectural Floor Plan (Monochrome Option C — only selected room is colored) */}
+            {activeLodgeHighlight && activeFloorRow && selectedRoomId && (() => {
+              const frontLeft = activeFloorRow.frontRooms[0] ?? null;
+              const frontRight = activeFloorRow.frontRooms[1] ?? null;
+              const rearLeft = activeFloorRow.rearRooms[0] ?? null;
+              const rearRight = activeFloorRow.rearRooms[1] ?? null;
+              const hasLeftConn = Boolean(
+                frontLeft &&
+                  rearLeft &&
+                  activeFloorRow.connectingCodes.some(
+                    ([f, r]) => f === frontLeft.code && r === rearLeft.code
+                  )
+              );
+              const hasRightConn = Boolean(
+                frontRight &&
+                  rearRight &&
+                  activeFloorRow.connectingCodes.some(
+                    ([f, r]) => f === frontRight.code && r === rearRight.code
+                  )
+              );
+              const leftConnActive = Boolean(
+                hasLeftConn &&
+                  (selectedRoom?.code === frontLeft?.code ||
+                    selectedRoom?.code === rearLeft?.code)
+              );
+              const rightConnActive = Boolean(
+                hasRightConn &&
+                  (selectedRoom?.code === frontRight?.code ||
+                    selectedRoom?.code === rearRight?.code)
+              );
+              const hasRightBalcony = frontRight?.code === 'F';
+
+              const renderPlanRoom = (
+                rm: { code: string; capLabel: string; sub: string } | null,
+                slotClass: string
+              ) => {
+                if (!rm) {
+                  return (
+                    <div className={`siteplan-fp-void ${slotClass}`} aria-hidden="true">
+                      <span>—</span>
+                    </div>
+                  );
+                }
+                const room = roomsByCode.get(rm.code);
+                const isSel = selectedRoom?.code === rm.code;
+                return (
+                  <button
+                    key={rm.code}
+                    type="button"
+                    className={`siteplan-fp-room ${slotClass} ${isSel ? 'is-selected' : ''}`}
+                    aria-pressed={isSel}
+                    onClick={() => triggerRoomByCode(rm.code)}
+                  >
+                    <strong className="siteplan-fp-code">{rm.code}</strong>
+                    <span className="siteplan-fp-meta">
+                      {rm.capLabel}
+                      {room ? ` · $${room.standardRate.toLocaleString()}` : ''}
+                    </span>
+                  </button>
+                );
+              };
+
+              return (
+                <div className="siteplan-floorplan">
+                  <div className="siteplan-floorplan-head">
+                    <div className="siteplan-floorplan-title-wrap">
+                      <h3 className="siteplan-floorplan-title">平面位置</h3>
+                      <span className="siteplan-floorplan-sub">{activeFloorRow.accessShort}</span>
+                    </div>
+                    <div className="siteplan-floorplan-tabs" role="group" aria-label="切換樓層">
+                      {LODGE_ALL_FLOORS.map((fl) => {
+                        const isCurrentFloor = fl.floor === activeFloorRow.floor;
+                        return (
+                          <button
+                            key={fl.floor}
+                            type="button"
+                            className={`siteplan-floorplan-tab ${isCurrentFloor ? 'is-active' : ''}`}
+                            aria-pressed={isCurrentFloor}
+                            onClick={() =>
+                              setDetailFloorOverride({ roomId: selectedRoomId, floor: fl.floor })
+                            }
+                          >
+                            {fl.floor}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="siteplan-floorplan-dir is-north" aria-hidden="true">
+                    ▲ 面樹林
+                  </div>
+
+                  <div className="siteplan-fp-building">
+                    {/* Left Wing */}
+                    <div className="siteplan-fp-wing is-left">
+                      {renderPlanRoom(rearLeft, 'is-rear')}
+                      {hasLeftConn && (
+                        <span
+                          className={`siteplan-fp-conn ${leftConnActive ? 'is-active' : ''}`}
+                          aria-hidden="true"
                         >
-                          {fl.floor}
-                        </button>
-                      );
-                    })}
+                          連通
+                        </span>
+                      )}
+                      {renderPlanRoom(frontLeft, 'is-front')}
+                    </div>
+
+                    {/* Central Stairwell Core with architectural doorway gaps */}
+                    <div
+                      className={`siteplan-fp-core ${rearRight ? 'has-rear-right' : ''}`}
+                      aria-hidden="true"
+                    >
+                      <span className="siteplan-fp-door is-tl" />
+                      <span className="siteplan-fp-door is-bl" />
+                      {rearRight && <span className="siteplan-fp-door is-tr" />}
+                      <span className="siteplan-fp-door is-br" />
+                      <svg
+                        viewBox="0 0 24 20"
+                        width="20"
+                        height="16"
+                        className="siteplan-fp-stair-icon"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 16 H8 V12 H13 V8 H18 V4 H21"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="square"
+                        />
+                      </svg>
+                      <span>樓梯</span>
+                    </div>
+
+                    {/* Right Wing */}
+                    <div className="siteplan-fp-wing is-right">
+                      {renderPlanRoom(rearRight, 'is-rear')}
+                      {hasRightConn && (
+                        <span
+                          className={`siteplan-fp-conn ${rightConnActive ? 'is-active' : ''}`}
+                          aria-hidden="true"
+                        >
+                          連通
+                        </span>
+                      )}
+                      {renderPlanRoom(frontRight, 'is-front')}
+                    </div>
+                  </div>
+
+                  {hasRightBalcony && (
+                    <div className="siteplan-fp-balcony-row" aria-hidden="true">
+                      <div className="siteplan-fp-balcony">陽台</div>
+                    </div>
+                  )}
+
+                  <div className="siteplan-floorplan-dir is-south" aria-hidden="true">
+                    ▼ 面山谷
                   </div>
                 </div>
-
-                <div className="siteplan-floorplan-dir is-north">
-                  ▲ 後排・面樹林
-                </div>
-
-                <div
-                  className={`siteplan-floorplan-row ${activeFloorRow.rearRooms.length === 1 ? 'is-single' : ''}`}
-                >
-                  {activeFloorRow.rearRooms.map((rm) => {
-                    const room = roomsByCode.get(rm.code);
-                    const isSel = selectedRoom?.code === rm.code;
-                    return (
-                      <button
-                        key={rm.code}
-                        type="button"
-                        className={`siteplan-floorplan-cell ${isSel ? 'is-selected' : ''}`}
-                        aria-pressed={isSel}
-                        onClick={() => triggerRoomByCode(rm.code)}
-                      >
-                        <strong>{rm.code}</strong>
-                        <span>
-                          {rm.capLabel}
-                          {room ? ` · $${room.standardRate.toLocaleString()}` : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="siteplan-floorplan-links" aria-hidden="true">
-                  {activeFloorRow.frontRooms.map((frontRm, idx) => {
-                    const hasConn = activeFloorRow.connectingCodes.some(
-                      ([f]) => f === frontRm.code
-                    );
-                    return (
-                      <span key={idx} className="siteplan-floorplan-link-slot">
-                        {hasConn ? (
-                          <>
-                            <Link2 size={10} />
-                            <span>連通</span>
-                          </>
-                        ) : null}
-                      </span>
-                    );
-                  })}
-                </div>
-
-                <div className="siteplan-floorplan-row">
-                  {activeFloorRow.frontRooms.map((rm) => {
-                    const room = roomsByCode.get(rm.code);
-                    const isSel = selectedRoom?.code === rm.code;
-                    return (
-                      <button
-                        key={rm.code}
-                        type="button"
-                        className={`siteplan-floorplan-cell ${isSel ? 'is-selected' : ''}`}
-                        aria-pressed={isSel}
-                        onClick={() => triggerRoomByCode(rm.code)}
-                      >
-                        <strong>{rm.code}</strong>
-                        <span>
-                          {rm.capLabel}
-                          {room ? ` · $${room.standardRate.toLocaleString()}` : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="siteplan-floorplan-dir is-south">
-                  ▼ 前排・面山谷
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         ) : (
           <div className="siteplan-explorer">

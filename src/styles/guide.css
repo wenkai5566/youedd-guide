@@ -2846,13 +2846,13 @@ dialog.guide-lightbox-dialog::backdrop {
   text-wrap: balance;
 }
 
-/* Embedded Top-Down 2-Row Architectural Floor Plan (Placed below room photos, with 3F/2F/1F switcher) */
+/* Embedded Monochrome Architectural Hotel Floor Plan (Option C — only selected room has color) */
 .siteplan-floorplan {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin: 0 18px 22px;
-  padding: 11px 12px;
+  padding: 12px 13px;
   border-radius: var(--radius-md);
   background-color: #faf9f6;
   border: 1px solid var(--border-subtle);
@@ -2863,14 +2863,28 @@ dialog.guide-lightbox-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-block-end: 6px;
+  padding-block-end: 8px;
   border-block-end: 1px solid var(--border-subtle);
 }
 
+.siteplan-floorplan-title-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-inline-size: 0;
+}
+
 .siteplan-floorplan-title {
-  font-size: 0.76rem;
+  margin: 0;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-primary);
+}
+
+.siteplan-floorplan-sub {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .siteplan-floorplan-tabs {
@@ -2901,92 +2915,222 @@ dialog.guide-lightbox-dialog::backdrop {
 
 .siteplan-floorplan-tab.is-active {
   background-color: var(--bg-surface);
-  color: var(--focus-amber-ink);
+  color: var(--ink-primary);
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(24, 30, 26, 0.08);
+  box-shadow: 0 1px 3px rgba(24, 30, 26, 0.1);
 }
 
 .siteplan-floorplan-dir {
   text-align: center;
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
 }
 
 .siteplan-floorplan-dir.is-south {
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
 }
 
-.siteplan-floorplan-row {
+/* Unified Architectural Building Footprint (Wall-to-wall, zero button gaps) */
+.siteplan-fp-building {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  border: 2px solid var(--ink-primary);
+  border-radius: 2px;
+  background-color: var(--bg-surface);
 }
 
-.siteplan-floorplan-row.is-single {
-  grid-template-columns: minmax(0, 1fr);
+.siteplan-fp-wing {
+  position: relative;
+  display: grid;
+  grid-template-rows: 66px 88px;
+  min-inline-size: 0;
 }
 
-.siteplan-floorplan-cell {
-  display: inline-flex;
-  align-items: baseline;
+.siteplan-fp-room {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-block-size: 34px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
+  gap: 2px;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 6px 6px;
+  border: none;
+  border-radius: 0;
   background-color: var(--bg-surface);
   color: var(--ink-primary);
   cursor: pointer;
-  transition:
-    background-color 120ms var(--ease-out),
-    border-color 120ms var(--ease-out),
-    color 120ms var(--ease-out);
+  transition: background-color 130ms var(--ease-out), color 130ms var(--ease-out);
 }
 
-.siteplan-floorplan-cell strong {
-  font-size: 0.84rem;
-  font-weight: 700;
+.siteplan-fp-room.is-rear,
+.siteplan-fp-void.is-rear {
+  border-block-end: 1px solid var(--ink-primary);
 }
 
-.siteplan-floorplan-cell span {
-  font-size: 0.68rem;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
+/* Subtle monochrome architectural window glazing tick on South valley facade */
+.siteplan-fp-room.is-front::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 18%;
+  inline-size: 64%;
+  block-size: 2px;
+  background-color: #d3cdc1;
+  pointer-events: none;
 }
 
-.siteplan-floorplan-cell:hover:not(.is-selected) {
-  border-color: rgba(201, 59, 43, 0.45);
-  background-color: var(--focus-amber-soft);
+.siteplan-fp-room.is-front.is-selected::after {
+  background-color: rgba(255, 255, 255, 0.48);
 }
 
-.siteplan-floorplan-cell.is-selected {
+.siteplan-fp-room:hover:not(.is-selected) {
+  background-color: #f3f0e8;
+}
+
+.siteplan-fp-room:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: -3px;
+  z-index: 3;
+}
+
+/* ONLY the selected room carries color (Japanese vermilion) */
+.siteplan-fp-room.is-selected {
   background-color: var(--focus-amber);
-  border-color: var(--focus-amber);
   color: #ffffff;
 }
 
-.siteplan-floorplan-cell.is-selected span {
-  color: rgba(255, 255, 255, 0.88);
+.siteplan-fp-room.is-selected:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
 }
 
-.siteplan-floorplan-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  block-size: 14px;
+.siteplan-fp-code {
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
 }
 
-.siteplan-floorplan-link-slot {
-  display: inline-flex;
+.siteplan-fp-meta {
+  font-size: 0.67rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.siteplan-fp-room.is-selected .siteplan-fp-meta {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Non-guest architectural void (3F right-rear behind F) */
+.siteplan-fp-void {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #efece5;
+  color: #9b968c;
+  font-size: 0.72rem;
+  user-select: none;
+}
+
+/* Central Stairwell Core & Hallway with Architectural Doorway Openings */
+.siteplan-fp-core {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  background-color: #efece5;
+  border-inline: 1px solid var(--ink-primary);
+  color: #635f56;
   font-size: 0.64rem;
   font-weight: 600;
-  color: var(--ink-muted);
+  user-select: none;
+}
+
+.siteplan-fp-stair-icon {
+  display: block;
+  color: #635f56;
+}
+
+.siteplan-fp-door {
+  position: absolute;
+  inline-size: 3px;
+  block-size: 13px;
+  background-color: #efece5;
+  pointer-events: none;
+}
+
+.siteplan-fp-door.is-tl {
+  inset-inline-start: -2px;
+  inset-block-start: 47px;
+}
+
+.siteplan-fp-door.is-tr {
+  inset-inline-end: -2px;
+  inset-block-start: 47px;
+}
+
+.siteplan-fp-door.is-bl {
+  inset-inline-start: -2px;
+  inset-block-start: 74px;
+}
+
+.siteplan-fp-door.is-br {
+  inset-inline-end: -2px;
+  inset-block-start: 74px;
+}
+
+/* Shared-Wall Connecting Door Marker (Monochrome) */
+.siteplan-fp-conn {
+  position: absolute;
+  inset-block-start: 66px;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--ink-primary);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.siteplan-fp-conn.is-active {
+  background-color: var(--ink-primary);
+  color: #ffffff;
+}
+
+/* 3F Room F Protruding Balcony Extension (Monochrome dashed architectural terrace) */
+.siteplan-fp-balcony-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  margin-block-start: -8px;
+}
+
+.siteplan-fp-balcony {
+  grid-column: 3;
+  justify-self: center;
+  inline-size: 82%;
+  padding: 2px 0;
+  text-align: center;
+  border: 1px dashed #635f56;
+  border-block-start: none;
+  background-color: #f4f1ea;
+  color: #505853;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 @container siteplan-panel (max-width: 340px) {
@@ -4048,8 +4192,8 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 
   .siteplan-floorplan {
-    margin: 8px 14px 2px;
-    padding: 8px 10px;
+    margin: 4px 14px 20px;
+    padding: 10px 11px;
   }
 
   .guide-sheet-body.is-inline {
@@ -4077,8 +4221,9 @@ dialog.guide-lightbox-dialog::backdrop {
     inset: -8px -4px;
   }
 
-  .siteplan-floorplan-cell {
-    min-block-size: 36px;
+  .siteplan-floorplan-tab {
+    min-block-size: 30px;
+    padding-inline: 11px;
   }
 
   .guide-header-share {
@@ -4090,11 +4235,16 @@ dialog.guide-lightbox-dialog::backdrop {
 @media (forced-colors: active) {
   .siteplan-hit:focus-visible,
   .siteplan-room-cell.is-selected,
-  .siteplan-floorplan-cell.is-selected,
+  .siteplan-fp-room.is-selected,
   .guide-room-card.is-selected,
   .guide-fac-card.is-selected,
   .guide-park-card.is-selected {
     outline: 2px solid Highlight;
+  }
+
+  .siteplan-fp-room.is-selected {
+    background-color: Highlight;
+    color: HighlightText;
   }
 
   .guide-nav-btn[aria-current='page']::after,
