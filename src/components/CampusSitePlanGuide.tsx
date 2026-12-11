@@ -46,9 +46,8 @@ type ExplorerTab = 'lodge' | 'cabins' | 'facilities' | 'parking';
 
 interface HoveredMapSpot {
   id: string;
-  eyebrow: string;
-  title: string;
-  sub: string;
+  label: string;
+  meta?: string;
   x: number;
   y: number;
 }
@@ -70,13 +69,12 @@ const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string }> = [
   { id: 'parking', label: '停車場' },
 ];
 
-const MAIN_LODGE_PIN = {
+const MAIN_LODGE_PIN: HoveredMapSpot = {
   id: 'main-lodge',
   x: 538,
   y: 224,
-  eyebrow: '侑德心悅・主建築',
-  title: '本館 1F–3F 套房',
-  sub: '共 11 間套房 · 前排面山谷／後排面樹林',
+  label: '本館 1F–3F 套房',
+  meta: '共 11 間套房',
 };
 
 function renderUnifiedPinIcon(kind: MapPinIconKind) {
@@ -479,17 +477,21 @@ export function CampusSitePlanGuide({
     setViewBox(next);
   }, [activeAspect, stageSize.w, stageSize.h, selectedSpotId, selectedFocalAnchor]);
 
-  // WCAG 1.4.13 Dismissible: Escape dismisses open hover tooltip without moving pointer/focus
+  // Escape dismisses open hover tooltip (WCAG 1.4.13) or returns from spotlight selection (when no lightbox dialog is open)
   useEffect(() => {
-    if (!hoveredSpot) return;
+    if (!hoveredSpot && !selectedSpot) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
+      if (hoveredSpot) {
         setHoveredSpot(null);
+      } else if (selectedSpot) {
+        onClearSelection();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hoveredSpot]);
+  }, [hoveredSpot, selectedSpot, onClearSelection]);
 
   useEffect(() => {
     return () => {
@@ -508,10 +510,11 @@ export function CampusSitePlanGuide({
 
   const openHoverSpot = useCallback(
     (spot: HoveredMapSpot) => {
+      if (hasSpotlight) return;
       cancelHoverClose();
       setHoveredSpot(spot);
     },
-    [cancelHoverClose]
+    [hasSpotlight, cancelHoverClose]
   );
 
   const scheduleHoverClose = useCallback(() => {
@@ -526,24 +529,6 @@ export function CampusSitePlanGuide({
     cancelHoverClose();
     setHoveredSpot(null);
   }, [cancelHoverClose]);
-
-  const tooltipPos = useMemo(() => {
-    if (!hoveredSpot || stageSize.w === 0 || stageSize.h === 0) return null;
-    const scale = Math.min(stageSize.w / viewBox.w, stageSize.h / viewBox.h);
-    const offsetX = (stageSize.w - viewBox.w * scale) / 2;
-    const offsetY = (stageSize.h - viewBox.h * scale) / 2;
-    const rawX = offsetX + (hoveredSpot.x - viewBox.x) * scale;
-    const rawY = offsetY + (hoveredSpot.y - viewBox.y) * scale;
-    const halfCard = 108;
-    const clampedX = Math.max(halfCard, Math.min(stageSize.w - halfCard, rawX));
-    const placeBelow = rawY < 86;
-    return {
-      left: clampedX,
-      top: placeBelow ? rawY + 18 : rawY - 18,
-      placeBelow,
-      arrowOffset: Math.max(-72, Math.min(72, rawX - clampedX)),
-    };
-  }, [hoveredSpot, stageSize, viewBox]);
 
   const selectedBuildingEllipse = useMemo(
     () => (selectedBuildingSpot ? getPolygonEllipse(selectedBuildingSpot.polygon, 28, 19) : null),
@@ -596,26 +581,55 @@ export function CampusSitePlanGuide({
     return null;
   }, [selectedBuildingSpot, activeLodgeHighlight, selectedParkingId, activeParkingPad]);
 
-  const focusTagPos = useMemo(() => {
-    if (!selectedFocusTag || stageSize.w === 0 || stageSize.h === 0) return null;
+  // Unified Floating Editorial Pill: shared visual language for both idle hover & selected spotlight
+  const activeMapPill = useMemo(() => {
+    if (hasSpotlight) {
+      if (!selectedFocusTag) return null;
+      return {
+        mode: 'selected' as const,
+        key: selectedFocusTag.key,
+        label: selectedFocusTag.label,
+        meta: undefined as string | undefined,
+        x: selectedFocusTag.x,
+        y: selectedFocusTag.y,
+        liftPx: selectedFocusTag.liftPx,
+      };
+    }
+    if (!hoveredSpot) return null;
+    return {
+      mode: 'hover' as const,
+      key: `hover-${hoveredSpot.id}`,
+      label: hoveredSpot.label,
+      meta: hoveredSpot.meta,
+      x: hoveredSpot.x,
+      y: hoveredSpot.y,
+      liftPx: 18,
+    };
+  }, [hasSpotlight, selectedFocusTag, hoveredSpot]);
+
+  const mapPillPos = useMemo(() => {
+    if (!activeMapPill || stageSize.w === 0 || stageSize.h === 0) return null;
     const scale = Math.min(stageSize.w / viewBox.w, stageSize.h / viewBox.h);
     const offsetX = (stageSize.w - viewBox.w * scale) / 2;
     const offsetY = (stageSize.h - viewBox.h * scale) / 2;
-    const rawX = offsetX + (selectedFocusTag.x - viewBox.x) * scale;
-    const rawY = offsetY + (selectedFocusTag.y - viewBox.y) * scale;
+    const rawX = offsetX + (activeMapPill.x - viewBox.x) * scale;
+    const rawY = offsetY + (activeMapPill.y - viewBox.y) * scale;
     if (rawX < -24 || rawX > stageSize.w + 24 || rawY < -24 || rawY > stageSize.h + 24) {
       return null;
     }
-    const estHalfW = Math.min(118, Math.max(58, selectedFocusTag.label.length * 7.5 + 24));
+    const combinedChars =
+      activeMapPill.label.length + (activeMapPill.meta ? activeMapPill.meta.length + 2 : 0);
+    const maxHalfW = Math.max(58, stageSize.w / 2 - 10);
+    const estHalfW = Math.min(maxHalfW, Math.min(142, Math.max(58, combinedChars * 7.2 + 22)));
     const clampedX = Math.max(estHalfW + 8, Math.min(stageSize.w - estHalfW - 8, rawX));
     const placeBelow = rawY < 56;
     return {
       left: clampedX,
-      top: placeBelow ? rawY + selectedFocusTag.liftPx : rawY - selectedFocusTag.liftPx,
+      top: placeBelow ? rawY + activeMapPill.liftPx : rawY - activeMapPill.liftPx,
       placeBelow,
       arrowOffset: Math.max(-(estHalfW - 18), Math.min(estHalfW - 18, rawX - clampedX)),
     };
-  }, [selectedFocusTag, stageSize, viewBox]);
+  }, [activeMapPill, stageSize, viewBox]);
 
   const animateViewBoxTo = useCallback((target: ViewBoxRect) => {
     const clampedTarget = clampViewBoxForAspect(target, activeAspectRef.current);
@@ -1286,7 +1300,7 @@ export function CampusSitePlanGuide({
               preserveAspectRatio="none"
             />
 
-            {/* 2. Organic Feathered Spotlight Veil (Zero dim when idle; soft borderless focus when selected) */}
+            {/* 2. Organic Feathered Spotlight Veil (Zero dim when idle; clicking any dimmed area returns to overview) */}
             {hasSpotlight && (
               <>
                 <rect
@@ -1294,9 +1308,10 @@ export function CampusSitePlanGuide({
                   y="0"
                   width="960"
                   height="540"
+                  className="siteplan-spotlight-dismiss"
                   fill={isCookingVisible ? 'rgba(14, 18, 16, 0.36)' : 'rgba(14, 18, 16, 0.48)'}
                   mask="url(#sp-spotlight-mask)"
-                  pointerEvents="none"
+                  onClick={onClearSelection}
                 />
                 {selectedBuildingEllipse && (
                   <ellipse
@@ -1321,194 +1336,213 @@ export function CampusSitePlanGuide({
               </>
             )}
 
-            {/* 3. Parking Pads (Borderless Hit Polygons + Unified Idle Minimal P Badges) */}
-            {PARKING_MAP_PADS.map((pad) => {
-              const isDirectSelected = selectedParkingId === pad.id;
-              const isHovered = hoveredSpot?.id === pad.id;
-              const hoverPayload: HoveredMapSpot = {
-                id: pad.id,
-                eyebrow: '免費停車場',
-                title: pad.shortLabel,
-                sub: pad.hoverSub,
-                x: pad.pinX,
-                y: pad.pinY,
-              };
-              const onActivate = () => triggerParkingById(pad.id);
+            {/* 3–5. Idle Campus Hotspots & Unified Minimal Pins (Active ONLY in overview; hidden during spotlight so hover never fires on dimmed spots and clicking dimmed areas returns) */}
+            {!hasSpotlight && (
+              <>
+                {/* 3. Parking Pads */}
+                {PARKING_MAP_PADS.map((pad) => {
+                  const isHovered = hoveredSpot?.id === pad.id;
+                  const hoverPayload: HoveredMapSpot = {
+                    id: pad.id,
+                    label: pad.shortLabel,
+                    meta: pad.hoverSub.split('·')[0].trim(),
+                    x: pad.pinX,
+                    y: pad.pinY,
+                  };
+                  const onActivate = () => triggerParkingById(pad.id);
 
-              return (
-                <g
-                  key={`pad-${pad.id}`}
-                  className={`siteplan-hit ${isDirectSelected ? 'is-selected' : ''}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={pad.ariaLabel}
-                  aria-describedby={isHovered ? hoverTooltipId : undefined}
-                  onClick={onActivate}
-                  {...makeSvgButtonKeyHandlers(onActivate)}
-                  onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
-                  onPointerLeave={scheduleHoverClose}
-                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
-                  onBlur={scheduleHoverClose}
-                >
-                  <polygon
-                    points={pad.polygon}
-                    className={`siteplan-poly-hit ${isDirectSelected ? 'is-active-pad' : ''}`}
-                    fill="rgba(255, 255, 255, 0.001)"
-                    stroke="transparent"
-                    strokeWidth={0}
-                    strokeLinejoin="round"
-                  />
-
-                  {/* Unified Idle Minimal P Pin (automatically hides when spotlight is active) */}
-                  {!hasSpotlight && (
-                    <g transform={`translate(${pad.pinX}, ${pad.pinY})`}>
-                      <circle r="22" fill="transparent" />
-                      <g filter="url(#sp-pin-shadow)">
-                        <g className={`siteplan-idle-pin is-parking ${isHovered ? 'is-hovered' : ''}`}>
-                          <circle className="siteplan-idle-pin-bg" r="9.4" />
-                          <text
-                            x="0"
-                            y="3.5"
-                            textAnchor="middle"
-                            className="siteplan-idle-pin-p"
-                            fontSize="10"
-                            fontWeight="700"
-                          >
-                            P
-                          </text>
-                        </g>
-                      </g>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* 4. Detached Buildings & Facilities (Borderless Hit Polygons + Unified Idle Icon Pins + Pulsing Beacon) */}
-            {BUILDING_HOTSPOTS.map((spot) => {
-              const isSelected = selectedSpotId === spot.id;
-              const isHovered = hoveredSpot?.id === spot.id;
-              const hoverPayload: HoveredMapSpot = {
-                id: spot.id,
-                eyebrow: spot.hoverEyebrow,
-                title: spot.shortLabel,
-                sub: spot.hoverSub,
-                x: spot.beaconX,
-                y: spot.beaconY,
-              };
-              const onActivate = () => {
-                clearHoverImmediately();
-                if (spot.kind === 'room' && spot.code) {
-                  triggerRoomByCode(spot.code);
-                } else if (spot.kind === 'facility') {
-                  onSelectFacility(spot.id);
-                }
-              };
-
-              return (
-                <g
-                  key={spot.id}
-                  className={`siteplan-hit ${isSelected ? 'is-selected' : ''}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={spot.label}
-                  aria-describedby={isHovered ? hoverTooltipId : undefined}
-                  onClick={onActivate}
-                  {...makeSvgButtonKeyHandlers(onActivate)}
-                  onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
-                  onPointerLeave={scheduleHoverClose}
-                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
-                  onBlur={scheduleHoverClose}
-                >
-                  <polygon
-                    points={spot.polygon}
-                    className="siteplan-bldg-poly"
-                    fill="rgba(255, 255, 255, 0.001)"
-                    stroke="transparent"
-                    strokeWidth={0}
-                    strokeLinejoin="round"
-                  />
-
-                  {/* Unified Proposal B Minimal Icon Pin (visible at rest; hides once spotlight opens) */}
-                  {!hasSpotlight && (
-                    <g transform={`translate(${spot.beaconX}, ${spot.beaconY})`}>
-                      <circle r="22" fill="transparent" />
-                      <g filter="url(#sp-pin-shadow)">
-                        <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
-                          <circle className="siteplan-idle-pin-bg" r="10.2" />
-                          {renderUnifiedPinIcon(spot.icon)}
-                        </g>
-                      </g>
-                    </g>
-                  )}
-
-                  {/* Refined pulsing vermilion locator beacon when selected */}
-                  {isSelected && (
+                  return (
                     <g
-                      transform={`translate(${spot.beaconX}, ${spot.beaconY})`}
-                      pointerEvents="none"
+                      key={`pad-${pad.id}`}
+                      className="siteplan-hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={pad.ariaLabel}
+                      aria-describedby={isHovered ? hoverTooltipId : undefined}
+                      onClick={onActivate}
+                      {...makeSvgButtonKeyHandlers(onActivate)}
+                      onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
+                      onPointerLeave={scheduleHoverClose}
+                      onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
+                      onBlur={scheduleHoverClose}
                     >
-                      <circle
-                        r="15"
-                        fill="rgba(224, 79, 62, 0.34)"
-                        className="siteplan-pulse-ring"
+                      <polygon
+                        points={pad.polygon}
+                        className="siteplan-poly-hit"
+                        fill="rgba(255, 255, 255, 0.001)"
+                        stroke="transparent"
+                        strokeWidth={0}
+                        strokeLinejoin="round"
                       />
-                      <circle
-                        r="6.2"
-                        fill="#c93b2b"
-                        stroke="#fffbf2"
-                        strokeWidth="2.2"
-                        filter="url(#sp-pin-shadow)"
-                      />
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* 5. Main Lodge (1F–3F) Hit Polygon + Unified Matching Icon Pin */}
-            {(() => {
-              const isHovered = hoveredSpot?.id === MAIN_LODGE_PIN.id;
-              return (
-                <g
-                  className="siteplan-hit"
-                  role="button"
-                  tabIndex={0}
-                  aria-label="侑德心悅本館（1F～3F 共 11 間套房）"
-                  aria-describedby={isHovered ? hoverTooltipId : undefined}
-                  onClick={handleTapMainLodgeBuilding}
-                  {...makeSvgButtonKeyHandlers(handleTapMainLodgeBuilding)}
-                  onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(MAIN_LODGE_PIN)}
-                  onPointerLeave={scheduleHoverClose}
-                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(MAIN_LODGE_PIN)}
-                  onBlur={scheduleHoverClose}
-                >
-                  <polygon
-                    points={MAIN_LODGE_OUTLINE_POLYGON}
-                    className="siteplan-bldg-poly"
-                    fill="rgba(255, 255, 255, 0.001)"
-                    stroke="transparent"
-                    strokeWidth="0"
-                    strokeLinejoin="round"
-                  />
-
-                  {/* Unified Matching Minimal Building Pin (same calm warm-ivory & sumi-ink style as all cabins!) */}
-                  {!hasSpotlight && (
-                    <g transform={`translate(${MAIN_LODGE_PIN.x}, ${MAIN_LODGE_PIN.y})`}>
-                      <circle r="22" fill="transparent" />
-                      <g filter="url(#sp-pin-shadow)">
-                        <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
-                          <circle className="siteplan-idle-pin-bg" r="10.2" />
-                          {renderUnifiedPinIcon('lodge')}
+                      <g transform={`translate(${pad.pinX}, ${pad.pinY})`}>
+                        <circle r="22" fill="transparent" />
+                        <g filter="url(#sp-pin-shadow)">
+                          <g className={`siteplan-idle-pin is-parking ${isHovered ? 'is-hovered' : ''}`}>
+                            <circle className="siteplan-idle-pin-bg" r="9.4" />
+                            <text
+                              x="0"
+                              y="3.5"
+                              textAnchor="middle"
+                              className="siteplan-idle-pin-p"
+                              fontSize="10"
+                              fontWeight="700"
+                            >
+                              P
+                            </text>
+                          </g>
                         </g>
                       </g>
                     </g>
-                  )}
-                </g>
-              );
-            })()}
+                  );
+                })}
 
-            {/* 5B. Main Lodge FRONT Valley Room: Soft Warm Window Glow + Downward Valley Sightline Fan + Pulsing Beacon */}
+                {/* 4. Detached Buildings & Facilities */}
+                {BUILDING_HOTSPOTS.map((spot) => {
+                  const isHovered = hoveredSpot?.id === spot.id;
+                  const hoverPayload: HoveredMapSpot = {
+                    id: spot.id,
+                    label: spot.shortLabel,
+                    meta: spot.hoverSub.split('·')[0].trim(),
+                    x: spot.beaconX,
+                    y: spot.beaconY,
+                  };
+                  const onActivate = () => {
+                    clearHoverImmediately();
+                    if (spot.kind === 'room' && spot.code) {
+                      triggerRoomByCode(spot.code);
+                    } else if (spot.kind === 'facility') {
+                      onSelectFacility(spot.id);
+                    }
+                  };
+
+                  return (
+                    <g
+                      key={spot.id}
+                      className="siteplan-hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={spot.label}
+                      aria-describedby={isHovered ? hoverTooltipId : undefined}
+                      onClick={onActivate}
+                      {...makeSvgButtonKeyHandlers(onActivate)}
+                      onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(hoverPayload)}
+                      onPointerLeave={scheduleHoverClose}
+                      onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(hoverPayload)}
+                      onBlur={scheduleHoverClose}
+                    >
+                      <polygon
+                        points={spot.polygon}
+                        className="siteplan-bldg-poly"
+                        fill="rgba(255, 255, 255, 0.001)"
+                        stroke="transparent"
+                        strokeWidth={0}
+                        strokeLinejoin="round"
+                      />
+                      <g transform={`translate(${spot.beaconX}, ${spot.beaconY})`}>
+                        <circle r="22" fill="transparent" />
+                        <g filter="url(#sp-pin-shadow)">
+                          <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
+                            <circle className="siteplan-idle-pin-bg" r="10.2" />
+                            {renderUnifiedPinIcon(spot.icon)}
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                  );
+                })}
+
+                {/* 5. Main Lodge (1F–3F) */}
+                {(() => {
+                  const isHovered = hoveredSpot?.id === MAIN_LODGE_PIN.id;
+                  return (
+                    <g
+                      className="siteplan-hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label="侑德心悅本館（1F～3F 共 11 間套房）"
+                      aria-describedby={isHovered ? hoverTooltipId : undefined}
+                      onClick={handleTapMainLodgeBuilding}
+                      {...makeSvgButtonKeyHandlers(handleTapMainLodgeBuilding)}
+                      onPointerEnter={(e) => e.pointerType !== 'touch' && openHoverSpot(MAIN_LODGE_PIN)}
+                      onPointerLeave={scheduleHoverClose}
+                      onFocus={(e) => e.currentTarget.matches(':focus-visible') && openHoverSpot(MAIN_LODGE_PIN)}
+                      onBlur={scheduleHoverClose}
+                    >
+                      <polygon
+                        points={MAIN_LODGE_OUTLINE_POLYGON}
+                        className="siteplan-bldg-poly"
+                        fill="rgba(255, 255, 255, 0.001)"
+                        stroke="transparent"
+                        strokeWidth="0"
+                        strokeLinejoin="round"
+                      />
+                      <g transform={`translate(${MAIN_LODGE_PIN.x}, ${MAIN_LODGE_PIN.y})`}>
+                        <circle r="22" fill="transparent" />
+                        <g filter="url(#sp-pin-shadow)">
+                          <g className={`siteplan-idle-pin ${isHovered ? 'is-hovered' : ''}`}>
+                            <circle className="siteplan-idle-pin-bg" r="10.2" />
+                            {renderUnifiedPinIcon('lodge')}
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                  );
+                })()}
+              </>
+            )}
+
+            {/* 5A. Focused Detached Building / Facility: Keep bright footprint clickable without dismissing + Pulsing Beacon */}
+            {selectedBuildingSpot && (
+              <g>
+                <polygon
+                  points={selectedBuildingSpot.polygon}
+                  className="siteplan-focused-shield"
+                  fill="rgba(255, 255, 255, 0.001)"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <g
+                  transform={`translate(${selectedBuildingSpot.beaconX}, ${selectedBuildingSpot.beaconY})`}
+                  pointerEvents="none"
+                >
+                  <circle
+                    r="15"
+                    fill="rgba(224, 79, 62, 0.34)"
+                    className="siteplan-pulse-ring"
+                  />
+                  <circle
+                    r="6.2"
+                    fill="#c93b2b"
+                    stroke="#fffbf2"
+                    strokeWidth="2.2"
+                    filter="url(#sp-pin-shadow)"
+                  />
+                </g>
+              </g>
+            )}
+
+            {/* 5B. Main Lodge Focused Shield (prevents clicking highlighted Main Lodge itself from dismissing) */}
+            {activeLodgeHighlight && (
+              <g>
+                <polygon
+                  points={MAIN_LODGE_OUTLINE_POLYGON}
+                  className="siteplan-focused-shield"
+                  fill="rgba(255, 255, 255, 0.001)"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                {activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor && (
+                  <circle
+                    cx={activeLodgeHighlight.rearAnchor.x}
+                    cy={activeLodgeHighlight.rearAnchor.y}
+                    r="36"
+                    className="siteplan-focused-shield"
+                    fill="rgba(255, 255, 255, 0.001)"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                )}
+              </g>
+            )}
+
+            {/* 5C. Main Lodge FRONT Valley Room: Soft Warm Window Glow + Downward Valley Sightline Fan + Pulsing Beacon */}
             {activeLodgeHighlight && activeLodgeHighlight.row === 'front' && (() => {
               const { rect } = activeLodgeHighlight;
               const cx = rect.x + rect.w / 2;
@@ -1562,7 +1596,7 @@ export function CampusSitePlanGuide({
               );
             })()}
 
-            {/* 5C. Main Lodge REAR Forest Room: Soft Floor Depth Cue + Curved Link + North Forest Sightline Fan + Beacon */}
+            {/* 5D. Main Lodge REAR Forest Room: Soft Floor Depth Cue + Curved Link + North Forest Sightline Fan + Beacon */}
             {activeLodgeHighlight && activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor && (() => {
               const { rect, rearAnchor, floor, side } = activeLodgeHighlight;
               const rx = rearAnchor.x;
@@ -1638,17 +1672,17 @@ export function CampusSitePlanGuide({
             })()}
 
             {/* 6. Contextual Parking Pin — Shown ONLY when user directly selects a parking lot (or taps 建議停車) */}
-            {activeParkingPad && (() => {
-              const onActivate = () => triggerParkingById(activeParkingPad.id);
-              return (
+            {activeParkingPad && (
+              <g>
+                <polygon
+                  points={activeParkingPad.polygon}
+                  className="siteplan-focused-shield"
+                  fill="rgba(255, 255, 255, 0.001)"
+                  onClick={(e) => e.stopPropagation()}
+                />
                 <g
-                  className="siteplan-hit"
                   transform={`translate(${activeParkingPad.pinX}, ${activeParkingPad.pinY})`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={activeParkingPad.ariaLabel}
-                  onClick={onActivate}
-                  {...makeSvgButtonKeyHandlers(onActivate)}
+                  pointerEvents="none"
                 >
                   <circle
                     r="17"
@@ -1673,87 +1707,64 @@ export function CampusSitePlanGuide({
                     P
                   </text>
                 </g>
-              );
-            })()}
+              </g>
+            )}
 
             {/* 8. Six Cooking / Tea Spots — Shown ONLY when user selects "園區戶外烹煮／泡茶區" */}
             {isCookingVisible && (
               <g className="siteplan-cook-layer">
-                {COOKING_SPOT_MARKERS.map((spot) => {
-                  const onActivate = () => onSelectFacility('cook-areas');
-                  return (
-                    <g
-                      key={spot.id}
-                      className="siteplan-hit"
-                      transform={`translate(${spot.x}, ${spot.y})`}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={spot.label}
-                      onClick={onActivate}
-                      {...makeSvgButtonKeyHandlers(onActivate)}
-                    >
-                      <circle
-                        r="11"
-                        fill="#c93b2b"
-                        stroke="#fffbf2"
-                        strokeWidth="2"
-                        filter="url(#sp-pin-shadow)"
-                      />
-                      <g transform="translate(-5.5, -5.5)" color="#ffffff">
-                        <Flame size={11} />
-                      </g>
+                {COOKING_SPOT_MARKERS.map((spot) => (
+                  <g
+                    key={spot.id}
+                    className="siteplan-focused-shield"
+                    transform={`translate(${spot.x}, ${spot.y})`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <circle
+                      r="11"
+                      fill="#c93b2b"
+                      stroke="#fffbf2"
+                      strokeWidth="2"
+                      filter="url(#sp-pin-shadow)"
+                    />
+                    <g transform="translate(-5.5, -5.5)" color="#ffffff" pointerEvents="none">
+                      <Flame size={11} />
                     </g>
-                  );
-                })}
+                  </g>
+                ))}
               </g>
             )}
           </svg>
 
-          {/* Scheme 2: Minimal Editorial Floating Nameplate Pill on Selected Spot (Visual-only; title is announced in panel/live region) */}
-          {selectedFocusTag &&
-            focusTagPos &&
-            hoveredSpot?.id !== selectedSpotId && (
-              <div
-                key={selectedFocusTag.key}
-                className={`siteplan-focus-pill ${focusTagPos.placeBelow ? 'is-below' : 'is-above'}`}
-                style={{
-                  left: `${focusTagPos.left}px`,
-                  top: `${focusTagPos.top}px`,
-                }}
-                aria-hidden="true"
-              >
-                <span
-                  className="siteplan-focus-pill-arrow"
-                  style={{ transform: `translateX(${focusTagPos.arrowOffset}px) rotate(45deg)` }}
-                />
-                <span className="siteplan-focus-pill-text">{selectedFocusTag.label}</span>
-              </div>
-            )}
-
-          {/* Custom Japanese Editorial Hover Tooltip (WCAG 1.4.13 Hoverable, Dismissible via Escape, Crisp Native Typography) */}
-          {hoveredSpot && tooltipPos && (
+          {/* Unified Floating Editorial Map Pill (Shared design for both idle hover tooltip & selected spotlight nameplate; zero duplicate red dot) */}
+          {activeMapPill && mapPillPos && (
             <div
-              id={hoverTooltipId}
-              role="tooltip"
-              className={`siteplan-hover-card ${tooltipPos.placeBelow ? 'is-below' : 'is-above'}`}
+              key={activeMapPill.key}
+              id={activeMapPill.mode === 'hover' ? hoverTooltipId : undefined}
+              role={activeMapPill.mode === 'hover' ? 'tooltip' : undefined}
+              aria-hidden={activeMapPill.mode === 'selected' ? true : undefined}
+              className={`siteplan-map-pill ${activeMapPill.mode === 'hover' ? 'is-hover' : 'is-selected'} ${mapPillPos.placeBelow ? 'is-below' : 'is-above'}`}
               style={{
-                left: `${tooltipPos.left}px`,
-                top: `${tooltipPos.top}px`,
+                left: `${mapPillPos.left}px`,
+                top: `${mapPillPos.top}px`,
               }}
-              onPointerEnter={cancelHoverClose}
-              onPointerLeave={scheduleHoverClose}
+              onPointerEnter={activeMapPill.mode === 'hover' ? cancelHoverClose : undefined}
+              onPointerLeave={activeMapPill.mode === 'hover' ? scheduleHoverClose : undefined}
             >
               <span
-                className="siteplan-hover-arrow"
-                style={{ transform: `translateX(${tooltipPos.arrowOffset}px) rotate(45deg)` }}
+                className="siteplan-map-pill-arrow"
+                style={{ transform: `translateX(${mapPillPos.arrowOffset}px) rotate(45deg)` }}
                 aria-hidden="true"
               />
-              <div className="siteplan-hover-eyebrow">
-                <span className="siteplan-hover-dot" aria-hidden="true" />
-                <span>{hoveredSpot.eyebrow}</span>
-              </div>
-              <div className="siteplan-hover-title">{hoveredSpot.title}</div>
-              <div className="siteplan-hover-sub">{hoveredSpot.sub}</div>
+              <span className="siteplan-map-pill-title">{activeMapPill.label}</span>
+              {activeMapPill.meta && (
+                <>
+                  <span className="siteplan-map-pill-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="siteplan-map-pill-meta">{activeMapPill.meta}</span>
+                </>
+              )}
             </div>
           )}
 

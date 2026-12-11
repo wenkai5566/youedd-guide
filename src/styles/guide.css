@@ -2106,12 +2106,37 @@ dialog.guide-lightbox-dialog::backdrop {
   fill: var(--focus-amber);
 }
 
-/* Scheme 2: Minimal Editorial Floating Nameplate Pill on Selected Spot */
-.siteplan-focus-pill {
+/* Spotlight backdrop dismiss & focused-spot click shield */
+.siteplan-spotlight-dismiss {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.siteplan-svg.is-pannable:active .siteplan-spotlight-dismiss {
+  cursor: grabbing;
+}
+
+.siteplan-focused-shield {
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.siteplan-svg.is-pannable .siteplan-focused-shield {
+  cursor: grab;
+}
+
+.siteplan-svg.is-pannable:active .siteplan-focused-shield {
+  cursor: grabbing;
+}
+
+/* Unified Floating Editorial Map Pill (Shared design for both idle hover tooltip & selected spotlight nameplate) */
+.siteplan-map-pill {
   position: absolute;
-  z-index: 10;
+  z-index: 12;
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+  max-inline-size: min(276px, calc(100% - 20px));
   padding: 5px 12px;
   border-radius: 999px;
   background-color: rgba(255, 253, 248, 0.96);
@@ -2126,16 +2151,24 @@ dialog.guide-lightbox-dialog::backdrop {
   line-height: 1.25;
   letter-spacing: 0.015em;
   white-space: nowrap;
-  pointer-events: none;
   user-select: none;
-  transform: translate(-50%, -100%);
+  translate: -50% -100%;
 }
 
-.siteplan-focus-pill.is-below {
-  transform: translate(-50%, 0);
+.siteplan-map-pill.is-selected {
+  z-index: 10;
+  pointer-events: none;
 }
 
-.siteplan-focus-pill-arrow {
+.siteplan-map-pill.is-hover {
+  pointer-events: auto;
+}
+
+.siteplan-map-pill.is-below {
+  translate: -50% 0;
+}
+
+.siteplan-map-pill-arrow {
   position: absolute;
   inset-inline-start: 50%;
   inset-block-end: -4.5px;
@@ -2148,7 +2181,7 @@ dialog.guide-lightbox-dialog::backdrop {
   pointer-events: none;
 }
 
-.siteplan-focus-pill.is-below .siteplan-focus-pill-arrow {
+.siteplan-map-pill.is-below .siteplan-map-pill-arrow {
   inset-block-end: auto;
   inset-block-start: -4.5px;
   border-inline-end: none;
@@ -2157,98 +2190,34 @@ dialog.guide-lightbox-dialog::backdrop {
   border-block-start: 1px solid rgba(214, 207, 194, 0.92);
 }
 
-.siteplan-focus-pill-text {
+.siteplan-map-pill-title {
   color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Custom Japanese Warm-Paper Editorial Hover Card (Non-native tooltip, WCAG 1.4.13 compliant) */
-.siteplan-hover-card {
-  position: absolute;
-  z-index: 12;
-  min-inline-size: 168px;
-  max-inline-size: 224px;
-  padding: 9px 12px 10px;
-  border-radius: 9px;
-  background-color: rgba(255, 253, 249, 0.96);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(31, 36, 33, 0.14);
-  box-shadow:
-    0 10px 28px rgba(20, 24, 21, 0.14),
-    0 2px 6px rgba(20, 24, 21, 0.06);
-  color: var(--ink-primary);
-  pointer-events: auto;
-  transform: translate(-50%, -100%);
-}
-
-.siteplan-hover-card.is-below {
-  transform: translate(-50%, 0);
-}
-
-.siteplan-hover-arrow {
-  position: absolute;
-  inset-inline-start: 50%;
-  inline-size: 9px;
-  block-size: 9px;
-  margin-inline-start: -4.5px;
-  background-color: rgba(255, 253, 249, 0.96);
-  border-inline-end: 1px solid rgba(31, 36, 33, 0.14);
-  border-block-end: 1px solid rgba(31, 36, 33, 0.14);
-  inset-block-end: -5px;
-  pointer-events: none;
-}
-
-.siteplan-hover-card.is-below .siteplan-hover-arrow {
-  inset-block-end: auto;
-  inset-block-start: -5px;
-  border-inline-end: none;
-  border-block-end: none;
-  border-inline-start: 1px solid rgba(31, 36, 33, 0.14);
-  border-block-start: 1px solid rgba(31, 36, 33, 0.14);
-}
-
-.siteplan-hover-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.67rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--focus-amber-ink);
-  line-height: 1.25;
-}
-
-.siteplan-hover-dot {
-  inline-size: 5px;
-  block-size: 5px;
-  border-radius: 50%;
-  background-color: var(--focus-amber);
+.siteplan-map-pill-sep {
+  color: rgba(90, 99, 94, 0.55);
+  font-weight: 500;
   flex-shrink: 0;
 }
 
-.siteplan-hover-title {
-  margin-block-start: 2px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--ink-primary);
-  line-height: 1.3;
-  letter-spacing: 0.01em;
-}
-
-.siteplan-hover-sub {
-  margin-block-start: 3px;
-  font-size: 0.72rem;
+.siteplan-map-pill-meta {
   color: var(--ink-muted);
-  line-height: 1.35;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
 }
 
-@keyframes siteplanHoverIn {
+@keyframes siteplanPillIn {
   from {
     opacity: 0;
-    margin-block-start: 4px;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    margin-block-start: 0;
+    transform: translateY(0);
   }
 }
 
@@ -2269,9 +2238,8 @@ dialog.guide-lightbox-dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .siteplan-focus-pill,
-  .siteplan-hover-card {
-    animation: siteplanHoverIn 150ms var(--ease-out) both;
+  .siteplan-map-pill {
+    animation: siteplanPillIn 150ms var(--ease-out) both;
   }
 
   .siteplan-route-dash {
@@ -3750,7 +3718,7 @@ dialog.guide-lightbox-dialog::backdrop {
     transform: scale(1.26);
   }
 
-  .siteplan-focus-pill {
+  .siteplan-map-pill {
     padding: 4px 10px;
     font-size: 0.74rem;
   }
