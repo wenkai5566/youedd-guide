@@ -57,11 +57,11 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; count: number }>
 ];
 
 const CAPACITY_CHIPS: Array<{ id: CapacityFilter; label: string; shortLabel: string }> = [
-  { id: 'any', label: '不限人數', shortLabel: '人數' },
+  { id: 'any', label: '全部', shortLabel: '人數' },
   { id: '2', label: '2 人', shortLabel: '2人' },
   { id: '4', label: '4 人', shortLabel: '4人' },
-  { id: '6', label: '可連通 6 人', shortLabel: '6人連通' },
-  { id: '8+', label: '8~10 人包棟', shortLabel: '包棟' },
+  { id: '6', label: '6 人連通', shortLabel: '6人連通' },
+  { id: '8+', label: '包棟', shortLabel: '包棟' },
 ];
 
 function matchesCapacity(room: GuestRoom, cap: CapacityFilter): boolean {
@@ -204,7 +204,7 @@ export function GuestDirectory({
               className="guide-room-text-btn"
               onClick={() => onPreviewRoom(room)}
             >
-              實景照
+              照片
             </button>
             <span className="guide-room-action-dot" aria-hidden="true">
               ·
@@ -214,7 +214,7 @@ export function GuestDirectory({
               className="guide-room-text-btn is-accent"
               onClick={() => onLocateRoom(room)}
             >
-              地圖位置
+              地圖
             </button>
           </div>
         </footer>
@@ -228,9 +228,8 @@ export function GuestDirectory({
 
   return (
     <div className="guide-dir-wrap">
-      {/* Calm single-line editorial stay essentials (replaces 4 heavy rounded pills) */}
-      <p className="guide-essentials-line" aria-label="入住須知摘要">
-        15:00 入住／11:00 退房 · 均附早餐 · 6 處戶外烹煮區 · 3 處免費停車（14 位）
+      <p className="guide-essentials-line" aria-label="入住須知">
+        入住 15:00 · 退房 11:00 · 均附早餐 · 免費停車
       </p>
 
       {/* Ultra-Compact Single-Row Sticky Filter Bar (<44px on mobile) */}
@@ -239,7 +238,7 @@ export function GuestDirectory({
           <div
             className="guide-dir-cat-pills"
             role="tablist"
-            aria-label="篩選房型與設施分類"
+            aria-label="篩選房型與設施"
           >
             {CATEGORY_TABS.map((tab) => (
               <button
@@ -264,7 +263,7 @@ export function GuestDirectory({
               type="button"
               className={`guide-dir-cap-toggle ${capacity !== 'any' || isCapDrawerOpen ? 'is-active' : ''}`}
               aria-expanded={isCapDrawerOpen}
-              aria-label="依入住人數篩選房型"
+              aria-label="依人數篩選"
               onClick={() => setIsCapDrawerOpen((open) => !open)}
             >
               <SlidersHorizontal size={13} aria-hidden="true" />
@@ -288,7 +287,7 @@ export function GuestDirectory({
           <div
             className={`guide-dir-cap-pills ${isCapDrawerOpen ? 'is-mobile-open' : ''}`}
             role="group"
-            aria-label="依入住人數快速篩選"
+            aria-label="依人數篩選"
           >
             {CAPACITY_CHIPS.map((chip) => (
               <button
@@ -310,7 +309,7 @@ export function GuestDirectory({
 
       {noRoomsMatched && (
         <div className="guide-dir-empty">
-          <p>此分類下沒有符合所選人數的房型。</p>
+          <p>沒有符合人數的房型</p>
           <button
             type="button"
             className="guide-dir-reset-btn"
@@ -319,7 +318,7 @@ export function GuestDirectory({
               setCapacity('any');
             }}
           >
-            重設篩選條件
+            重設篩選
           </button>
         </div>
       )}
@@ -328,8 +327,8 @@ export function GuestDirectory({
       {showYoude && youdeRooms.length > 0 && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>侑德園・獨棟別墅與景觀木屋（{youdeRooms.length}）</h2>
-            <span>均附獨立景觀庭園與專屬戶外烹煮區</span>
+            <h2>獨棟木屋（{youdeRooms.length}）</h2>
+            <span>附獨立庭園與烹煮區</span>
           </div>
           <div className="guide-room-grid">
             {youdeRooms.map(renderRoomCard)}
@@ -341,8 +340,8 @@ export function GuestDirectory({
       {showXinyue && lodgeRooms.length > 0 && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>侑德心悅・本館 1F～3F 套房（{lodgeRooms.length}）</h2>
-            <span>同樓層前後排可連通成 6 人空間</span>
+            <h2>本館套房（{lodgeRooms.length}）</h2>
+            <span>前後排可連通</span>
           </div>
           <div className="guide-room-grid">
             {lodgeRooms.map(renderRoomCard)}
@@ -354,7 +353,7 @@ export function GuestDirectory({
       {showFacilities && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>公共設施與休憩空間（{PUBLIC_FACILITIES.length}）</h2>
+            <h2>公共設施（{PUBLIC_FACILITIES.length}）</h2>
           </div>
           <div className="guide-fac-grid">
             {PUBLIC_FACILITIES.map((fac) => {
@@ -368,7 +367,7 @@ export function GuestDirectory({
                   {cover && (
                     <img
                       src={cover}
-                      alt={`${fac.title} 官網實景`}
+                      alt={fac.title}
                       className="guide-fac-img"
                       loading="lazy"
                       referrerPolicy="no-referrer"
@@ -386,7 +385,7 @@ export function GuestDirectory({
                       className="guide-room-text-btn"
                       onClick={() => onPreviewFacility(fac)}
                     >
-                      實景照
+                      照片
                     </button>
                     <span className="guide-room-action-dot" aria-hidden="true">
                       ·
@@ -396,7 +395,7 @@ export function GuestDirectory({
                       className="guide-room-text-btn is-accent"
                       onClick={() => onLocateFacility(fac)}
                     >
-                      地圖位置
+                      地圖
                     </button>
                   </footer>
                 </article>
@@ -410,7 +409,7 @@ export function GuestDirectory({
       {showParking && (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>園區免費停車場（3 處・14 車位）</h2>
+            <h2>停車場（3 處・約 14 位）</h2>
           </div>
           <div className="guide-park-grid">
             {PARKING_SPOTS.map((spot) => {
@@ -426,7 +425,7 @@ export function GuestDirectory({
                     </span>
                     <div>
                       <h3>{spot.title}</h3>
-                      <span className="guide-park-cap">約 {spot.capacity} 個車位</span>
+                      <span className="guide-park-cap">約 {spot.capacity} 位</span>
                     </div>
                   </header>
                   <p className="guide-park-desc">{spot.detail}</p>
@@ -437,7 +436,7 @@ export function GuestDirectory({
                       className="guide-room-text-btn"
                       onClick={() => onPreviewParking(spot)}
                     >
-                      查看說明
+                      說明
                     </button>
                     <span className="guide-room-action-dot" aria-hidden="true">
                       ·
@@ -447,7 +446,7 @@ export function GuestDirectory({
                       className="guide-room-text-btn is-accent"
                       onClick={() => onLocateParking(spot)}
                     >
-                      地圖位置
+                      地圖
                     </button>
                   </footer>
                 </article>

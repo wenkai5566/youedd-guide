@@ -269,7 +269,7 @@ function OfficialPhotoGallery({
                 rel="noopener noreferrer"
                 className="guide-lightbox-ext"
               >
-                官網完整相簿
+                官網相簿
                 <ExternalLink size={13} aria-hidden="true" />
               </a>
             )}
@@ -370,8 +370,8 @@ export function SpotDetailContent({
     const isCopied = copiedSpotKey === spotKey;
     const capacitySummary =
       room.maxCapacity > room.standardCapacity
-        ? `標準 ${room.standardCapacity} 人（最多 ${room.maxCapacity} 人）`
-        : `標準 ${room.standardCapacity} 人`;
+        ? `${room.standardCapacity}–${room.maxCapacity} 人`
+        : `${room.standardCapacity} 人`;
     const summaryParts = [capacitySummary, ...room.highlights];
 
     return (
@@ -392,7 +392,7 @@ export function SpotDetailContent({
 
           <div className="guide-info-list">
             <div className="guide-info-row is-rate">
-              <span className="guide-info-label">參考房價</span>
+              <span className="guide-info-label">房價</span>
               <div className="guide-info-value">
                 {room.rateTiers ? (
                   <div className="guide-rate-tiers">
@@ -407,8 +407,7 @@ export function SpotDetailContent({
                   </div>
                 ) : (
                   <strong>
-                    平日 NT$ {room.standardRate.toLocaleString()} ／ 假日 NT${' '}
-                    {room.weekendRate.toLocaleString()}
+                    平日 ${room.standardRate.toLocaleString()} ／ 假日 ${room.weekendRate.toLocaleString()}
                   </strong>
                 )}
               </div>
@@ -420,9 +419,9 @@ export function SpotDetailContent({
                 className="guide-info-row is-action"
                 onClick={() => onJumpRoomByCode(room.connectingRoomCode!)}
               >
-                <span className="guide-info-label">連通套房</span>
+                <span className="guide-info-label">連通房</span>
                 <span className="guide-info-action-val">
-                  <span>查看連通房 {room.connectingRoomCode}</span>
+                  <span>{room.connectingRoomCode}</span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </span>
               </button>
@@ -434,11 +433,9 @@ export function SpotDetailContent({
                 className="guide-info-row is-action"
                 onClick={() => onFocusParking(nearbyParking)}
               >
-                <span className="guide-info-label">建議停車</span>
+                <span className="guide-info-label">停車</span>
                 <span className="guide-info-action-val">
-                  <span>
-                    {nearbyParking.title}（{nearbyParking.capacity} 位）
-                  </span>
+                  <span>{nearbyParking.title}</span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </span>
               </button>
@@ -453,7 +450,7 @@ export function SpotDetailContent({
               >
                 <span className="guide-info-label">官網相簿</span>
                 <span className="guide-info-action-val">
-                  <span>前往官網查看完整相簿</span>
+                  <span>查看完整相簿</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
                 </span>
               </a>
@@ -469,7 +466,7 @@ export function SpotDetailContent({
               onClick={() => onShareSpot(spotKey, room.name)}
             >
               {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
-              <span>{isCopied ? '已複製位置連結' : '分享此房型位置'}</span>
+              <span>{isCopied ? '已複製連結' : '分享連結'}</span>
             </button>
           </div>
         )}
@@ -487,7 +484,7 @@ export function SpotDetailContent({
           <p className="guide-sheet-desc">{spot.detail}</p>
           <div className="guide-info-list">
             <div className="guide-info-row">
-              <span className="guide-info-label">適合房型</span>
+              <span className="guide-info-label">適用</span>
               <span className="guide-info-value">{spot.bestFor}</span>
             </div>
           </div>
@@ -501,7 +498,7 @@ export function SpotDetailContent({
               onClick={() => onShareSpot(spot.id, spot.title)}
             >
               {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
-              <span>{isCopied ? '已複製停車連結' : '分享此停車場位置'}</span>
+              <span>{isCopied ? '已複製連結' : '分享連結'}</span>
             </button>
           </div>
         )}
@@ -540,7 +537,7 @@ export function SpotDetailContent({
             >
               <span className="guide-info-label">官網相簿</span>
               <span className="guide-info-action-val">
-                <span>前往官網查看設施相簿</span>
+                <span>查看完整相簿</span>
                 <ArrowUpRight size={14} aria-hidden="true" />
               </span>
             </a>
@@ -556,7 +553,7 @@ export function SpotDetailContent({
             onClick={() => onShareSpot(facility.id, facility.title)}
           >
             {isCopied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
-            <span>{isCopied ? '已複製設施連結' : '分享此設施位置'}</span>
+            <span>{isCopied ? '已複製連結' : '分享連結'}</span>
           </button>
         </div>
       )}

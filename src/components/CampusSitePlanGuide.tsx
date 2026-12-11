@@ -3,14 +3,13 @@ import {
   ArrowLeft,
   Camera,
   Check,
-  ChevronDown,
   ChevronUp,
   Compass,
   Flame,
   Footprints,
   Link2,
+  MapPin,
   Maximize2,
-  Minimize2,
   Minus,
   Plus,
   RotateCcw,
@@ -72,8 +71,8 @@ const MAIN_LODGE_PIN: HoveredMapSpot = {
   id: 'main-lodge',
   x: 538,
   y: 224,
-  label: '本館 1F–3F 套房',
-  meta: '共 11 間套房',
+  label: '本館套房',
+  meta: '11 間',
 };
 
 function renderUnifiedPinIcon(kind: MapPinIconKind) {
@@ -124,8 +123,6 @@ function renderUnifiedPinIcon(kind: MapPinIconKind) {
     />
   );
 }
-
-type MobileMapMode = 'compact' | 'balanced' | 'expanded';
 
 const FULL_ASPECT = FULL_SITEPLAN_VIEWBOX.w / FULL_SITEPLAN_VIEWBOX.h;
 const MAX_MOBILE_STRIP_ASPECT = 2.15;
@@ -261,8 +258,8 @@ export function CampusSitePlanGuide({
 }: CampusSitePlanGuideProps) {
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('lodge');
   const [lodgeFloorFilter, setLodgeFloorFilter] = useState<'all' | '3F' | '2F' | '1F'>('all');
-  const [mobileMapMode, setMobileMapMode] = useState<MobileMapMode>('balanced');
   const [isMobileMapExpanded, setIsMobileMapExpanded] = useState<boolean>(false);
+  const [isMobileScrolledPastMap, setIsMobileScrolledPastMap] = useState<boolean>(false);
   const [detailFloorOverride, setDetailFloorOverride] = useState<{
     roomId: string;
     floor: '3F' | '2F' | '1F';
@@ -279,9 +276,8 @@ export function CampusSitePlanGuide({
   const hasMeasuredStageRef = useRef<boolean>(false);
   const animFrameRef = useRef<number | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
-  const sheetDragStartYRef = useRef<number | null>(null);
-  const sheetSwipedRef = useRef<boolean>(false);
 
+  const layoutScrollRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const panelScrollRef = useRef<HTMLDivElement | null>(null);
@@ -562,7 +558,7 @@ export function CampusSitePlanGuide({
       if (activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor) {
         return {
           key: `lodge-${activeLodgeHighlight.code}`,
-          label: `▲ ${activeLodgeHighlight.floor} 後排 ${activeLodgeHighlight.code}・面樹林`,
+          label: `${activeLodgeHighlight.floor} ${activeLodgeHighlight.code}・面樹林`,
           x: activeLodgeHighlight.rearAnchor.x,
           y: activeLodgeHighlight.rearAnchor.y,
           liftPx: 19,
@@ -571,7 +567,7 @@ export function CampusSitePlanGuide({
       const { rect, floor, code } = activeLodgeHighlight;
       return {
         key: `lodge-${code}`,
-        label: `${floor} 前排 ${code}・面山谷`,
+        label: `${floor} ${code}・面山谷`,
         x: rect.x + rect.w / 2,
         y: rect.y + rect.h / 2,
         liftPx: 19,
@@ -692,17 +688,14 @@ export function CampusSitePlanGuide({
   useEffect(() => {
     clearHoverImmediately();
     setIsMobileMapExpanded(false);
+    setIsMobileScrolledPastMap(false);
     const curAspect = activeAspectRef.current;
     if (!selectedSpot) {
       if (hasMeasuredStageRef.current) {
         animateViewBoxTo(getOverviewViewBox(curAspect));
       }
+      layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
       return;
-    }
-
-    // If user tapped a pin while map was in full expanded mode, gently bring detail sheet into view
-    if (isMobileViewport) {
-      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : prev));
     }
 
     if (selectedSpot.kind === 'room') {
@@ -721,15 +714,25 @@ export function CampusSitePlanGuide({
           : getOverviewViewBox(curAspect)
       );
     }
+    layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     panelScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, [
     selectedSpot,
     selectedSpotId,
     selectedFocalAnchor,
-    isMobileViewport,
     animateViewBoxTo,
     clearHoverImmediately,
   ]);
+
+  const handleLayoutScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!isMobileViewport || isMobileMapExpanded) return;
+    const past = e.currentTarget.scrollTop > 130;
+    setIsMobileScrolledPastMap((prev) => (prev === past ? prev : past));
+  };
+
+  const handleJumpToMobileMap = () => {
+    layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleSpotlightBackdropClick = () => {
     if (isMobileDetailStrip && !isMobileMapExpanded) {
@@ -770,9 +773,7 @@ export function CampusSitePlanGuide({
   const handleTapMainLodgeBuilding = () => {
     clearHoverImmediately();
     setExplorerTab('lodge');
-    if (isMobileViewport) {
-      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : prev));
-    }
+    setIsMobileMapExpanded(false);
     if (selectedSpot) {
       onClearSelection();
     }
@@ -800,43 +801,6 @@ export function CampusSitePlanGuide({
   const handleResetOverview = () => {
     clearHoverImmediately();
     animateViewBoxTo(homeViewBox);
-  };
-
-  const handleToggleMobileMapSize = () => {
-    clearHoverImmediately();
-    setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : 'expanded'));
-  };
-
-  const handleCycleMobileSheet = () => {
-    if (sheetSwipedRef.current) {
-      sheetSwipedRef.current = false;
-      return;
-    }
-    setMobileMapMode((prev) => {
-      if (prev === 'expanded') return 'balanced';
-      if (prev === 'balanced') return 'compact';
-      return 'balanced';
-    });
-  };
-
-  const handleSheetPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    sheetDragStartYRef.current = e.clientY;
-    sheetSwipedRef.current = false;
-  };
-
-  const handleSheetPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (sheetDragStartYRef.current === null) return;
-    const dy = e.clientY - sheetDragStartYRef.current;
-    sheetDragStartYRef.current = null;
-    if (Math.abs(dy) < 24) return;
-    sheetSwipedRef.current = true;
-    if (dy > 0) {
-      // Swipe down -> enlarge map
-      setMobileMapMode((prev) => (prev === 'compact' ? 'balanced' : 'expanded'));
-    } else {
-      // Swipe up -> enlarge list/detail panel
-      setMobileMapMode((prev) => (prev === 'expanded' ? 'balanced' : 'compact'));
-    }
   };
 
   const handleStageClickCapture = (e: React.MouseEvent<HTMLElement>) => {
@@ -876,6 +840,7 @@ export function CampusSitePlanGuide({
       e.currentTarget.setPointerCapture(e.pointerId);
     } else if (
       pts.length === 1 &&
+      (!isMobileViewport || isMobileMapExpanded) &&
       (viewBoxRef.current.w < FULL_SITEPLAN_VIEWBOX.w - 6 ||
         viewBoxRef.current.h < FULL_SITEPLAN_VIEWBOX.h - 6)
     ) {
@@ -974,13 +939,13 @@ export function CampusSitePlanGuide({
       const lodgeSpec =
         room.building === 'xinyue' ? LODGE_ROOM_HIGHLIGHTS[room.code] : null;
       return {
-        eyebrow: lodgeSpec ? `本館 ${lodgeSpec.positionLabel}` : '侑德園・獨棟木屋',
+        eyebrow: lodgeSpec ? `本館 ${lodgeSpec.positionLabel}` : '獨棟木屋',
         title: room.name,
       };
     }
     if (selected.kind === 'parking') {
       return {
-        eyebrow: `免費停車場・約 ${selected.spot.capacity} 車位`,
+        eyebrow: `免費停車・約 ${selected.spot.capacity} 位`,
         title: selected.spot.title,
       };
     }
@@ -997,17 +962,13 @@ export function CampusSitePlanGuide({
   const contextMessage = useMemo(() => {
     if (activeRoute) return activeRoute.badge;
     if (selectedSpot?.kind === 'parking') {
-      return `${selectedSpot.spot.title}（約 ${selectedSpot.spot.capacity} 車位）`;
+      return `${selectedSpot.spot.title}（約 ${selectedSpot.spot.capacity} 位）`;
     }
     if (selectedSpot?.kind === 'facility') {
-      return isCookingVisible
-        ? '全園區共 6 處戶外烹煮／泡茶區'
-        : selectedSpot.facility.title;
+      return isCookingVisible ? '戶外烹煮／泡茶區（6 處）' : selectedSpot.facility.title;
     }
-    return isMobileViewport
-      ? '單指滑動看全區 · 點選圖示看房型'
-      : '懸停或點選地圖圖示查看房型與實景';
-  }, [activeRoute, selectedSpot, isCookingVisible, isMobileViewport]);
+    return '點選地圖查看房型';
+  }, [activeRoute, selectedSpot, isCookingVisible]);
 
   const renderLodgeRow = (
     room: GuestRoom,
@@ -1038,11 +999,11 @@ export function CampusSitePlanGuide({
         <div className="siteplan-list-body">
           <div className="siteplan-list-eyebrow-row">
             <span className={`siteplan-dir-badge ${isFront ? 'is-front' : 'is-rear'}`}>
-              {isFront ? '前排・面山谷' : '後排・面樹林'}
+              {isFront ? '面山谷' : '面樹林'}
             </span>
             {room.connectingRoomCode && (
               <span className="siteplan-conn-hint">
-                可連通 {room.connectingRoomCode}
+                連通 {room.connectingRoomCode}
               </span>
             )}
           </div>
@@ -1082,7 +1043,7 @@ export function CampusSitePlanGuide({
         </div>
         <div className="siteplan-list-body">
           <div className="siteplan-list-eyebrow">{isUpper ? '上層獨棟' : '下層景觀'}</div>
-          <div className="siteplan-list-title">{room.name.replace('侑德園・', '')}</div>
+          <div className="siteplan-list-title">{room.name}</div>
           <div className="siteplan-list-meta">
             <span>
               {room.standardCapacity}
@@ -1131,16 +1092,19 @@ export function CampusSitePlanGuide({
 
   const layoutClasses = [
     'siteplan-layout',
-    `is-mobile-${mobileMapMode}`,
     isMobileDetailStrip ? 'is-mobile-detail-strip' : '',
-    isMobileDetailStrip && isMobileMapExpanded ? 'is-mobile-map-expanded' : '',
+    isMobileViewport && isMobileMapExpanded ? 'is-mobile-map-expanded' : '',
     isMobileParkingFocus ? 'is-mobile-parking-focus' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <div className={layoutClasses}>
+    <div
+      ref={layoutScrollRef}
+      className={layoutClasses}
+      onScroll={handleLayoutScroll}
+    >
       {/* ==================== TOP (MOBILE) / LEFT (DESKTOP) PURE HAND-PAINTED SITE PLAN ==================== */}
       <div className="siteplan-stage-col">
         <section
@@ -1776,32 +1740,32 @@ export function CampusSitePlanGuide({
             </div>
           )}
 
-          {/* Mobile Compact Location Strip Expand Pill */}
-          {isMobileDetailStrip && !isMobileMapExpanded && (
+          {/* Mobile Map Expand Pill (Available in both overview & detail strip) */}
+          {isMobileViewport && !isMobileMapExpanded && (
             <button
               type="button"
               className="siteplan-strip-expand-btn"
               onClick={() => setIsMobileMapExpanded(true)}
             >
               <Maximize2 size={12} aria-hidden="true" />
-              <span>展開全地圖</span>
+              <span>展開地圖</span>
             </button>
           )}
 
-          {/* Mobile Expanded Full-Map Reopen Pill */}
-          {isMobileDetailStrip && isMobileMapExpanded && (
+          {/* Mobile Expanded Full-Map Exit Pill */}
+          {isMobileViewport && isMobileMapExpanded && (
             <button
               type="button"
               className="siteplan-mobile-reopen-btn"
               onClick={() => setIsMobileMapExpanded(false)}
             >
               <ChevronUp size={15} aria-hidden="true" />
-              <span>回到{selectedSpot?.kind === 'room' ? '房型照片與資訊' : '設施詳細介紹'}</span>
+              <span>{selectedSpot ? '回到詳情' : '回到清單'}</span>
             </button>
           )}
         </section>
 
-        {/* Off-Map Minimalist Context Bar — Never overlaps the hand-painted map */}
+        {/* Off-Map Minimalist Context Bar — Desktop & Mobile Expanded Map only */}
         <div className="siteplan-context-bar" role="status" aria-live="polite">
           <div className={`siteplan-context-msg ${activeRoute || selectedSpot ? 'is-active' : ''}`}>
             {activeRoute && <Footprints size={13} aria-hidden="true" />}
@@ -1816,29 +1780,9 @@ export function CampusSitePlanGuide({
                 onClick={handleResetOverview}
               >
                 <RotateCcw size={12} aria-hidden="true" />
-                <span>重設視角</span>
+                <span>重設</span>
               </button>
             )}
-
-            <button
-              type="button"
-              className="siteplan-mobile-size-btn"
-              aria-label={mobileMapMode === 'expanded' ? '縮小地圖回到標準比例' : '放大園區地圖畫布'}
-              aria-pressed={mobileMapMode === 'expanded'}
-              onClick={handleToggleMobileMapSize}
-            >
-              {mobileMapMode === 'expanded' ? (
-                <>
-                  <Minimize2 size={12} aria-hidden="true" />
-                  <span>縮小地圖</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 size={12} aria-hidden="true" />
-                  <span>放大地圖</span>
-                </>
-              )}
-            </button>
 
             <div className="siteplan-context-zoom" role="group" aria-label="縮放園區導覽圖">
               <button
@@ -1865,46 +1809,9 @@ export function CampusSitePlanGuide({
       {/* ==================== BOTTOM (MOBILE) / RIGHT (DESKTOP) EDITORIAL PANEL ==================== */}
       <section
         className="siteplan-panel"
-        aria-label={selectedSpot ? '選取點位詳細資訊' : '分區與房型瀏覽'}
-        {...(isMobileDetailStrip && isMobileMapExpanded ? ({ inert: '' } as Record<string, string>) : {})}
+        aria-label={selectedSpot ? '選取點位詳情' : '分區與房型'}
+        {...(isMobileViewport && isMobileMapExpanded ? ({ inert: '' } as Record<string, string>) : {})}
       >
-        {!selectedSpot && (
-          <button
-            type="button"
-            className="siteplan-sheet-handle"
-            aria-label={
-              mobileMapMode === 'expanded'
-                ? '展開下方房型清單'
-                : mobileMapMode === 'balanced'
-                  ? '放大下方清單高度'
-                  : '還原大畫布地圖高度'
-            }
-            onClick={handleCycleMobileSheet}
-            onPointerDown={handleSheetPointerDown}
-            onPointerUp={handleSheetPointerUp}
-          >
-            <span className="siteplan-sheet-pill" aria-hidden="true" />
-            <span className="siteplan-sheet-label">
-              {mobileMapMode === 'expanded' ? (
-                <>
-                  <ChevronUp size={12} aria-hidden="true" />
-                  <span>展開清單</span>
-                </>
-              ) : mobileMapMode === 'compact' ? (
-                <>
-                  <ChevronDown size={12} aria-hidden="true" />
-                  <span>還原大地圖</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp size={12} aria-hidden="true" />
-                  <span>調整高度</span>
-                </>
-              )}
-            </span>
-          </button>
-        )}
-
         {selectedSpot && detailMeta && shareInfo ? (
           <div className="siteplan-detail-wrap" ref={panelScrollRef}>
             <div className="siteplan-detail-bar">
@@ -1918,11 +1825,22 @@ export function CampusSitePlanGuide({
               </button>
 
               <div className="siteplan-detail-bar-actions">
+                {isMobileViewport && isMobileScrolledPastMap && (
+                  <button
+                    type="button"
+                    className="siteplan-mobile-map-btn"
+                    onClick={() => setIsMobileMapExpanded(true)}
+                  >
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>看位置</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   className={`siteplan-mini-share ${isShareCopied ? 'is-copied' : ''}`}
-                  aria-label={isShareCopied ? '已複製位置連結' : `分享 ${shareInfo.title} 位置`}
-                  title={isShareCopied ? '已複製連結' : '分享此位置連結'}
+                  aria-label={isShareCopied ? '已複製連結' : `分享 ${shareInfo.title}`}
+                  title={isShareCopied ? '已複製連結' : '分享連結'}
                   onClick={() => onShareSpot(shareInfo.key, shareInfo.title)}
                 >
                   {isShareCopied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
@@ -1936,7 +1854,7 @@ export function CampusSitePlanGuide({
               <h2>{detailMeta.title}</h2>
             </div>
 
-            {/* Unified Photo-First Detail Content (Photos always appear immediately below title for both Lodge & Cabins) */}
+            {/* Unified Photo-First Detail Content */}
             <SpotDetailContent
               selected={selectedSpot}
               copiedSpotKey={copiedSpotKey}
@@ -1946,15 +1864,15 @@ export function CampusSitePlanGuide({
               inline
             />
 
-            {/* Main Lodge Top-Down Floor Plan with 3F / 2F / 1F Cross-Floor Switcher (Below photos for clean consistency) */}
+            {/* Main Lodge Top-Down Floor Plan with 3F / 2F / 1F Switcher */}
             {activeLodgeHighlight && activeFloorRow && selectedRoomId && (
               <div
                 className="siteplan-floorplan"
-                aria-label={`本館 ${activeFloorRow.floor} 前後排俯視平面示意圖`}
+                aria-label={`本館 ${activeFloorRow.floor} 平面位置`}
               >
                 <div className="siteplan-floorplan-head">
-                  <span className="siteplan-floorplan-title">本館平面位置</span>
-                  <div className="siteplan-floorplan-tabs" role="group" aria-label="切換本館樓層">
+                  <span className="siteplan-floorplan-title">平面位置</span>
+                  <div className="siteplan-floorplan-tabs" role="group" aria-label="切換樓層">
                     {LODGE_ALL_FLOORS.map((fl) => {
                       const isCurrentFloor = fl.floor === activeFloorRow.floor;
                       return (
@@ -1975,7 +1893,7 @@ export function CampusSitePlanGuide({
                 </div>
 
                 <div className="siteplan-floorplan-dir is-north">
-                  ▲ 北・後排面樹林（建築背面）
+                  ▲ 後排・面樹林
                 </div>
 
                 <div
@@ -2043,7 +1961,7 @@ export function CampusSitePlanGuide({
                 </div>
 
                 <div className="siteplan-floorplan-dir is-south">
-                  ▼ 南・前排面山谷雲海（建築正面）
+                  ▼ 前排・面山谷
                 </div>
               </div>
             )}
@@ -2082,13 +2000,13 @@ export function CampusSitePlanGuide({
               role="tabpanel"
               aria-labelledby={`siteplan-tab-${explorerTab}`}
             >
-              {/* Tab 1: Unified Photo-Thumbnail Main Lodge List with Floor Filter (Consistent with Detached Cabins & Facilities) */}
+              {/* Tab 1: Unified Photo-Thumbnail Main Lodge List with Floor Filter */}
               {explorerTab === 'lodge' && (
                 <div className="siteplan-lodge-unified">
                   <div
                     className="siteplan-lodge-filter-row"
                     role="group"
-                    aria-label="篩選本館樓層"
+                    aria-label="篩選樓層"
                   >
                     {(['all', '3F', '2F', '1F'] as const).map((fl) => {
                       const active = lodgeFloorFilter === fl;
@@ -2100,7 +2018,7 @@ export function CampusSitePlanGuide({
                           aria-pressed={active}
                           onClick={() => setLodgeFloorFilter(fl)}
                         >
-                          {fl === 'all' ? '全部樓層' : fl}
+                          {fl === 'all' ? '全部' : fl}
                         </button>
                       );
                     })}
@@ -2133,21 +2051,21 @@ export function CampusSitePlanGuide({
                 </div>
               )}
 
-              {/* Tab 2: Detached Villa & Cabins — Hairline Editorial List */}
+              {/* Tab 2: Detached Villa & Cabins */}
               {explorerTab === 'cabins' && (
                 <div className="siteplan-list-stack">
                   {detachedRooms.map(renderDetachedRow)}
                 </div>
               )}
 
-              {/* Tab 3: Public Facilities — Hairline Editorial List */}
+              {/* Tab 3: Public Facilities */}
               {explorerTab === 'facilities' && (
                 <div className="siteplan-list-stack">
                   {PUBLIC_FACILITIES.map(renderFacilityRow)}
                 </div>
               )}
 
-              {/* Tab 4: 3 Free Parking Lots — Hairline Editorial List */}
+              {/* Tab 4: 3 Free Parking Lots */}
               {explorerTab === 'parking' && (
                 <div className="siteplan-list-stack">
                   {PARKING_SPOTS.map((spot) => (
@@ -2175,6 +2093,18 @@ export function CampusSitePlanGuide({
           </div>
         )}
       </section>
+
+      {/* Mobile Floating Jump-to-Map Pill (Appears only after scrolling past map in overview list) */}
+      {isMobileViewport && !selectedSpot && !isMobileMapExpanded && isMobileScrolledPastMap && (
+        <button
+          type="button"
+          className="siteplan-mobile-jump-map"
+          onClick={handleJumpToMobileMap}
+        >
+          <MapPin size={14} aria-hidden="true" />
+          <span>地圖</span>
+        </button>
+      )}
     </div>
   );
 }

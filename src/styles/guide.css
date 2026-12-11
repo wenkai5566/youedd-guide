@@ -3667,7 +3667,7 @@ dialog.guide-lightbox-dialog::backdrop {
   }
 }
 
-/* ==================== NARROW / MOBILE VERTICAL SPLIT (PROPOSAL A: BIG CANVAS + RESIZABLE DRAWER) ==================== */
+/* ==================== NARROW / MOBILE NATURAL SINGLE-PAGE SCROLL (NO PERMANENTLY PINNED MAP) ==================== */
 @media (max-width: 859px) {
   .guide-main {
     flex-direction: column;
@@ -3676,6 +3676,13 @@ dialog.guide-lightbox-dialog::backdrop {
   .siteplan-layout {
     position: relative;
     flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .siteplan-layout.is-mobile-map-expanded {
+    overflow: hidden;
   }
 
   .siteplan-stage-col {
@@ -3684,43 +3691,44 @@ dialog.guide-lightbox-dialog::backdrop {
     border-block-end: 1px solid var(--border-subtle);
   }
 
+  /* Overview map: full 16:9 campus visible edge-to-edge, scrolls away naturally when browsing list */
   .siteplan-stage {
     flex: none;
     inline-size: 100%;
-    aspect-ratio: auto;
-    block-size: clamp(300px, 46dvh, 410px);
-    max-block-size: none;
-  }
-
-  .siteplan-layout.is-mobile-expanded .siteplan-stage {
-    block-size: clamp(440px, 68dvh, 640px);
-  }
-
-  .siteplan-layout.is-mobile-compact .siteplan-stage {
     aspect-ratio: 16 / 9;
     block-size: auto;
-    max-block-size: 28dvh;
+    min-block-size: 204px;
+    max-block-size: 256px;
+    touch-action: pan-y;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .siteplan-stage {
-      transition: block-size 240ms var(--ease-out);
-    }
+  /* Detail compact location strip: scrolls away naturally as user reads photos & pricing */
+  .siteplan-layout.is-mobile-detail-strip .siteplan-stage-col {
+    border-block-end: 1px solid var(--border-strong);
   }
 
-  .siteplan-idle-pin {
-    transform: scale(1.14);
+  .siteplan-layout.is-mobile-detail-strip .siteplan-stage {
+    aspect-ratio: auto;
+    block-size: clamp(184px, 24dvh, 206px);
+    min-block-size: 184px;
+    max-block-size: 206px;
   }
 
-  .siteplan-idle-pin.is-hovered,
-  .siteplan-hit:hover .siteplan-idle-pin,
-  .siteplan-hit:focus-visible .siteplan-idle-pin {
-    transform: scale(1.26);
+  .siteplan-layout.is-mobile-detail-strip:not(.is-mobile-map-expanded) .siteplan-focused-shield {
+    cursor: pointer;
   }
 
-  .siteplan-map-pill {
-    padding: 4px 10px;
-    font-size: 0.74rem;
+  /* Parking detail: slightly taller map to show surrounding context, still scrolls naturally */
+  .siteplan-layout.is-mobile-parking-focus .siteplan-stage {
+    aspect-ratio: auto;
+    block-size: clamp(230px, 34dvh, 300px);
+    min-block-size: 230px;
+    max-block-size: 300px;
+  }
+
+  /* Hide off-map context bar unless in expanded full-screen map */
+  .siteplan-layout:not(.is-mobile-map-expanded) .siteplan-context-bar {
+    display: none;
   }
 
   .siteplan-context-bar {
@@ -3733,54 +3741,46 @@ dialog.guide-lightbox-dialog::backdrop {
     display: none;
   }
 
-  .siteplan-mobile-size-btn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border: 1px solid var(--border-strong);
-    border-radius: 5px;
-    background-color: var(--bg-surface);
-    color: var(--ink-primary);
-    font-size: 0.72rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      background-color 140ms var(--ease-out),
-      border-color 140ms var(--ease-out),
-      color 140ms var(--ease-out);
+  .siteplan-idle-pin {
+    transform: scale(1.12);
   }
 
-  .siteplan-mobile-size-btn[aria-pressed='true'] {
-    border-color: var(--focus-amber);
-    background-color: var(--focus-amber-soft);
-    color: var(--focus-amber-ink);
+  .siteplan-idle-pin.is-hovered,
+  .siteplan-hit:hover .siteplan-idle-pin,
+  .siteplan-hit:focus-visible .siteplan-idle-pin {
+    transform: scale(1.24);
   }
 
-  .siteplan-panel {
-    flex: 1;
+  .siteplan-map-pill {
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
+  /* Panel flows naturally inside the single page scroller so map never permanently hogs viewport */
+  .siteplan-panel,
+  .siteplan-explorer,
+  .siteplan-explorer-scroll,
+  .siteplan-detail-wrap {
+    flex: none;
     inline-size: 100%;
+    overflow: visible;
     border-inline-start: none;
   }
 
-  /* ==================== MOBILE OPTION A: COMPACT LOCATION STRIP (~200px) + FULL PHOTO DETAIL ==================== */
-  .siteplan-layout.is-mobile-detail-strip .siteplan-stage-col {
-    flex: 0 0 auto;
-    border-block-end: 1px solid var(--border-strong);
+  .siteplan-tabs {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 15;
+    background-color: rgba(255, 254, 251, 0.96);
+    backdrop-filter: blur(10px);
   }
 
-  .siteplan-layout.is-mobile-detail-strip .siteplan-stage {
-    block-size: clamp(188px, 26dvh, 212px);
-  }
-
-  .siteplan-layout.is-mobile-detail-strip:not(.is-mobile-map-expanded) .siteplan-context-bar {
-    display: none;
-  }
-
-  .siteplan-layout.is-mobile-detail-strip:not(.is-mobile-map-expanded) .siteplan-focused-shield {
-    cursor: pointer;
+  .siteplan-detail-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 15;
+    background-color: rgba(255, 254, 251, 0.96);
+    backdrop-filter: blur(10px);
   }
 
   .siteplan-strip-expand-btn {
@@ -3809,23 +3809,68 @@ dialog.guide-lightbox-dialog::backdrop {
     background-color: var(--bg-subtle);
   }
 
-  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-stage-col {
+  .siteplan-mobile-map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 32px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-page);
+    color: var(--brand-forest);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .siteplan-mobile-map-btn:active {
+    background-color: var(--bg-subtle);
+  }
+
+  .siteplan-mobile-jump-map {
+    position: fixed;
+    inset-inline-end: 14px;
+    inset-block-end: max(16px, env(safe-area-inset-bottom, 0px));
+    z-index: 24;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-block-size: 40px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-forest);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(18, 24, 20, 0.26);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .siteplan-mobile-jump-map:active {
+    transform: scale(0.97);
+  }
+
+  /* Full-screen interactive pinch/pan map mode */
+  .siteplan-layout.is-mobile-map-expanded .siteplan-stage-col {
     flex: 1;
     min-block-size: 0;
     border-block-end: none;
   }
 
-  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-stage {
+  .siteplan-layout.is-mobile-map-expanded .siteplan-stage {
     flex: 1;
+    aspect-ratio: auto;
     block-size: auto;
     min-block-size: 0;
+    max-block-size: none;
+    touch-action: none;
   }
 
-  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-mobile-size-btn {
-    display: none;
-  }
-
-  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-panel {
+  .siteplan-layout.is-mobile-map-expanded .siteplan-panel {
     display: none;
   }
 
@@ -3853,69 +3898,6 @@ dialog.guide-lightbox-dialog::backdrop {
 
   .siteplan-mobile-reopen-btn:active {
     transform: translateX(-50%) scale(0.98);
-  }
-
-  /* Map-first split when user selects a parking lot or clicks 建議停車 on mobile */
-  .siteplan-layout.is-mobile-parking-focus .siteplan-stage-col {
-    flex: 1;
-    min-block-size: 0;
-  }
-
-  .siteplan-layout.is-mobile-parking-focus .siteplan-stage {
-    flex: 1;
-    block-size: auto;
-    min-block-size: 240px;
-  }
-
-  .siteplan-layout.is-mobile-parking-focus .siteplan-mobile-size-btn {
-    display: none;
-  }
-
-  .siteplan-layout.is-mobile-parking-focus .siteplan-panel {
-    flex: 0 0 auto;
-    max-block-size: 42dvh;
-  }
-
-  /* Tactile Google-Maps-style drawer resize handle (tap or vertical swipe) */
-  .siteplan-sheet-handle {
-    position: relative;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    inline-size: 100%;
-    min-block-size: 28px;
-    padding: 4px 14px 3px;
-    border: none;
-    border-block-end: 1px solid rgba(230, 226, 217, 0.7);
-    background-color: #fffefb;
-    color: var(--ink-muted);
-    cursor: ns-resize;
-    touch-action: none;
-  }
-
-  .siteplan-sheet-handle:active {
-    background-color: var(--bg-subtle);
-  }
-
-  .siteplan-sheet-pill {
-    inline-size: 34px;
-    block-size: 3.5px;
-    border-radius: 999px;
-    background-color: #cbc4b7;
-  }
-
-  .siteplan-sheet-label {
-    position: absolute;
-    inset-inline-end: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--ink-muted);
-    letter-spacing: 0.02em;
   }
 
   .guide-sheet {
