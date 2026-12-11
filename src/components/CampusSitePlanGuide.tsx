@@ -9,7 +9,6 @@ import {
   Flame,
   Footprints,
   Link2,
-  MapPin,
   Maximize2,
   Minimize2,
   Minus,
@@ -129,18 +128,19 @@ function renderUnifiedPinIcon(kind: MapPinIconKind) {
 type MobileMapMode = 'compact' | 'balanced' | 'expanded';
 
 const FULL_ASPECT = FULL_SITEPLAN_VIEWBOX.w / FULL_SITEPLAN_VIEWBOX.h;
+const MAX_MOBILE_STRIP_ASPECT = 2.15;
 const MOBILE_OVERVIEW_CENTER_X = 472;
 
 function getActiveAspect(isMobile: boolean, stageW: number, stageH: number): number {
   if (!isMobile || stageW <= 0 || stageH <= 0) return FULL_ASPECT;
-  return Math.max(0.55, Math.min(FULL_ASPECT, stageW / stageH));
+  return Math.max(0.55, Math.min(MAX_MOBILE_STRIP_ASPECT, stageW / stageH));
 }
 
 function clampViewBoxForAspect(vb: ViewBoxRect, aspect: number): ViewBoxRect {
-  const safeAspect = Math.max(0.55, Math.min(FULL_ASPECT, aspect));
+  const safeAspect = Math.max(0.55, Math.min(MAX_MOBILE_STRIP_ASPECT, aspect));
   const maxH = FULL_SITEPLAN_VIEWBOX.h;
   const maxW = Math.min(FULL_SITEPLAN_VIEWBOX.w, maxH * safeAspect);
-  const minH = safeAspect < FULL_ASPECT - 0.05 ? maxH * 0.42 : maxH * 0.5;
+  const minH = safeAspect < FULL_ASPECT - 0.05 ? maxH * 0.42 : maxH * 0.48;
   const minW = minH * safeAspect;
   let w = Math.max(minW, Math.min(maxW, vb.w));
   let h = w / safeAspect;
@@ -159,7 +159,12 @@ function clampViewBoxForAspect(vb: ViewBoxRect, aspect: number): ViewBoxRect {
 }
 
 function getOverviewViewBox(aspect: number): ViewBoxRect {
-  if (aspect >= FULL_ASPECT - 0.05) return FULL_SITEPLAN_VIEWBOX;
+  if (aspect >= FULL_ASPECT - 0.05 && aspect <= FULL_ASPECT + 0.05) return FULL_SITEPLAN_VIEWBOX;
+  if (aspect > FULL_ASPECT + 0.05) {
+    const w = FULL_SITEPLAN_VIEWBOX.w;
+    const h = w / aspect;
+    return { x: 0, y: Math.max(0, (FULL_SITEPLAN_VIEWBOX.h - h) / 2), w, h };
+  }
   const h = FULL_SITEPLAN_VIEWBOX.h;
   const w = Math.min(FULL_SITEPLAN_VIEWBOX.w, h * aspect);
   const x = Math.max(0, Math.min(FULL_SITEPLAN_VIEWBOX.w - w, MOBILE_OVERVIEW_CENTER_X - w / 2));
@@ -172,7 +177,11 @@ function adaptFocusViewBox(
   anchor?: { x: number; y: number } | null
 ): ViewBoxRect {
   if (aspect >= FULL_ASPECT - 0.05) {
-    return clampViewBoxForAspect(target, FULL_ASPECT);
+    const cx = target.x + target.w / 2;
+    const cy = target.y + target.h / 2;
+    const w = Math.min(FULL_SITEPLAN_VIEWBOX.w, target.w);
+    const h = w / aspect;
+    return clampViewBoxForAspect({ x: cx - w / 2, y: cy - h / 2, w, h }, aspect);
   }
   const cx = anchor ? anchor.x : target.x + target.w / 2;
   const cy = anchor ? anchor.y : target.y + target.h / 2;
@@ -253,7 +262,7 @@ export function CampusSitePlanGuide({
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('lodge');
   const [lodgeFloorFilter, setLodgeFloorFilter] = useState<'all' | '3F' | '2F' | '1F'>('all');
   const [mobileMapMode, setMobileMapMode] = useState<MobileMapMode>('balanced');
-  const [isMobilePeekingMap, setIsMobilePeekingMap] = useState<boolean>(false);
+  const [isMobileMapExpanded, setIsMobileMapExpanded] = useState<boolean>(false);
   const [detailFloorOverride, setDetailFloorOverride] = useState<{
     roomId: string;
     floor: '3F' | '2F' | '1F';
@@ -272,7 +281,6 @@ export function CampusSitePlanGuide({
   const suppressNextClickRef = useRef<boolean>(false);
   const sheetDragStartYRef = useRef<number | null>(null);
   const sheetSwipedRef = useRef<boolean>(false);
-  const detailDragStartYRef = useRef<number | null>(null);
 
   const stageRef = useRef<HTMLElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -312,7 +320,7 @@ export function CampusSitePlanGuide({
   const selectedFacilityId = selectedSpot?.kind === 'facility' ? selectedSpot.facility.id : null;
   const selectedSpotId = getSelectedSpotId(selectedSpot);
 
-  const isMobileAirbnbDrawer = Boolean(
+  const isMobileDetailStrip = Boolean(
     isMobileViewport && selectedSpot && selectedSpot.kind !== 'parking'
   );
   const isMobileParkingFocus = Boolean(
@@ -683,7 +691,7 @@ export function CampusSitePlanGuide({
   // Sync explorer tab context & smooth camera focus whenever selection changes
   useEffect(() => {
     clearHoverImmediately();
-    setIsMobilePeekingMap(false);
+    setIsMobileMapExpanded(false);
     const curAspect = activeAspectRef.current;
     if (!selectedSpot) {
       if (hasMeasuredStageRef.current) {
@@ -723,18 +731,18 @@ export function CampusSitePlanGuide({
     clearHoverImmediately,
   ]);
 
-  const handleDetailBarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isMobileAirbnbDrawer) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    detailDragStartYRef.current = e.clientY;
+  const handleSpotlightBackdropClick = () => {
+    if (isMobileDetailStrip && !isMobileMapExpanded) {
+      setIsMobileMapExpanded(true);
+      return;
+    }
+    onClearSelection();
   };
 
-  const handleDetailBarPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (detailDragStartYRef.current === null) return;
-    const dy = e.clientY - detailDragStartYRef.current;
-    detailDragStartYRef.current = null;
-    if (dy > 32) {
-      setIsMobilePeekingMap(true);
+  const handleFocusedShieldClick = (e: React.MouseEvent<SVGElement>) => {
+    e.stopPropagation();
+    if (isMobileDetailStrip && !isMobileMapExpanded) {
+      setIsMobileMapExpanded(true);
     }
   };
 
@@ -1124,8 +1132,8 @@ export function CampusSitePlanGuide({
   const layoutClasses = [
     'siteplan-layout',
     `is-mobile-${mobileMapMode}`,
-    isMobileAirbnbDrawer ? 'is-mobile-drawer-open' : '',
-    isMobileAirbnbDrawer && isMobilePeekingMap ? 'is-mobile-peeking-map' : '',
+    isMobileDetailStrip ? 'is-mobile-detail-strip' : '',
+    isMobileDetailStrip && isMobileMapExpanded ? 'is-mobile-map-expanded' : '',
     isMobileParkingFocus ? 'is-mobile-parking-focus' : '',
   ]
     .filter(Boolean)
@@ -1300,7 +1308,7 @@ export function CampusSitePlanGuide({
               preserveAspectRatio="none"
             />
 
-            {/* 2. Organic Feathered Spotlight Veil (Zero dim when idle; clicking any dimmed area returns to overview) */}
+            {/* 2. Organic Feathered Spotlight Veil (Zero dim when idle; clicking dimmed area returns to overview, or expands mobile compact strip) */}
             {hasSpotlight && (
               <>
                 <rect
@@ -1311,7 +1319,7 @@ export function CampusSitePlanGuide({
                   className="siteplan-spotlight-dismiss"
                   fill={isCookingVisible ? 'rgba(14, 18, 16, 0.36)' : 'rgba(14, 18, 16, 0.48)'}
                   mask="url(#sp-spotlight-mask)"
-                  onClick={onClearSelection}
+                  onClick={handleSpotlightBackdropClick}
                 />
                 {selectedBuildingEllipse && (
                   <ellipse
@@ -1498,7 +1506,7 @@ export function CampusSitePlanGuide({
                   points={selectedBuildingSpot.polygon}
                   className="siteplan-focused-shield"
                   fill="rgba(255, 255, 255, 0.001)"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={handleFocusedShieldClick}
                 />
                 <g
                   transform={`translate(${selectedBuildingSpot.beaconX}, ${selectedBuildingSpot.beaconY})`}
@@ -1527,7 +1535,7 @@ export function CampusSitePlanGuide({
                   points={MAIN_LODGE_OUTLINE_POLYGON}
                   className="siteplan-focused-shield"
                   fill="rgba(255, 255, 255, 0.001)"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={handleFocusedShieldClick}
                 />
                 {activeLodgeHighlight.row === 'rear' && activeLodgeHighlight.rearAnchor && (
                   <circle
@@ -1536,7 +1544,7 @@ export function CampusSitePlanGuide({
                     r="36"
                     className="siteplan-focused-shield"
                     fill="rgba(255, 255, 255, 0.001)"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={handleFocusedShieldClick}
                   />
                 )}
               </g>
@@ -1718,7 +1726,7 @@ export function CampusSitePlanGuide({
                     key={spot.id}
                     className="siteplan-focused-shield"
                     transform={`translate(${spot.x}, ${spot.y})`}
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={handleFocusedShieldClick}
                   >
                     <circle
                       r="11"
@@ -1768,12 +1776,24 @@ export function CampusSitePlanGuide({
             </div>
           )}
 
-          {/* Mobile Airbnb-Style Map Peek Reopen Pill */}
-          {isMobileAirbnbDrawer && isMobilePeekingMap && (
+          {/* Mobile Compact Location Strip Expand Pill */}
+          {isMobileDetailStrip && !isMobileMapExpanded && (
+            <button
+              type="button"
+              className="siteplan-strip-expand-btn"
+              onClick={() => setIsMobileMapExpanded(true)}
+            >
+              <Maximize2 size={12} aria-hidden="true" />
+              <span>展開全地圖</span>
+            </button>
+          )}
+
+          {/* Mobile Expanded Full-Map Reopen Pill */}
+          {isMobileDetailStrip && isMobileMapExpanded && (
             <button
               type="button"
               className="siteplan-mobile-reopen-btn"
-              onClick={() => setIsMobilePeekingMap(false)}
+              onClick={() => setIsMobileMapExpanded(false)}
             >
               <ChevronUp size={15} aria-hidden="true" />
               <span>回到{selectedSpot?.kind === 'room' ? '房型照片與資訊' : '設施詳細介紹'}</span>
@@ -1842,21 +1862,11 @@ export function CampusSitePlanGuide({
         </div>
       </div>
 
-      {/* Tap exposed top map strip on mobile to peek full spotlighted map */}
-      {isMobileAirbnbDrawer && !isMobilePeekingMap && (
-        <button
-          type="button"
-          className="siteplan-mobile-drawer-backdrop"
-          aria-label="收起詳細資訊並查看完整園區地圖"
-          onClick={() => setIsMobilePeekingMap(true)}
-        />
-      )}
-
       {/* ==================== BOTTOM (MOBILE) / RIGHT (DESKTOP) EDITORIAL PANEL ==================== */}
       <section
         className="siteplan-panel"
         aria-label={selectedSpot ? '選取點位詳細資訊' : '分區與房型瀏覽'}
-        {...(isMobileAirbnbDrawer && isMobilePeekingMap ? ({ inert: '' } as Record<string, string>) : {})}
+        {...(isMobileDetailStrip && isMobileMapExpanded ? ({ inert: '' } as Record<string, string>) : {})}
       >
         {!selectedSpot && (
           <button
@@ -1897,15 +1907,7 @@ export function CampusSitePlanGuide({
 
         {selectedSpot && detailMeta && shareInfo ? (
           <div className="siteplan-detail-wrap" ref={panelScrollRef}>
-            <div
-              className="siteplan-detail-bar"
-              onPointerDown={handleDetailBarPointerDown}
-              onPointerUp={handleDetailBarPointerUp}
-            >
-              {isMobileAirbnbDrawer && (
-                <span className="siteplan-detail-drag-pill" aria-hidden="true" />
-              )}
-
+            <div className="siteplan-detail-bar">
               <button
                 type="button"
                 className="siteplan-back-btn"
@@ -1916,17 +1918,6 @@ export function CampusSitePlanGuide({
               </button>
 
               <div className="siteplan-detail-bar-actions">
-                {isMobileAirbnbDrawer && (
-                  <button
-                    type="button"
-                    className="siteplan-mobile-map-btn"
-                    onClick={() => setIsMobilePeekingMap(true)}
-                  >
-                    <MapPin size={13} aria-hidden="true" />
-                    <span>看地圖位置</span>
-                  </button>
-                )}
-
                 <button
                   type="button"
                   className={`siteplan-mini-share ${isShareCopied ? 'is-copied' : ''}`}

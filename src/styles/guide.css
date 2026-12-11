@@ -3765,97 +3765,68 @@ dialog.guide-lightbox-dialog::backdrop {
     border-inline-start: none;
   }
 
-  /* ==================== MOBILE OPTION 2: AIRBNB-STYLE NEAR-FULLSCREEN DETAIL DRAWER ==================== */
-  .siteplan-layout.is-mobile-drawer-open .siteplan-stage-col {
-    flex: 1;
-    min-block-size: 0;
-    border-block-end: none;
+  /* ==================== MOBILE OPTION A: COMPACT LOCATION STRIP (~200px) + FULL PHOTO DETAIL ==================== */
+  .siteplan-layout.is-mobile-detail-strip .siteplan-stage-col {
+    flex: 0 0 auto;
+    border-block-end: 1px solid var(--border-strong);
   }
 
-  .siteplan-layout.is-mobile-drawer-open .siteplan-stage {
-    flex: 1;
-    block-size: auto;
-    min-block-size: 0;
+  .siteplan-layout.is-mobile-detail-strip .siteplan-stage {
+    block-size: clamp(188px, 26dvh, 212px);
   }
 
-  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-size-btn {
+  .siteplan-layout.is-mobile-detail-strip:not(.is-mobile-map-expanded) .siteplan-context-bar {
     display: none;
   }
 
-  .siteplan-mobile-drawer-backdrop {
-    display: block;
-    position: absolute;
-    inset: 0 0 auto 0;
-    inline-size: 100%;
-    block-size: 18%;
-    z-index: 15;
-    padding: 0;
-    border: none;
-    background: linear-gradient(180deg, rgba(16, 20, 18, 0.08), rgba(16, 20, 18, 0.24));
+  .siteplan-layout.is-mobile-detail-strip:not(.is-mobile-map-expanded) .siteplan-focused-shield {
     cursor: pointer;
   }
 
-  .siteplan-layout.is-mobile-drawer-open .siteplan-panel {
+  .siteplan-strip-expand-btn {
     position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: 87%;
-    max-block-size: calc(100% - 48px);
-    z-index: 20;
-    border-radius: 18px 18px 0 0;
-    border-block-start: 1px solid var(--border-strong);
-    box-shadow: 0 -12px 32px rgba(20, 24, 21, 0.2);
-    transform: translateY(0);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .siteplan-layout.is-mobile-drawer-open .siteplan-panel {
-      transition: transform 280ms var(--ease-out);
-    }
-  }
-
-  .siteplan-layout.is-mobile-drawer-open.is-mobile-peeking-map .siteplan-panel {
-    transform: translateY(104%);
-    pointer-events: none;
-  }
-
-  .siteplan-layout.is-mobile-drawer-open .siteplan-detail-bar {
-    padding: 15px 12px 8px;
-    border-radius: 18px 18px 0 0;
-    touch-action: pan-x;
-  }
-
-  .siteplan-layout.is-mobile-drawer-open .siteplan-detail-drag-pill {
-    display: block;
-    position: absolute;
-    inset-block-start: 6px;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-    inline-size: 36px;
-    block-size: 4px;
-    border-radius: 999px;
-    background-color: #cbc4b7;
-    pointer-events: none;
-  }
-
-  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-map-btn {
+    inset-inline-end: 10px;
+    inset-block-end: 10px;
+    z-index: 14;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     min-block-size: 32px;
     padding: 4px 10px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg-page);
-    color: var(--brand-forest);
-    font-size: 0.74rem;
+    border: 1px solid rgba(214, 207, 194, 0.95);
+    background-color: rgba(255, 253, 248, 0.95);
+    backdrop-filter: blur(8px);
+    color: var(--ink-primary);
+    font-size: 0.72rem;
     font-weight: 700;
+    box-shadow: 0 4px 14px rgba(18, 22, 20, 0.22);
     cursor: pointer;
     white-space: nowrap;
   }
 
-  .siteplan-layout.is-mobile-drawer-open .siteplan-mobile-map-btn:active {
+  .siteplan-strip-expand-btn:active {
     background-color: var(--bg-subtle);
+  }
+
+  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-stage-col {
+    flex: 1;
+    min-block-size: 0;
+    border-block-end: none;
+  }
+
+  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-stage {
+    flex: 1;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-mobile-size-btn {
+    display: none;
+  }
+
+  .siteplan-layout.is-mobile-detail-strip.is-mobile-map-expanded .siteplan-panel {
+    display: none;
   }
 
   .siteplan-mobile-reopen-btn {
