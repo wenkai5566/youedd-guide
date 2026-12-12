@@ -702,9 +702,15 @@ export function SpotDetailSheet({
   let ariaLabel = '';
 
   if (selected.kind === 'room') {
+    const orientLabel =
+      selected.room.orientation === 'valley'
+        ? ' · 面山谷'
+        : selected.room.orientation === 'forest'
+          ? ' · 面樹林'
+          : '';
     eyebrow =
       selected.room.building === 'xinyue'
-        ? `本館 ${selected.room.floorLabel}`
+        ? `本館 ${selected.room.floorLabel}${orientLabel}`
         : '侑德園・獨棟木屋';
     title = selected.room.name;
     ariaLabel = `${selected.room.name} 詳細介紹`;

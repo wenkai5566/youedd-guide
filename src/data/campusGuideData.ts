@@ -25,12 +25,15 @@ export interface RateTier {
   weekendRate: number;
 }
 
+export type RoomOrientation = 'valley' | 'forest';
+
 export interface GuestRoom {
   id: string;
   code: string;
   name: string;
   building: BuildingZone;
   floorLabel: string;
+  orientation?: RoomOrientation;
   roomType: string;
   category: RoomCategory;
   zoneId: HighlightZoneId;
@@ -45,6 +48,25 @@ export interface GuestRoom {
   description: string;
   officialUrl?: string;
   photos?: string[];
+}
+
+export function getRoomStartingRates(room: GuestRoom): {
+  standardRate: number;
+  weekendRate: number;
+  hasTiers: boolean;
+} {
+  if (!room.rateTiers?.length) {
+    return {
+      standardRate: room.standardRate,
+      weekendRate: room.weekendRate,
+      hasTiers: false,
+    };
+  }
+  return {
+    standardRate: Math.min(...room.rateTiers.map((t) => t.standardRate)),
+    weekendRate: Math.min(...room.rateTiers.map((t) => t.weekendRate)),
+    hasTiers: true,
+  };
 }
 
 export interface ParkingSpotInfo {
@@ -83,10 +105,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-a',
     code: 'A',
-    name: 'A・1F 4人山景房',
+    name: 'A・山景四人',
     building: 'xinyue',
     floorLabel: '1F',
-    roomType: '1F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-1F',
     standardCapacity: 4,
@@ -101,10 +124,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-a1',
     code: 'A1',
-    name: 'A1・1F 2人房',
+    name: 'A1・雙人房',
     building: 'xinyue',
     floorLabel: '1F',
-    roomType: '1F 2人房',
+    orientation: 'forest',
+    roomType: '雙人房',
     category: 'lodge_2',
     zoneId: 'lodge-1F',
     standardCapacity: 2,
@@ -119,10 +143,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-b',
     code: 'B',
-    name: 'B・1F 4人山景房',
+    name: 'B・山景四人',
     building: 'xinyue',
     floorLabel: '1F',
-    roomType: '1F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-1F',
     standardCapacity: 4,
@@ -137,10 +162,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-b1',
     code: 'B1',
-    name: 'B1・1F 2人房',
+    name: 'B1・雙人房',
     building: 'xinyue',
     floorLabel: '1F',
-    roomType: '1F 2人房',
+    orientation: 'forest',
+    roomType: '雙人房',
     category: 'lodge_2',
     zoneId: 'lodge-1F',
     standardCapacity: 2,
@@ -149,16 +175,17 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
     weekendRate: 3000,
     connectingRoomCode: 'B',
     nearbyParkingId: 'parking-main',
-    highlights: ['無障礙友善', '可連通 B', '含早餐'],
+    highlights: ['平緩動線', '可連通 B', '含早餐'],
     description: '1F 平緩動線，友善長輩與嬰兒推車。',
   },
   {
     id: 'room-c',
     code: 'C',
-    name: 'C・2F 4人山景房',
+    name: 'C・山景四人',
     building: 'xinyue',
     floorLabel: '2F',
-    roomType: '2F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-2F',
     standardCapacity: 4,
@@ -173,10 +200,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-c1',
     code: 'C1',
-    name: 'C1・2F 2人樹林房',
+    name: 'C1・樹林雙人',
     building: 'xinyue',
     floorLabel: '2F',
-    roomType: '2F 2人樹林房',
+    orientation: 'forest',
+    roomType: '樹林雙人房',
     category: 'lodge_2',
     zoneId: 'lodge-2F',
     standardCapacity: 2,
@@ -191,10 +219,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-d',
     code: 'D',
-    name: 'D・2F 4人山景房',
+    name: 'D・山景四人',
     building: 'xinyue',
     floorLabel: '2F',
-    roomType: '2F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-2F',
     standardCapacity: 4,
@@ -209,10 +238,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-d1',
     code: 'D1',
-    name: 'D1・2F 2人樹林房',
+    name: 'D1・樹林雙人',
     building: 'xinyue',
     floorLabel: '2F',
-    roomType: '2F 2人樹林房',
+    orientation: 'forest',
+    roomType: '樹林雙人房',
     category: 'lodge_2',
     zoneId: 'lodge-2F',
     standardCapacity: 2,
@@ -227,10 +257,11 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
   {
     id: 'room-e',
     code: 'E',
-    name: 'E・3F 4人山景房',
+    name: 'E・山景四人',
     building: 'xinyue',
     floorLabel: '3F',
-    roomType: '3F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-3F',
     standardCapacity: 4,
@@ -239,16 +270,17 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
     weekendRate: 6000,
     connectingRoomCode: 'E1',
     nearbyParkingId: 'parking-main',
-    highlights: ['3F 制高點', '可連通 E1', '含早餐'],
+    highlights: ['高樓視野', '可連通 E1', '含早餐'],
     description: '最高樓層前排，俯瞰山谷與雲海。',
   },
   {
     id: 'room-e1',
     code: 'E1',
-    name: 'E1・3F 2人樹林房',
+    name: 'E1・樹林雙人',
     building: 'xinyue',
     floorLabel: '3F',
-    roomType: '3F 2人樹林房',
+    orientation: 'forest',
+    roomType: '樹林雙人房',
     category: 'lodge_2',
     zoneId: 'lodge-3F',
     standardCapacity: 2,
@@ -257,16 +289,17 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
     weekendRate: 4000,
     connectingRoomCode: 'E',
     nearbyParkingId: 'parking-rear',
-    highlights: ['高樓層靜謐', '可連通 E', '含早餐'],
+    highlights: ['高樓靜謐', '可連通 E', '含早餐'],
     description: '3F 後排雙人房，清幽不受打擾。',
   },
   {
     id: 'room-f',
     code: 'F',
-    name: 'F・3F 4人山景房',
+    name: 'F・山景四人',
     building: 'xinyue',
     floorLabel: '3F',
-    roomType: '3F 4人山景房',
+    orientation: 'valley',
+    roomType: '山景四人房',
     category: 'lodge_4',
     zoneId: 'lodge-3F',
     standardCapacity: 4,
@@ -316,7 +349,7 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
       { label: '4 人入住', standardRate: 3000, weekendRate: 4000 },
     ],
     nearbyParkingId: 'parking-main',
-    highlights: ['獨立庭園', '瓦斯爐／泡茶組', '含早餐'],
+    highlights: ['獨立庭園', '瓦斯爐／泡茶', '含早餐'],
     description: '原木獨棟空間，附私人庭園與戶外泡茶烹煮區。',
   },
   {
@@ -333,7 +366,7 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
     standardRate: 3500,
     weekendRate: 4500,
     nearbyParkingId: 'parking-lower',
-    highlights: ['兩間獨立臥室', '獨立庭園／啤酒桌', '含早餐'],
+    highlights: ['兩間獨立臥室', '獨立庭園', '含早餐'],
     description: '大觀景台左下方，雙臥室互不干擾，附戶外烹煮區。',
   },
   {
@@ -354,7 +387,7 @@ const BASE_GUEST_ROOMS: GuestRoom[] = [
       { label: '4 人入住', standardRate: 3000, weekendRate: 4000 },
     ],
     nearbyParkingId: 'parking-lower',
-    highlights: ['無遮蔽山谷景', '獨立庭園／烹煮區', '含早餐'],
+    highlights: ['180° 山谷景', '獨立庭園', '含早餐'],
     description: '大觀景台右下方，直面 180° 山谷雲海。',
   },
 ];

@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpDown,
   ArrowUpRight,
   Camera,
+  MapPin,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -10,6 +12,7 @@ import {
   PARKING_SPOTS,
   PROPERTY_INFO,
   PUBLIC_FACILITIES,
+  getRoomStartingRates,
   type FacilityInfo,
   type GuestRoom,
   type ParkingSpotInfo,
@@ -29,6 +32,8 @@ interface GuestDirectoryProps {
 
 type CategoryFilter = 'all' | 'xinyue' | 'youde' | 'facilities' | 'parking';
 type CapacityFilter = 'any' | '2' | '4' | '6' | '8+';
+type FloorFilter = 'all' | '3F' | '2F' | '1F';
+type SortMode = 'default' | 'price-asc';
 
 const CATEGORY_TABS: Array<{
   id: CategoryFilter;
@@ -69,19 +74,52 @@ const CATEGORY_TABS: Array<{
 ];
 
 const CAPACITY_CHIPS: Array<{ id: CapacityFilter; label: string; shortLabel: string }> = [
-  { id: 'any', label: '全部', shortLabel: '人數' },
+  { id: 'any', label: '全部', shortLabel: '篩選' },
   { id: '2', label: '2 人', shortLabel: '2人' },
   { id: '4', label: '4 人', shortLabel: '4人' },
   { id: '6', label: '6 人連通', shortLabel: '6人連通' },
   { id: '8+', label: '包棟', shortLabel: '包棟' },
 ];
 
+const LODGE_FLOOR_GROUPS: Array<{
+  floor: '3F' | '2F' | '1F';
+  subtitle: string;
+  roomCodes: string[];
+}> = [
+  { floor: '3F', subtitle: '最高層視野', roomCodes: ['E', 'F', 'E1'] },
+  { floor: '2F', subtitle: '景觀中層', roomCodes: ['C', 'D', 'C1', 'D1'] },
+  { floor: '1F', subtitle: '免爬樓梯', roomCodes: ['A', 'B', 'A1', 'B1'] },
+];
+
+const LODGE_DISPLAY_ORDER = LODGE_FLOOR_GROUPS.flatMap((g) => g.roomCodes);
+
 function matchesCapacity(room: GuestRoom, cap: CapacityFilter): boolean {
   if (cap === 'any') return true;
   if (cap === '2') return room.standardCapacity <= 2;
-  if (cap === '4') return room.standardCapacity === 4 || (room.standardCapacity <= 2 && room.maxCapacity >= 4);
+  if (cap === '4')
+    return (
+      room.standardCapacity === 4 ||
+      (room.standardCapacity <= 2 && room.maxCapacity >= 4)
+    );
   if (cap === '6') return Boolean(room.connectingRoomCode);
   return room.standardCapacity >= 8;
+}
+
+function getRoomBadgeMeta(room: GuestRoom): { text: string; tone: 'valley' | 'forest' | 'cabin' } {
+  if (room.building === 'xinyue') {
+    const isValley = room.orientation !== 'forest';
+    return {
+      text: `${room.floorLabel} · ${isValley ? '面山谷' : '面樹林'}`,
+      tone: isValley ? 'valley' : 'forest',
+    };
+  }
+  if (room.category === 'villa') {
+    return { text: '獨棟包棟', tone: 'cabin' };
+  }
+  return {
+    text: room.zoneId === 'upper-cabins' ? '上層獨棟' : '下層景觀',
+    tone: 'cabin',
+  };
 }
 
 export function GuestDirectory({
@@ -97,6 +135,8 @@ export function GuestDirectory({
 }: GuestDirectoryProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [capacity, setCapacity] = useState<CapacityFilter>('any');
+  const [lodgeFloor, setLodgeFloor] = useState<FloorFilter>('all');
+  const [sortBy, setSortBy] = useState<SortMode>('default');
   const [isCapDrawerOpen, setIsCapDrawerOpen] = useState(false);
   const catRefs = useRef<Partial<Record<CategoryFilter, HTMLButtonElement | null>>>({});
 
@@ -104,32 +144,64 @@ export function GuestDirectory({
   const showXinyue = category === 'all' || category === 'xinyue';
   const showYoude = category === 'all' || category === 'youde';
   const showFacilities =
-    (category === 'all' && capacity === 'any') || category === 'facilities';
+    (category === 'all' && capacity === 'any' && sortBy === 'default') ||
+    category === 'facilities';
   const showParking =
-    (category === 'all' && capacity === 'any') || category === 'parking';
+    (category === 'all' && capacity === 'any' && sortBy === 'default') ||
+    category === 'parking';
 
   const activeCapMeta = CAPACITY_CHIPS.find((c) => c.id === capacity) ?? CAPACITY_CHIPS[0];
+  const hasActiveRoomControls = capacity !== 'any' || sortBy !== 'default';
 
-  const lodgeRooms = useMemo(
-    () =>
-      GUEST_ROOMS.filter(
-        (r) => r.building === 'xinyue' && matchesCapacity(r, capacity)
-      ),
-    [capacity]
-  );
+  const lodgeRooms = useMemo(() => {
+    const filtered = GUEST_ROOMS.filter(
+      (r) =>
+        r.building === 'xinyue' &&
+        matchesCapacity(r, capacity) &&
+        (lodgeFloor === 'all' || r.floorLabel === lodgeFloor)
+    );
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'price-asc') {
+        const diff =
+          getRoomStartingRates(a).standardRate - getRoomStartingRates(b).standardRate;
+        if (diff !== 0) return diff;
+      }
+      return LODGE_DISPLAY_ORDER.indexOf(a.code) - LODGE_DISPLAY_ORDER.indexOf(b.code);
+    });
+  }, [capacity, lodgeFloor, sortBy]);
 
-  const youdeRooms = useMemo(
-    () =>
-      GUEST_ROOMS.filter(
-        (r) => r.building === 'youde' && matchesCapacity(r, capacity)
-      ),
-    [capacity]
-  );
+  const youdeRooms = useMemo(() => {
+    const filtered = GUEST_ROOMS.filter(
+      (r) => r.building === 'youde' && matchesCapacity(r, capacity)
+    );
+    if (sortBy === 'price-asc') {
+      return [...filtered].sort(
+        (a, b) =>
+          getRoomStartingRates(a).standardRate - getRoomStartingRates(b).standardRate
+      );
+    }
+    return filtered;
+  }, [capacity, sortBy]);
+
+  const allSortedRooms = useMemo(() => {
+    if (sortBy !== 'price-asc' || category !== 'all') return [];
+    return [...youdeRooms, ...lodgeRooms].sort(
+      (a, b) =>
+        getRoomStartingRates(a).standardRate - getRoomStartingRates(b).standardRate
+    );
+  }, [sortBy, category, youdeRooms, lodgeRooms]);
+
+  const matchedRoomCount =
+    (showYoude ? youdeRooms.length : 0) + (showXinyue ? lodgeRooms.length : 0);
 
   const handleCategorySelect = (tabId: CategoryFilter) => {
     setCategory(tabId);
+    if (tabId !== 'xinyue') {
+      setLodgeFloor('all');
+    }
     if (tabId === 'facilities' || tabId === 'parking') {
       setCapacity('any');
+      setSortBy('default');
       setIsCapDrawerOpen(false);
     }
     catRefs.current[tabId]?.scrollIntoView({
@@ -139,87 +211,100 @@ export function GuestDirectory({
     });
   };
 
+  const resetRoomControls = () => {
+    setCapacity('any');
+    setLodgeFloor('all');
+    setSortBy('default');
+    setIsCapDrawerOpen(false);
+  };
+
   const renderRoomCard = (room: GuestRoom) => {
     const cover = room.photos?.[0];
     const photoCount = room.photos?.length ?? 0;
     const isSelected = selectedRoomId === room.id;
-    const hasTiers = Boolean(room.rateTiers?.length);
+    const { standardRate, weekendRate, hasTiers } = getRoomStartingRates(room);
     const capText = `${room.standardCapacity}${room.maxCapacity > room.standardCapacity ? `–${room.maxCapacity}` : ''} 人`;
-    const eyebrow = room.building === 'xinyue' ? `本館 ${room.floorLabel}` : '侑德園・獨棟';
-    const subSummary = [capText, ...room.highlights.slice(0, 2)].join(' · ');
+    const badge = getRoomBadgeMeta(room);
+    const displayTags = [
+      capText,
+      ...room.highlights.filter((h) => h !== '含早餐').slice(0, 2),
+    ];
 
     return (
       <article
         key={room.id}
         className={`guide-room-card ${isSelected ? 'is-selected' : ''}`}
       >
-        <button
-          type="button"
-          className="guide-room-media"
-          aria-label={`查看 ${room.name} 實景照片與詳情`}
-          onClick={() => onPreviewRoom(room)}
-        >
+        <div className="guide-room-media" aria-hidden="true">
           {cover ? (
             <img
               src={cover}
-              alt={`${room.name} 實景封面`}
+              alt=""
               loading="lazy"
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="guide-room-media-placeholder" aria-hidden="true">
+            <div className="guide-room-media-placeholder">
               <Camera size={22} />
             </div>
           )}
+          <span className={`guide-room-loc-pill is-${badge.tone}`}>
+            {badge.text}
+          </span>
           {photoCount > 1 && (
-            <span className="guide-room-photo-pill" aria-hidden="true">
-              {photoCount} 張
+            <span className="guide-room-photo-pill">
+              <Camera size={11} />
+              <span>{photoCount}</span>
             </span>
           )}
-        </button>
+        </div>
 
         <header className="guide-room-card-head">
-          <span className="guide-card-eyebrow">{eyebrow}</span>
           <h3>
             <button
               type="button"
-              className="guide-room-title-btn"
+              className="guide-card-primary-btn"
+              aria-label={`查看 ${room.name}（${badge.text}）實景照片與詳情`}
               onClick={() => onPreviewRoom(room)}
             >
               {room.name}
             </button>
           </h3>
-          <p className="guide-room-card-sub">{subSummary}</p>
+          <div className="guide-room-tags" aria-label="房型特色">
+            {displayTags.map((tag, idx) => (
+              <span
+                key={tag}
+                className={`guide-room-tag ${idx === 0 ? 'is-cap' : ''}`}
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
         </header>
 
         <footer className="guide-room-card-foot">
           <div className="guide-room-price">
             <strong>
-              平日 ${room.standardRate.toLocaleString()}
+              平日 ${standardRate.toLocaleString()}
               {hasTiers ? ' 起' : ''}
             </strong>
             <span>
-              假日 ${room.weekendRate.toLocaleString()}
+              假日 ${weekendRate.toLocaleString()}
               {hasTiers ? ' 起' : ''}
             </span>
           </div>
           <div className="guide-room-actions">
-            <button
-              type="button"
-              className="guide-room-text-btn"
-              onClick={() => onPreviewRoom(room)}
-            >
+            <span className="guide-room-cue-pill" aria-hidden="true">
               照片
-            </button>
-            <span className="guide-room-action-dot" aria-hidden="true">
-              ·
             </span>
             <button
               type="button"
-              className="guide-room-text-btn is-accent"
+              className="guide-room-map-btn"
+              aria-label={`在地圖上查看 ${room.name} 位置`}
               onClick={() => onLocateRoom(room)}
             >
-              地圖
+              <MapPin size={12} aria-hidden="true" />
+              <span>地圖</span>
             </button>
           </div>
         </footer>
@@ -227,9 +312,16 @@ export function GuestDirectory({
     );
   };
 
-  const noRoomsMatched =
-    showRoomFilter &&
-    ((showXinyue ? lodgeRooms.length : 0) + (showYoude ? youdeRooms.length : 0)) === 0;
+  const noRoomsMatched = showRoomFilter && matchedRoomCount === 0;
+  const shouldGroupLodgeByFloor =
+    sortBy === 'default' && lodgeFloor === 'all' && capacity === 'any';
+
+  const mobileToggleLabel =
+    capacity !== 'any'
+      ? activeCapMeta.shortLabel
+      : sortBy === 'price-asc'
+        ? '價位↑'
+        : '篩選';
 
   return (
     <div className="guide-dir-wrap">
@@ -237,7 +329,7 @@ export function GuestDirectory({
         入住 15:00 · 退房 11:00 · 均附早餐 · 免費停車
       </p>
 
-      {/* Ultra-Compact Single-Row Sticky Filter Bar (<44px on mobile) */}
+      {/* Unified Single-Row Sticky Filter & Sort Bar */}
       <div className="guide-dir-filter-bar">
         <div className="guide-dir-filter-row">
           <div
@@ -267,35 +359,71 @@ export function GuestDirectory({
           </div>
 
           {showRoomFilter && (
-            <button
-              type="button"
-              className={`guide-dir-cap-toggle ${capacity !== 'any' || isCapDrawerOpen ? 'is-active' : ''}`}
-              aria-expanded={isCapDrawerOpen}
-              aria-label="依人數篩選"
-              onClick={() => setIsCapDrawerOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={13} aria-hidden="true" />
-              <span>{activeCapMeta.shortLabel}</span>
-              {capacity !== 'any' && (
-                <X
-                  size={12}
-                  aria-hidden="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCapacity('any');
-                  }}
-                />
-              )}
-            </button>
+            <>
+              {/* Desktop Inline Capacity & Price Sort Controls */}
+              <div
+                className="guide-dir-desktop-controls"
+                role="group"
+                aria-label="依人數篩選與排序"
+              >
+                <div className="guide-dir-cap-inline">
+                  {CAPACITY_CHIPS.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={capacity === chip.id}
+                      className={`guide-dir-cap-btn ${capacity === chip.id ? 'is-active' : ''}`}
+                      onClick={() => setCapacity(chip.id)}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="guide-dir-divider" aria-hidden="true" />
+                <button
+                  type="button"
+                  aria-pressed={sortBy === 'price-asc'}
+                  className={`guide-dir-sort-btn ${sortBy === 'price-asc' ? 'is-active' : ''}`}
+                  onClick={() =>
+                    setSortBy((prev) => (prev === 'price-asc' ? 'default' : 'price-asc'))
+                  }
+                >
+                  <ArrowUpDown size={12} aria-hidden="true" />
+                  <span>價位低→高</span>
+                </button>
+              </div>
+
+              {/* Mobile Compact Filter/Sort Toggle */}
+              <button
+                type="button"
+                className={`guide-dir-cap-toggle ${hasActiveRoomControls || isCapDrawerOpen ? 'is-active' : ''}`}
+                aria-expanded={isCapDrawerOpen}
+                aria-label="篩選人數與排序"
+                onClick={() => setIsCapDrawerOpen((open) => !open)}
+              >
+                <SlidersHorizontal size={13} aria-hidden="true" />
+                <span>{mobileToggleLabel}</span>
+                {hasActiveRoomControls && (
+                  <X
+                    size={12}
+                    aria-hidden="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetRoomControls();
+                    }}
+                  />
+                )}
+              </button>
+            </>
           )}
         </div>
 
-        {/* On-demand single-row horizontal capacity options (collapsed by default on mobile) */}
+        {/* Mobile On-Demand Capacity & Sort Drawer Row */}
         {showRoomFilter && (
           <div
             className={`guide-dir-cap-pills ${isCapDrawerOpen ? 'is-mobile-open' : ''}`}
             role="group"
-            aria-label="依人數篩選"
+            aria-label="依人數篩選與價位排序"
           >
             {CAPACITY_CHIPS.map((chip) => (
               <button
@@ -311,19 +439,49 @@ export function GuestDirectory({
                 {chip.label}
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={sortBy === 'price-asc'}
+              className={`guide-dir-cap-btn is-sort ${sortBy === 'price-asc' ? 'is-active' : ''}`}
+              onClick={() => {
+                setSortBy((prev) => (prev === 'price-asc' ? 'default' : 'price-asc'));
+                setIsCapDrawerOpen(false);
+              }}
+            >
+              <ArrowUpDown size={12} aria-hidden="true" />
+              <span>價位低→高</span>
+            </button>
           </div>
         )}
       </div>
 
+      {/* Active Filter Status Strip */}
+      {showRoomFilter && hasActiveRoomControls && !noRoomsMatched && (
+        <div className="guide-dir-status-bar">
+          <span>
+            顯示 <strong>{matchedRoomCount}</strong> 間房型
+            {capacity !== 'any' ? ` · ${activeCapMeta.label}` : ''}
+            {sortBy === 'price-asc' ? ' · 依平日價位由低到高' : ''}
+          </span>
+          <button
+            type="button"
+            className="guide-dir-clear-link"
+            onClick={resetRoomControls}
+          >
+            重設
+          </button>
+        </div>
+      )}
+
       {noRoomsMatched && (
         <div className="guide-dir-empty">
-          <p>沒有符合人數的房型</p>
+          <p>沒有符合條件的房型</p>
           <button
             type="button"
             className="guide-dir-reset-btn"
             onClick={() => {
               setCategory('all');
-              setCapacity('any');
+              resetRoomControls();
             }}
           >
             重設篩選
@@ -331,30 +489,83 @@ export function GuestDirectory({
         </div>
       )}
 
-      {/* Section 1: Youde Garden Detached Cabins & Villa */}
-      {showYoude && youdeRooms.length > 0 && (
+      {/* Price-Sorted Unified Room Comparison Grid (when viewing All + Price Low→High) */}
+      {sortBy === 'price-asc' && category === 'all' && allSortedRooms.length > 0 ? (
         <section className="guide-dir-section">
           <div className="guide-dir-head">
-            <h2>獨棟木屋（{youdeRooms.length}）</h2>
-            <span>附獨立庭園與烹煮區</span>
+            <h2>全園區房型（{allSortedRooms.length}）</h2>
+            <span>依平日價位由低到高</span>
           </div>
-          <div className="guide-room-grid">
-            {youdeRooms.map(renderRoomCard)}
-          </div>
+          <div className="guide-room-grid">{allSortedRooms.map(renderRoomCard)}</div>
         </section>
-      )}
+      ) : (
+        <>
+          {/* Section 1: Youde Garden Detached Cabins & Villa */}
+          {showYoude && youdeRooms.length > 0 && (
+            <section className="guide-dir-section">
+              <div className="guide-dir-head">
+                <h2>獨棟木屋（{youdeRooms.length}）</h2>
+                <span>獨立庭園・戶外烹煮</span>
+              </div>
+              <div className="guide-room-grid">{youdeRooms.map(renderRoomCard)}</div>
+            </section>
+          )}
 
-      {/* Section 2: Main Lodge Rooms */}
-      {showXinyue && lodgeRooms.length > 0 && (
-        <section className="guide-dir-section">
-          <div className="guide-dir-head">
-            <h2>本館套房（{lodgeRooms.length}）</h2>
-            <span>前後排可連通</span>
-          </div>
-          <div className="guide-room-grid">
-            {lodgeRooms.map(renderRoomCard)}
-          </div>
-        </section>
+          {/* Section 2: Main Lodge Rooms (3F → 2F → 1F) */}
+          {showXinyue && lodgeRooms.length > 0 && (
+            <section className="guide-dir-section">
+              <div className="guide-dir-head is-lodge">
+                <div className="guide-dir-head-title">
+                  <h2>本館套房（{lodgeRooms.length}）</h2>
+                  <span>3F 至 1F・前後排可連通</span>
+                </div>
+                {sortBy === 'default' && (
+                  <div
+                    className="guide-dir-floor-pills"
+                    role="group"
+                    aria-label="依樓層篩選本館套房"
+                  >
+                    {(['all', '3F', '2F', '1F'] as const).map((fl) => (
+                      <button
+                        key={fl}
+                        type="button"
+                        aria-pressed={lodgeFloor === fl}
+                        className={`guide-dir-floor-btn ${lodgeFloor === fl ? 'is-active' : ''}`}
+                        onClick={() => setLodgeFloor(fl)}
+                      >
+                        {fl === 'all' ? '全部' : fl}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {shouldGroupLodgeByFloor ? (
+                <div className="guide-dir-floor-groups">
+                  {LODGE_FLOOR_GROUPS.map((group) => {
+                    const floorRooms = group.roomCodes
+                      .map((code) => lodgeRooms.find((r) => r.code === code))
+                      .filter((r): r is GuestRoom => Boolean(r));
+                    if (floorRooms.length === 0) return null;
+                    return (
+                      <div key={group.floor} className="guide-dir-floor-block">
+                        <div className="guide-dir-floor-label">
+                          <strong>{group.floor}</strong>
+                          <span>{group.subtitle}</span>
+                        </div>
+                        <div className="guide-room-grid">
+                          {floorRooms.map(renderRoomCard)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="guide-room-grid">{lodgeRooms.map(renderRoomCard)}</div>
+              )}
+            </section>
+          )}
+        </>
       )}
 
       {/* Section 3: Public Facilities */}
@@ -366,6 +577,7 @@ export function GuestDirectory({
           <div className="guide-fac-grid">
             {PUBLIC_FACILITIES.map((fac) => {
               const cover = fac.photos?.[0];
+              const photoCount = fac.photos?.length ?? 0;
               const isSelected = selectedFacilityId === fac.id;
               return (
                 <article
@@ -373,43 +585,48 @@ export function GuestDirectory({
                   className={`guide-fac-card ${isSelected ? 'is-selected' : ''}`}
                 >
                   {cover && (
-                    <button
-                      type="button"
-                      className="guide-fac-media"
-                      aria-label={`查看 ${fac.title} 實景照片`}
-                      onClick={() => onPreviewFacility(fac)}
-                    >
+                    <div className="guide-fac-media" aria-hidden="true">
                       <img
                         src={cover}
-                        alt={fac.title}
+                        alt=""
                         className="guide-fac-img"
                         loading="lazy"
                         referrerPolicy="no-referrer"
                       />
-                    </button>
+                      <span className="guide-room-loc-pill is-cabin">{fac.badge}</span>
+                      {photoCount > 1 && (
+                        <span className="guide-room-photo-pill">
+                          <Camera size={11} />
+                          <span>{photoCount}</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                   <header className="guide-fac-head">
-                    <span className="guide-card-eyebrow">{fac.badge}</span>
-                    <h3>{fac.title}</h3>
+                    <h3>
+                      <button
+                        type="button"
+                        className="guide-card-primary-btn"
+                        aria-label={`查看 ${fac.title} 實景照片與說明`}
+                        onClick={() => onPreviewFacility(fac)}
+                      >
+                        {fac.title}
+                      </button>
+                    </h3>
                   </header>
                   <p className="guide-fac-desc">{fac.detail}</p>
                   <footer className="guide-fac-foot">
-                    <button
-                      type="button"
-                      className="guide-room-text-btn"
-                      onClick={() => onPreviewFacility(fac)}
-                    >
+                    <span className="guide-room-cue-pill" aria-hidden="true">
                       照片
-                    </button>
-                    <span className="guide-room-action-dot" aria-hidden="true">
-                      ·
                     </span>
                     <button
                       type="button"
-                      className="guide-room-text-btn is-accent"
+                      className="guide-room-map-btn"
+                      aria-label={`在地圖上查看 ${fac.title} 位置`}
                       onClick={() => onLocateFacility(fac)}
                     >
-                      地圖
+                      <MapPin size={12} aria-hidden="true" />
+                      <span>地圖</span>
                     </button>
                   </footer>
                 </article>
@@ -438,29 +655,35 @@ export function GuestDirectory({
                       P
                     </span>
                     <div>
-                      <h3>{spot.title}</h3>
-                      <span className="guide-park-cap">約 {spot.capacity} 位</span>
+                      <h3>
+                        <button
+                          type="button"
+                          className="guide-card-primary-btn"
+                          aria-label={`查看 ${spot.title} 停車說明`}
+                          onClick={() => onPreviewParking(spot)}
+                        >
+                          {spot.title}
+                        </button>
+                      </h3>
+                      <span className="guide-park-cap">免費停車・約 {spot.capacity} 位</span>
                     </div>
                   </header>
-                  <p className="guide-park-desc">{spot.detail}</p>
-                  <p className="guide-dir-note">{spot.bestFor}</p>
+                  <div className="guide-park-body">
+                    <p className="guide-park-desc">{spot.detail}</p>
+                    <p className="guide-dir-note">適用：{spot.bestFor}</p>
+                  </div>
                   <footer className="guide-park-foot">
-                    <button
-                      type="button"
-                      className="guide-room-text-btn"
-                      onClick={() => onPreviewParking(spot)}
-                    >
+                    <span className="guide-room-cue-pill" aria-hidden="true">
                       說明
-                    </button>
-                    <span className="guide-room-action-dot" aria-hidden="true">
-                      ·
                     </span>
                     <button
                       type="button"
-                      className="guide-room-text-btn is-accent"
+                      className="guide-room-map-btn"
+                      aria-label={`在地圖上查看 ${spot.title} 位置`}
                       onClick={() => onLocateParking(spot)}
                     >
-                      地圖
+                      <MapPin size={12} aria-hidden="true" />
+                      <span>地圖</span>
                     </button>
                   </footer>
                 </article>
@@ -475,7 +698,8 @@ export function GuestDirectory({
         <div className="guide-dir-footer-brand">
           <strong>{PROPERTY_INFO.brandName}</strong>
           <span>
-            {PROPERTY_INFO.checkInTime} · {PROPERTY_INFO.checkOutTime} · {PROPERTY_INFO.breakfastNote}
+            {PROPERTY_INFO.checkInTime} · {PROPERTY_INFO.checkOutTime} ·{' '}
+            {PROPERTY_INFO.breakfastNote}
           </span>
         </div>
         <a

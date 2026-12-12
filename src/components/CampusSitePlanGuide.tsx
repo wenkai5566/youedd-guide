@@ -21,6 +21,7 @@ import {
   GUEST_ROOMS,
   PARKING_SPOTS,
   PUBLIC_FACILITIES,
+  getRoomStartingRates,
   type FacilityInfo,
   type GuestRoom,
   type ParkingSpotId,
@@ -1224,10 +1225,14 @@ export function CampusSitePlanGuide({
             <span className={`siteplan-dir-badge ${isFront ? 'is-front' : 'is-rear'}`}>
               {isFront ? '面山谷' : '面樹林'}
             </span>
-            {room.connectingRoomCode && (
+            {room.connectingRoomCode ? (
               <span className="siteplan-conn-hint">
                 連通 {room.connectingRoomCode}
               </span>
+            ) : (
+              room.highlights.includes('獨立陽台') && (
+                <span className="siteplan-conn-hint">獨立陽台</span>
+              )
             )}
           </div>
           <div className="siteplan-list-title">{room.name}</div>
@@ -1245,7 +1250,7 @@ export function CampusSitePlanGuide({
   const renderDetachedRow = (room: GuestRoom) => {
     const cover = room.photos?.[0];
     const isUpper = room.zoneId === 'upper-cabins';
-    const hasTiers = Boolean(room.rateTiers?.length);
+    const { standardRate, hasTiers } = getRoomStartingRates(room);
     return (
       <button
         key={room.id}
@@ -1275,7 +1280,7 @@ export function CampusSitePlanGuide({
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              平日 ${room.standardRate.toLocaleString()}
+              平日 ${standardRate.toLocaleString()}
               {hasTiers ? ' 起' : ''}
             </span>
           </div>
@@ -2071,7 +2076,12 @@ export function CampusSitePlanGuide({
                       <strong>{detailMeta.title}</strong>
                       <span className="siteplan-mobile-map-sub">
                         {selectedSpot.kind === 'room'
-                          ? `平日 $${selectedSpot.room.standardRate.toLocaleString()}${selectedSpot.room.rateTiers ? ' 起' : ''}${activeRoute ? ` · ${activeRoute.badge}` : ''}`
+                          ? (() => {
+                              const { standardRate, hasTiers } = getRoomStartingRates(
+                                selectedSpot.room
+                              );
+                              return `平日 $${standardRate.toLocaleString()}${hasTiers ? ' 起' : ''}${activeRoute ? ` · ${activeRoute.badge}` : ''}`;
+                            })()
                           : contextMessage}
                       </span>
                     </div>
@@ -2463,7 +2473,11 @@ export function CampusSitePlanGuide({
                             className="siteplan-room-jump-chip"
                             onClick={() => onSelectRoom(rm)}
                           >
-                            <span>{rm.name}</span>
+                            <span>
+                              {rm.building === 'xinyue'
+                                ? `${rm.code} 房 · ${rm.floorLabel}`
+                                : rm.name}
+                            </span>
                             <ChevronRight size={13} aria-hidden="true" />
                           </button>
                         ))}
