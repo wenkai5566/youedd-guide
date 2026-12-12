@@ -30,30 +30,40 @@ interface GuestDirectoryProps {
 type CategoryFilter = 'all' | 'xinyue' | 'youde' | 'facilities' | 'parking';
 type CapacityFilter = 'any' | '2' | '4' | '6' | '8+';
 
-const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; count: number }> = [
+const CATEGORY_TABS: Array<{
+  id: CategoryFilter;
+  label: string;
+  shortLabel: string;
+  count: number;
+}> = [
   {
     id: 'all',
     label: '全部',
+    shortLabel: '全部',
     count: GUEST_ROOMS.length + PUBLIC_FACILITIES.length + PARKING_SPOTS.length,
   },
   {
     id: 'xinyue',
     label: '本館套房',
+    shortLabel: '本館',
     count: GUEST_ROOMS.filter((r) => r.building === 'xinyue').length,
   },
   {
     id: 'youde',
     label: '獨棟木屋',
+    shortLabel: '木屋',
     count: GUEST_ROOMS.filter((r) => r.building === 'youde').length,
   },
   {
     id: 'facilities',
     label: '公共設施',
+    shortLabel: '設施',
     count: PUBLIC_FACILITIES.length,
   },
   {
     id: 'parking',
     label: '停車場',
+    shortLabel: '停車',
     count: PARKING_SPOTS.length,
   },
 ];
@@ -247,7 +257,10 @@ export function GuestDirectory({
                 className={`guide-dir-cat-btn ${category === tab.id ? 'is-active' : ''}`}
                 onClick={() => handleCategorySelect(tab.id)}
               >
-                <span>{tab.label}</span>
+                <span className="guide-dir-cat-label-full">{tab.label}</span>
+                <span className="guide-dir-cat-label-short" aria-hidden="true">
+                  {tab.shortLabel}
+                </span>
                 <span className="guide-dir-cat-count">{tab.count}</span>
               </button>
             ))}

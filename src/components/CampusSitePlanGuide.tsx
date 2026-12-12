@@ -3,6 +3,8 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Compass,
   Flame,
@@ -13,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   Share2,
+  X,
 } from 'lucide-react';
 import {
   GUEST_ROOMS,
@@ -259,6 +262,7 @@ export function CampusSitePlanGuide({
   const [lodgeFloorFilter, setLodgeFloorFilter] = useState<'all' | '3F' | '2F' | '1F'>('all');
   const [isMobileMapExpanded, setIsMobileMapExpanded] = useState<boolean>(false);
   const [isMobileScrolledPastMap, setIsMobileScrolledPastMap] = useState<boolean>(false);
+  const [isMobileScrolledPastTitle, setIsMobileScrolledPastTitle] = useState<boolean>(false);
   const [detailFloorOverride, setDetailFloorOverride] = useState<{
     roomId: string;
     floor: '3F' | '2F' | '1F';
@@ -275,6 +279,9 @@ export function CampusSitePlanGuide({
   const hasMeasuredStageRef = useRef<boolean>(false);
   const animFrameRef = useRef<number | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
+  const savedOverviewScrollRef = useRef<number>(0);
+  const keepExpandedOnNextSelectRef = useRef<boolean>(false);
+  const lastTouchTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
   const layoutScrollRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
@@ -740,20 +747,115 @@ export function CampusSitePlanGuide({
     };
   }, []);
 
+  // Ordered lodge rooms (3F -> 2F -> 1F) for effortless prev/next browsing
+  const orderedLodgeRooms = useMemo(() => {
+    const list: GuestRoom[] = [];
+    for (const fl of LODGE_ALL_FLOORS) {
+      for (const rm of [...fl.frontRooms, ...fl.rearRooms]) {
+        const found = roomsByCode.get(rm.code);
+        if (found) list.push(found);
+      }
+    }
+    return list;
+  }, [roomsByCode]);
+
+  const siblingNav = useMemo(() => {
+    if (!selectedSpot) return null;
+    if (selectedSpot.kind === 'room') {
+      const list =
+        selectedSpot.room.building === 'xinyue' ? orderedLodgeRooms : detachedRooms;
+      const idx = list.findIndex((r) => r.id === selectedSpot.room.id);
+      if (idx === -1 || list.length <= 1) return null;
+      const prevRoom = list[(idx - 1 + list.length) % list.length];
+      const nextRoom = list[(idx + 1) % list.length];
+      return {
+        index: idx + 1,
+        total: list.length,
+        prevLabel: prevRoom.name,
+        nextLabel: nextRoom.name,
+        goPrev: (stayExpanded = false) => {
+          if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+          onSelectRoom(prevRoom);
+        },
+        goNext: (stayExpanded = false) => {
+          if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+          onSelectRoom(nextRoom);
+        },
+      };
+    }
+    if (selectedSpot.kind === 'facility') {
+      const idx = PUBLIC_FACILITIES.findIndex((f) => f.id === selectedSpot.facility.id);
+      if (idx === -1 || PUBLIC_FACILITIES.length <= 1) return null;
+      const prevFac =
+        PUBLIC_FACILITIES[(idx - 1 + PUBLIC_FACILITIES.length) % PUBLIC_FACILITIES.length];
+      const nextFac = PUBLIC_FACILITIES[(idx + 1) % PUBLIC_FACILITIES.length];
+      return {
+        index: idx + 1,
+        total: PUBLIC_FACILITIES.length,
+        prevLabel: prevFac.title,
+        nextLabel: nextFac.title,
+        goPrev: (stayExpanded = false) => {
+          if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+          onSelectFacility(prevFac.id);
+        },
+        goNext: (stayExpanded = false) => {
+          if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+          onSelectFacility(nextFac.id);
+        },
+      };
+    }
+    const idx = PARKING_SPOTS.findIndex((p) => p.id === selectedSpot.spot.id);
+    if (idx === -1 || PARKING_SPOTS.length <= 1) return null;
+    const prevPark = PARKING_SPOTS[(idx - 1 + PARKING_SPOTS.length) % PARKING_SPOTS.length];
+    const nextPark = PARKING_SPOTS[(idx + 1) % PARKING_SPOTS.length];
+    return {
+      index: idx + 1,
+      total: PARKING_SPOTS.length,
+      prevLabel: prevPark.title,
+      nextLabel: nextPark.title,
+      goPrev: (stayExpanded = false) => {
+        if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+        onSelectParking(prevPark);
+      },
+      goNext: (stayExpanded = false) => {
+        if (stayExpanded) keepExpandedOnNextSelectRef.current = true;
+        onSelectParking(nextPark);
+      },
+    };
+  }, [
+    selectedSpot,
+    orderedLodgeRooms,
+    detachedRooms,
+    onSelectRoom,
+    onSelectFacility,
+    onSelectParking,
+  ]);
+
   // Sync explorer tab context & smooth camera focus whenever selection changes
   useEffect(() => {
     clearHoverImmediately();
-    setIsMobileMapExpanded(false);
-    setIsMobileScrolledPastMap(false);
+    const shouldKeepExpanded = keepExpandedOnNextSelectRef.current;
+    keepExpandedOnNextSelectRef.current = false;
+    if (!shouldKeepExpanded) {
+      setIsMobileMapExpanded(false);
+    }
+    setIsMobileScrolledPastTitle(false);
+
     const curAspect = activeAspectRef.current;
     if (!selectedSpot) {
       if (hasMeasuredStageRef.current) {
         animateViewBoxTo(getOverviewViewBox(curAspect));
       }
-      layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      // Restore guest's previous overview list scroll position seamlessly on mobile Back
+      const restoreY = savedOverviewScrollRef.current;
+      window.requestAnimationFrame(() => {
+        layoutScrollRef.current?.scrollTo({ top: restoreY, behavior: 'auto' });
+        setIsMobileScrolledPastMap(restoreY > 130);
+      });
       return;
     }
 
+    setIsMobileScrolledPastMap(false);
     if (selectedSpot.kind === 'room') {
       setExplorerTab(selectedSpot.room.building === 'xinyue' ? 'lodge' : 'cabins');
     } else if (selectedSpot.kind === 'facility') {
@@ -770,8 +872,10 @@ export function CampusSitePlanGuide({
           : getOverviewViewBox(curAspect)
       );
     }
-    layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-    panelScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    if (!shouldKeepExpanded) {
+      layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      panelScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, [
     selectedSpot,
     selectedSpotId,
@@ -782,25 +886,35 @@ export function CampusSitePlanGuide({
 
   const handleLayoutScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (!isMobileViewport || isMobileMapExpanded) return;
-    const past = e.currentTarget.scrollTop > 130;
-    setIsMobileScrolledPastMap((prev) => (prev === past ? prev : past));
+    const top = e.currentTarget.scrollTop;
+    if (!selectedSpot) {
+      savedOverviewScrollRef.current = top;
+    }
+    const pastMap = top > 130;
+    const pastTitle = Boolean(selectedSpot && top > 275);
+    setIsMobileScrolledPastMap((prev) => (prev === pastMap ? prev : pastMap));
+    setIsMobileScrolledPastTitle((prev) => (prev === pastTitle ? prev : pastTitle));
   };
 
   const handleJumpToMobileMap = () => {
+    savedOverviewScrollRef.current = 0;
     layoutScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSpotlightBackdropClick = () => {
-    if (isMobileDetailStrip && !isMobileMapExpanded) {
+    if ((isMobileDetailStrip || isMobileParkingFocus) && !isMobileMapExpanded) {
       setIsMobileMapExpanded(true);
       return;
+    }
+    if (isMobileViewport && isMobileMapExpanded) {
+      keepExpandedOnNextSelectRef.current = true;
     }
     onClearSelection();
   };
 
   const handleFocusedShieldClick = (e: React.MouseEvent<SVGElement>) => {
     e.stopPropagation();
-    if (isMobileDetailStrip && !isMobileMapExpanded) {
+    if ((isMobileDetailStrip || isMobileParkingFocus) && !isMobileMapExpanded) {
       setIsMobileMapExpanded(true);
     }
   };
@@ -814,20 +928,45 @@ export function CampusSitePlanGuide({
     });
   };
 
-  const triggerRoomByCode = (code: string) => {
+  const triggerRoomByCode = (code: string, fromExpandedMap = false) => {
     clearHoverImmediately();
     const room = roomsByCode.get(code);
-    if (room) onSelectRoom(room);
+    if (!room) return;
+    if (fromExpandedMap && isMobileViewport && isMobileMapExpanded) {
+      keepExpandedOnNextSelectRef.current = true;
+    }
+    onSelectRoom(room);
   };
 
-  const triggerParkingById = (id: ParkingSpotId) => {
+  const triggerParkingById = (id: ParkingSpotId, fromExpandedMap = false) => {
     clearHoverImmediately();
     const spot = parkingById.get(id);
-    if (spot) onSelectParking(spot);
+    if (!spot) return;
+    if (fromExpandedMap && isMobileViewport && isMobileMapExpanded) {
+      keepExpandedOnNextSelectRef.current = true;
+    }
+    onSelectParking(spot);
+  };
+
+  const triggerFacilityById = (id: string, fromExpandedMap = false) => {
+    clearHoverImmediately();
+    if (fromExpandedMap && isMobileViewport && isMobileMapExpanded) {
+      keepExpandedOnNextSelectRef.current = true;
+    }
+    onSelectFacility(id);
   };
 
   const handleTapMainLodgeBuilding = () => {
     clearHoverImmediately();
+    if (isMobileViewport && isMobileMapExpanded) {
+      // Spotlight Room E (top front flagship) right inside expanded map so guest can browse lodge rooms
+      keepExpandedOnNextSelectRef.current = true;
+      const firstRoom = orderedLodgeRooms[0];
+      if (firstRoom) {
+        onSelectRoom(firstRoom);
+        return;
+      }
+    }
     setExplorerTab('lodge');
     setIsMobileMapExpanded(false);
     if (selectedSpot) {
@@ -857,6 +996,11 @@ export function CampusSitePlanGuide({
   const handleResetOverview = () => {
     clearHoverImmediately();
     animateViewBoxTo(homeViewBox);
+  };
+
+  const handleResetFullCampus = () => {
+    clearHoverImmediately();
+    animateViewBoxTo(overviewViewBox);
   };
 
   const handleStageClickCapture = (e: React.MouseEvent<HTMLElement>) => {
@@ -985,6 +1129,29 @@ export function CampusSitePlanGuide({
         window.setTimeout(() => {
           suppressNextClickRef.current = false;
         }, 80);
+      } else if (
+        e.pointerType === 'touch' &&
+        isMobileViewport &&
+        isMobileMapExpanded &&
+        !(e.target as HTMLElement).closest('button, [role="button"]')
+      ) {
+        // Native double-tap zoom toggle inside mobile expanded full-screen map
+        const now = performance.now();
+        const prev = lastTouchTapRef.current;
+        if (
+          prev &&
+          now - prev.time < 290 &&
+          Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 32
+        ) {
+          lastTouchTapRef.current = null;
+          if (viewBoxRef.current.w < overviewViewBox.w * 0.85) {
+            handleResetFullCampus();
+          } else {
+            handleZoomStep(0.62);
+          }
+        } else {
+          lastTouchTapRef.current = { time: now, x: e.clientX, y: e.clientY };
+        }
       }
     }
   };
@@ -1070,6 +1237,7 @@ export function CampusSitePlanGuide({
             <span>平日 ${room.standardRate.toLocaleString()}</span>
           </div>
         </div>
+        <ChevronRight size={16} className="siteplan-list-chevron" aria-hidden="true" />
       </button>
     );
   };
@@ -1112,6 +1280,7 @@ export function CampusSitePlanGuide({
             </span>
           </div>
         </div>
+        <ChevronRight size={16} className="siteplan-list-chevron" aria-hidden="true" />
       </button>
     );
   };
@@ -1142,6 +1311,7 @@ export function CampusSitePlanGuide({
           <div className="siteplan-list-title">{fac.title}</div>
           <div className="siteplan-list-sub">{fac.highlights.slice(0, 2).join(' · ')}</div>
         </div>
+        <ChevronRight size={16} className="siteplan-list-chevron" aria-hidden="true" />
       </button>
     );
   };
@@ -1225,9 +1395,21 @@ export function CampusSitePlanGuide({
                 <stop offset="100%" stopColor="#c93b2b" stopOpacity="0" />
               </linearGradient>
 
+              <linearGradient id="sp-sky-bleed" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f4f1ea" stopOpacity="1" />
+                <stop offset="100%" stopColor="#f4f1ea" stopOpacity="0" />
+              </linearGradient>
+
               {/* Feathered Organic Spotlight Mask: white = softly dimmed surroundings, black = 100% vivid watercolor */}
-              <mask id="sp-spotlight-mask">
-                <rect x="0" y="0" width="960" height="540" fill="#ffffff" />
+              <mask
+                id="sp-spotlight-mask"
+                maskUnits="userSpaceOnUse"
+                x="-600"
+                y="-600"
+                width="2160"
+                height="1740"
+              >
+                <rect x="-600" y="-600" width="2160" height="1740" fill="#ffffff" />
 
                 {selectedBuildingEllipse && (
                   <ellipse
@@ -1318,7 +1500,7 @@ export function CampusSitePlanGuide({
             </defs>
 
             {/* 1. Original Lossless 2720x1530 Hand-Painted Campus Illustration */}
-            <rect x="0" y="0" width="960" height="540" fill="#f6f4ef" />
+            <rect x="-600" y="-600" width="2160" height="1740" fill="#f4f1ea" />
             <image
               href={campusMapUrl}
               x="0"
@@ -1326,16 +1508,22 @@ export function CampusSitePlanGuide({
               width="960"
               height="540"
               preserveAspectRatio="none"
+              onClick={
+                isMobileViewport && !isMobileMapExpanded && !hasSpotlight
+                  ? () => setIsMobileMapExpanded(true)
+                  : undefined
+              }
             />
+            <rect x="0" y="0" width="960" height="22" fill="url(#sp-sky-bleed)" pointerEvents="none" />
 
             {/* 2. Organic Feathered Spotlight Veil (Zero dim when idle; clicking dimmed area returns to overview, or expands mobile compact strip) */}
             {hasSpotlight && (
               <>
                 <rect
-                  x="0"
-                  y="0"
-                  width="960"
-                  height="540"
+                  x="-600"
+                  y="-600"
+                  width="2160"
+                  height="1740"
                   className="siteplan-spotlight-dismiss"
                   fill={isCookingVisible ? 'rgba(14, 18, 16, 0.36)' : 'rgba(14, 18, 16, 0.48)'}
                   mask="url(#sp-spotlight-mask)"
@@ -1377,7 +1565,7 @@ export function CampusSitePlanGuide({
                     x: pad.pinX,
                     y: pad.pinY,
                   };
-                  const onActivate = () => triggerParkingById(pad.id);
+                  const onActivate = () => triggerParkingById(pad.id, true);
 
                   return (
                     <g
@@ -1437,9 +1625,9 @@ export function CampusSitePlanGuide({
                   const onActivate = () => {
                     clearHoverImmediately();
                     if (spot.kind === 'room' && spot.code) {
-                      triggerRoomByCode(spot.code);
+                      triggerRoomByCode(spot.code, true);
                     } else if (spot.kind === 'facility') {
-                      onSelectFacility(spot.id);
+                      triggerFacilityById(spot.id, true);
                     }
                   };
 
@@ -1808,20 +1996,137 @@ export function CampusSitePlanGuide({
             </button>
           )}
 
-          {/* Mobile Expanded Full-Map Exit Pill */}
+          {/* Mobile Expanded Full-Screen Map HUD (Apple Maps-grade one-thumb controls) */}
           {isMobileViewport && isMobileMapExpanded && (
-            <button
-              type="button"
-              className="siteplan-mobile-reopen-btn"
-              onClick={() => setIsMobileMapExpanded(false)}
-            >
-              <ChevronUp size={15} aria-hidden="true" />
-              <span>{selectedSpot ? '回到詳情' : '回到清單'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="siteplan-mobile-map-close"
+                aria-label={selectedSpot ? '關閉全螢幕地圖並回到詳情' : '關閉全螢幕地圖並回到清單'}
+                onClick={() => setIsMobileMapExpanded(false)}
+              >
+                <X size={16} aria-hidden="true" />
+                <span>關閉</span>
+              </button>
+
+              {/* Right-Thumb Zoom & Full-Campus Reset Controls (44x44px each) */}
+              <div
+                className="siteplan-mobile-map-tools"
+                role="group"
+                aria-label="縮放與重設園區地圖"
+              >
+                <button
+                  type="button"
+                  className="siteplan-mobile-tool-btn"
+                  aria-label="放大園區地圖"
+                  onClick={() => handleZoomStep(0.74)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="siteplan-mobile-tool-btn"
+                  aria-label="縮小園區地圖"
+                  onClick={() => handleZoomStep(1.32)}
+                >
+                  <Minus size={18} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="siteplan-mobile-tool-btn is-text"
+                  aria-label="檢視全園區"
+                  onClick={handleResetFullCampus}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>全區</span>
+                </button>
+              </div>
+
+              {/* Bottom Floating Preview Card (when spot selected) or Overview Return Pill */}
+              {selectedSpot && detailMeta ? (
+                <div className="siteplan-mobile-map-card">
+                  <div className="siteplan-mobile-map-card-top">
+                    {selectedSpot.kind === 'room' && selectedSpot.room.photos?.[0] ? (
+                      <img
+                        src={selectedSpot.room.photos[0]}
+                        alt=""
+                        className="siteplan-mobile-map-thumb"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : selectedSpot.kind === 'facility' && selectedSpot.facility.photos?.[0] ? (
+                      <img
+                        src={selectedSpot.facility.photos[0]}
+                        alt=""
+                        className="siteplan-mobile-map-thumb"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span className="siteplan-mobile-map-badge" aria-hidden="true">
+                        P
+                      </span>
+                    )}
+
+                    <div className="siteplan-mobile-map-card-info">
+                      <span className="siteplan-mobile-map-eyebrow">{detailMeta.eyebrow}</span>
+                      <strong>{detailMeta.title}</strong>
+                      <span className="siteplan-mobile-map-sub">
+                        {selectedSpot.kind === 'room'
+                          ? `平日 $${selectedSpot.room.standardRate.toLocaleString()}${selectedSpot.room.rateTiers ? ' 起' : ''}${activeRoute ? ` · ${activeRoute.badge}` : ''}`
+                          : contextMessage}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="siteplan-mobile-map-card-actions">
+                    {siblingNav && (
+                      <div className="siteplan-mobile-map-switcher" role="group" aria-label="切換其他點位">
+                        <button
+                          type="button"
+                          className="siteplan-mobile-map-nav-btn"
+                          aria-label={`上一個：${siblingNav.prevLabel}`}
+                          onClick={() => siblingNav.goPrev(true)}
+                        >
+                          <ChevronLeft size={18} aria-hidden="true" />
+                        </button>
+                        <span className="siteplan-mobile-map-count">
+                          {siblingNav.index} / {siblingNav.total}
+                        </span>
+                        <button
+                          type="button"
+                          className="siteplan-mobile-map-nav-btn"
+                          aria-label={`下一個：${siblingNav.nextLabel}`}
+                          onClick={() => siblingNav.goNext(true)}
+                        >
+                          <ChevronRight size={18} aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      className="siteplan-mobile-map-detail-cta"
+                      onClick={() => setIsMobileMapExpanded(false)}
+                    >
+                      <ChevronUp size={15} aria-hidden="true" />
+                      <span>查看詳情</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="siteplan-mobile-reopen-btn"
+                  onClick={() => setIsMobileMapExpanded(false)}
+                >
+                  <ChevronUp size={15} aria-hidden="true" />
+                  <span>回到清單</span>
+                </button>
+              )}
+            </>
           )}
         </section>
 
-        {/* Off-Map Minimalist Context Bar — Desktop & Mobile Expanded Map only */}
+        {/* Off-Map Minimalist Context Bar — Desktop only (mobile expanded map uses floating card) */}
         <div className="siteplan-context-bar" role="status" aria-live="polite">
           <div className={`siteplan-context-msg ${activeRoute || selectedSpot ? 'is-active' : ''}`}>
             {activeRoute && <Footprints size={13} aria-hidden="true" />}
@@ -1870,15 +2175,24 @@ export function CampusSitePlanGuide({
       >
         {selectedSpot && detailMeta && shareInfo ? (
           <div className="siteplan-detail-wrap" ref={panelScrollRef}>
-            <div className="siteplan-detail-bar">
+            <div className={`siteplan-detail-bar ${isMobileScrolledPastMap ? 'is-stuck' : ''}`}>
               <button
                 type="button"
                 className="siteplan-back-btn"
                 onClick={onClearSelection}
               >
-                <ArrowLeft size={15} aria-hidden="true" />
+                <ArrowLeft size={16} aria-hidden="true" />
                 <span>返回</span>
               </button>
+
+              {isMobileViewport && (
+                <span
+                  className={`siteplan-detail-sticky-title ${isMobileScrolledPastTitle ? 'is-visible' : ''}`}
+                  aria-hidden={!isMobileScrolledPastTitle}
+                >
+                  {detailMeta.title}
+                </span>
+              )}
 
               <div className="siteplan-detail-bar-actions">
                 {isMobileViewport && isMobileScrolledPastMap && (
@@ -2107,6 +2421,88 @@ export function CampusSitePlanGuide({
                 </div>
               );
             })()}
+
+            {/* Parking Detail: Interactive 3-Lot Switcher + Tappable Applicable Room Chips (Eliminates empty mobile void) */}
+            {selectedSpot.kind === 'parking' && (() => {
+              const matchedRooms = GUEST_ROOMS.filter(
+                (r) => r.nearbyParkingId === selectedSpot.spot.id
+              );
+              return (
+                <div className="siteplan-parking-extras">
+                  <div className="siteplan-extra-block">
+                    <h3 className="siteplan-extra-heading">切換停車場</h3>
+                    <div className="siteplan-parking-switcher" role="group" aria-label="切換其他停車場">
+                      {PARKING_SPOTS.map((lot) => {
+                        const isCur = lot.id === selectedSpot.spot.id;
+                        return (
+                          <button
+                            key={lot.id}
+                            type="button"
+                            className={`siteplan-parking-chip ${isCur ? 'is-active' : ''}`}
+                            aria-pressed={isCur}
+                            onClick={() => onSelectParking(lot)}
+                          >
+                            <strong>{lot.shortTitle}</strong>
+                            <span>約 {lot.capacity} 位</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {matchedRooms.length > 0 && (
+                    <div className="siteplan-extra-block">
+                      <h3 className="siteplan-extra-heading">
+                        建議停此區的房型（點選查看）
+                      </h3>
+                      <div className="siteplan-room-chip-grid">
+                        {matchedRooms.map((rm) => (
+                          <button
+                            key={rm.id}
+                            type="button"
+                            className="siteplan-room-jump-chip"
+                            onClick={() => onSelectRoom(rm)}
+                          >
+                            <span>{rm.name}</span>
+                            <ChevronRight size={13} aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Prev / Next Sibling Navigation for Detached Cabins & Facilities (Zero-dead-end browsing) */}
+            {siblingNav &&
+              ((selectedSpot.kind === 'room' && selectedSpot.room.building === 'youde') ||
+                selectedSpot.kind === 'facility') && (
+                <nav className="siteplan-sibling-nav" aria-label="瀏覽相鄰房型或設施">
+                  <button
+                    type="button"
+                    className="siteplan-sibling-btn is-prev"
+                    onClick={() => siblingNav.goPrev(false)}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                    <div className="siteplan-sibling-text">
+                      <span className="siteplan-sibling-dir">上一個</span>
+                      <strong>{siblingNav.prevLabel}</strong>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    className="siteplan-sibling-btn is-next"
+                    onClick={() => siblingNav.goNext(false)}
+                  >
+                    <div className="siteplan-sibling-text">
+                      <span className="siteplan-sibling-dir">下一個</span>
+                      <strong>{siblingNav.nextLabel}</strong>
+                    </div>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
           </div>
         ) : (
           <div className="siteplan-explorer">
@@ -2227,6 +2623,7 @@ export function CampusSitePlanGuide({
                         </div>
                         <div className="siteplan-park-best">{spot.bestFor}</div>
                       </div>
+                      <ChevronRight size={16} className="siteplan-list-chevron" aria-hidden="true" />
                     </button>
                   ))}
                 </div>

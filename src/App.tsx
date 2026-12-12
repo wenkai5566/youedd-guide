@@ -283,9 +283,11 @@ export function App() {
   const selectedFacilityId =
     selectedSpot?.kind === 'facility' ? selectedSpot.facility.id : null;
 
+  const isMapDetailOpen = activeTab === 'map' && Boolean(selectedSpot);
+
   return (
     <div className="guide-app">
-      <header className="guide-header">
+      <header className={`guide-header ${isMapDetailOpen ? 'has-detail-spot' : ''}`}>
         <button
           type="button"
           className="guide-brand"

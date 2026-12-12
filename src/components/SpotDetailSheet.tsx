@@ -311,6 +311,17 @@ function OfficialPhotoGallery({
           {safeIndex + 1} / {validPhotos.length}
         </span>
 
+        {validPhotos.length > 1 && validPhotos.length <= 8 && (
+          <div className="guide-gallery-dots" aria-hidden="true">
+            {validPhotos.map((url, idx) => (
+              <span
+                key={url}
+                className={`guide-gallery-dot ${idx === safeIndex ? 'is-active' : ''}`}
+              />
+            ))}
+          </div>
+        )}
+
         {validPhotos.length > 1 && (
           <>
             <button
@@ -682,6 +693,10 @@ export function SpotDetailSheet({
   onLocateOnMap,
   onJumpRoomByCode,
 }: SpotDetailSheetProps) {
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartYRef = useRef<number | null>(null);
+
   let eyebrow = '';
   let title = '';
   let ariaLabel = '';
@@ -703,25 +718,61 @@ export function SpotDetailSheet({
     ariaLabel = `${selected.facility.title} 設施介紹`;
   }
 
+  const handleSheetTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    dragStartYRef.current = e.touches[0].clientY;
+    setIsDragging(true);
+  };
+
+  const handleSheetTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - dragStartYRef.current;
+    if (dy > 0) {
+      setDragOffsetY(Math.min(260, dy));
+    }
+  };
+
+  const handleSheetTouchEnd = () => {
+    if (dragStartYRef.current === null) return;
+    dragStartYRef.current = null;
+    setIsDragging(false);
+    if (dragOffsetY > 72) {
+      setDragOffsetY(0);
+      onClose();
+    } else {
+      setDragOffsetY(0);
+    }
+  };
+
   return (
     <aside
-      className="guide-sheet is-mobile-expanded"
+      className={`guide-sheet is-mobile-expanded ${isDragging ? 'is-dragging' : ''}`}
+      style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)` } : undefined}
       aria-label={ariaLabel}
     >
-      <div className="guide-sheet-head">
-        <div className="guide-sheet-title-wrap">
-          <span className="siteplan-detail-eyebrow">{eyebrow}</span>
-          <h3>{title}</h3>
-        </div>
+      <div
+        className="guide-sheet-drag-zone"
+        onTouchStart={handleSheetTouchStart}
+        onTouchMove={handleSheetTouchMove}
+        onTouchEnd={handleSheetTouchEnd}
+        onTouchCancel={handleSheetTouchEnd}
+      >
+        <div className="guide-sheet-grabber" aria-hidden="true" />
+        <div className="guide-sheet-head">
+          <div className="guide-sheet-title-wrap">
+            <span className="siteplan-detail-eyebrow">{eyebrow}</span>
+            <h3>{title}</h3>
+          </div>
 
-        <button
-          type="button"
-          className="guide-icon-close"
-          aria-label="關閉詳情"
-          onClick={onClose}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            className="guide-icon-close"
+            aria-label="關閉詳情"
+            onClick={onClose}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <SpotDetailContent
