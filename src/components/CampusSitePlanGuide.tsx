@@ -37,7 +37,7 @@ import {
   type ViewBoxRect,
 } from '../data/campusSitePlanData';
 import { SpotDetailContent, type SelectedSpot } from './SpotDetailSheet';
-import campusMapUrl from '../assets/youedd-arch-map.jpg';
+import campusMapUrl from '../assets/youedd-arch-map.webp';
 
 type ExplorerTab = 'lodge' | 'cabins' | 'facilities' | 'parking';
 
@@ -413,6 +413,18 @@ export function CampusSitePlanGuide({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  // Preload hero WebP campus map with high fetch priority for fast LCP
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (document.querySelector(`link[rel="preload"][href="${campusMapUrl}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = campusMapUrl;
+    link.setAttribute('fetchpriority', 'high');
+    document.head.appendChild(link);
+  }, []);
+
   // Track rendered stage dimensions for aspect-matched mobile canvas & crisp HTML tooltip placement
   useEffect(() => {
     const el = stageRef.current;
@@ -532,6 +544,51 @@ export function CampusSitePlanGuide({
     cancelHoverClose();
     setHoveredSpot(null);
   }, [cancelHoverClose]);
+
+  // Smooth desktop cursor-anchored wheel / trackpad pinch zoom on the map stage
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || isMobileViewport) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const svgEl = svgRef.current;
+      if (!svgEl) return;
+      e.preventDefault();
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+      clearHoverImmediately();
+
+      const rect = svgEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const cur = viewBoxRef.current;
+      const aspect = activeAspectRef.current;
+      const delta = Math.max(-120, Math.min(120, e.deltaY));
+      const factor = Math.exp(delta * 0.0022);
+      const nextW = cur.w * factor;
+      const nextH = nextW / aspect;
+
+      const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const relY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      const next = clampViewBoxForAspect(
+        {
+          x: cur.x + relX * (cur.w - nextW),
+          y: cur.y + relY * (cur.h - nextH),
+          w: nextW,
+          h: nextH,
+        },
+        aspect
+      );
+      viewBoxRef.current = next;
+      setViewBox(next);
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [isMobileViewport, clearHoverImmediately]);
 
   const selectedBuildingEllipse = useMemo(
     () => (selectedBuildingSpot ? getPolygonEllipse(selectedBuildingSpot.polygon, 28, 19) : null),
@@ -1953,74 +2010,99 @@ export function CampusSitePlanGuide({
                   </div>
 
                   <div className="siteplan-floorplan-dir is-north" aria-hidden="true">
-                    ▲ 面樹林
+                    <span className="siteplan-fp-dir-line" />
+                    <span>▲ 面樹林</span>
+                    <span className="siteplan-fp-dir-line" />
                   </div>
 
-                  <div className="siteplan-fp-building">
-                    {/* Left Wing */}
-                    <div className="siteplan-fp-wing is-left">
-                      {renderPlanRoom(rearLeft, 'is-rear')}
-                      {hasLeftConn && (
-                        <span
-                          className={`siteplan-fp-conn ${leftConnActive ? 'is-active' : ''}`}
-                          aria-hidden="true"
-                        >
-                          連通
-                        </span>
-                      )}
-                      {renderPlanRoom(frontLeft, 'is-front')}
-                    </div>
+                  {/* Luxury Double-Line Limestone Architectural Shell */}
+                  <div className="siteplan-fp-shell">
+                    <div className="siteplan-fp-building">
+                      {/* Left Wing */}
+                      <div className="siteplan-fp-wing is-left">
+                        {renderPlanRoom(rearLeft, 'is-rear')}
+                        {hasLeftConn && (
+                          <span
+                            className={`siteplan-fp-conn ${leftConnActive ? 'is-active' : ''}`}
+                            aria-hidden="true"
+                          >
+                            連通
+                          </span>
+                        )}
+                        {renderPlanRoom(frontLeft, 'is-front')}
+                      </div>
 
-                    {/* Central Stairwell Core with architectural doorway gaps */}
-                    <div
-                      className={`siteplan-fp-core ${rearRight ? 'has-rear-right' : ''}`}
-                      aria-hidden="true"
-                    >
-                      <span className="siteplan-fp-door is-tl" />
-                      <span className="siteplan-fp-door is-bl" />
-                      {rearRight && <span className="siteplan-fp-door is-tr" />}
-                      <span className="siteplan-fp-door is-br" />
-                      <svg
-                        viewBox="0 0 24 20"
-                        width="20"
-                        height="16"
-                        className="siteplan-fp-stair-icon"
+                      {/* Recessed Travertine Stairwell Core with Architectural Treads & Doorway Openings */}
+                      <div
+                        className={`siteplan-fp-core ${rearRight ? 'has-rear-right' : ''}`}
                         aria-hidden="true"
                       >
-                        <path
-                          d="M3 16 H8 V12 H13 V8 H18 V4 H21"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="square"
-                        />
-                      </svg>
-                      <span>樓梯</span>
-                    </div>
-
-                    {/* Right Wing */}
-                    <div className="siteplan-fp-wing is-right">
-                      {renderPlanRoom(rearRight, 'is-rear')}
-                      {hasRightConn && (
-                        <span
-                          className={`siteplan-fp-conn ${rightConnActive ? 'is-active' : ''}`}
+                        <span className="siteplan-fp-door is-tl" />
+                        <span className="siteplan-fp-door is-bl" />
+                        {rearRight && <span className="siteplan-fp-door is-tr" />}
+                        <span className="siteplan-fp-door is-br" />
+                        <svg
+                          viewBox="0 0 32 54"
+                          width="26"
+                          height="44"
+                          className="siteplan-fp-stair-icon"
                           aria-hidden="true"
                         >
-                          連通
-                        </span>
-                      )}
-                      {renderPlanRoom(frontRight, 'is-front')}
+                          <rect
+                            x="1"
+                            y="1"
+                            width="30"
+                            height="52"
+                            rx="1.5"
+                            fill="rgba(255,255,255,0.45)"
+                            stroke="currentColor"
+                            strokeWidth="0.9"
+                            strokeOpacity="0.45"
+                          />
+                          <line x1="2" y1="9" x2="30" y2="9" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <line x1="2" y1="16" x2="30" y2="16" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <line x1="2" y1="23" x2="30" y2="23" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <line x1="2" y1="30" x2="30" y2="30" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <line x1="2" y1="37" x2="30" y2="37" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <line x1="2" y1="44" x2="30" y2="44" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.55" />
+                          <path
+                            d="M16 46 V9 M12.2 13.5 L16 8.5 L19.8 13.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span>樓梯</span>
+                      </div>
+
+                      {/* Right Wing */}
+                      <div className="siteplan-fp-wing is-right">
+                        {renderPlanRoom(rearRight, 'is-rear')}
+                        {hasRightConn && (
+                          <span
+                            className={`siteplan-fp-conn ${rightConnActive ? 'is-active' : ''}`}
+                            aria-hidden="true"
+                          >
+                            連通
+                          </span>
+                        )}
+                        {renderPlanRoom(frontRight, 'is-front')}
+                      </div>
                     </div>
                   </div>
 
                   {hasRightBalcony && (
                     <div className="siteplan-fp-balcony-row" aria-hidden="true">
-                      <div className="siteplan-fp-balcony">陽台</div>
+                      <div className="siteplan-fp-balcony">獨立陽台</div>
                     </div>
                   )}
 
                   <div className="siteplan-floorplan-dir is-south" aria-hidden="true">
-                    ▼ 面山谷
+                    <span className="siteplan-fp-dir-line" />
+                    <span>▼ 面山谷</span>
+                    <span className="siteplan-fp-dir-line" />
                   </div>
                 </div>
               );

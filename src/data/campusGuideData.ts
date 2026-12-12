@@ -54,8 +54,6 @@ export interface ParkingSpotInfo {
   capacity: number;
   detail: string;
   bestFor: string;
-  cameraPos: [number, number, number];
-  cameraTarget: [number, number, number];
 }
 
 export interface FacilityInfo {
@@ -65,8 +63,6 @@ export interface FacilityInfo {
   detail: string;
   highlights: string[];
   zoneId: HighlightZoneId;
-  cameraPos: [number, number, number];
-  cameraTarget: [number, number, number];
   officialUrl?: string;
   photos?: string[];
 }
@@ -75,45 +71,12 @@ export const PROPERTY_INFO = {
   brandName: '侑德心悅 ＆ 侑德園',
   shortName: '侑德園區導覽',
   tagline: '拉拉山・本館套房 ＆ 獨棟木屋',
+  officialWebsite: 'https://www.xinyue.tw/',
   checkInTime: '15:00 入住',
   checkOutTime: '11:00 退房',
   breakfastNote: '均附早餐（蛋奶素請先告知）',
   cookingNote: '全區 6 處戶外烹煮／泡茶區',
   parkingSummary: '3 處免費停車（約 14 位）',
-};
-
-export const ROOM_CATEGORY_META: Record<
-  RoomCategory,
-  { label: string; hex: number; cssFill: string; cssText: string; cssSoft: string }
-> = {
-  lodge_4: {
-    label: '本館 4 人山景房',
-    hex: 0x1f7a6e,
-    cssFill: '#1F7A6E',
-    cssText: '#FFFFFF',
-    cssSoft: '#E5F3F0',
-  },
-  lodge_2: {
-    label: '本館 2 人套房',
-    hex: 0x3b6e9c,
-    cssFill: '#3B6E9C',
-    cssText: '#FFFFFF',
-    cssSoft: '#E8F0F7',
-  },
-  villa: {
-    label: '獨棟包棟別墅',
-    hex: 0xb46528,
-    cssFill: '#B46528',
-    cssText: '#FFFFFF',
-    cssSoft: '#F8EDE2',
-  },
-  cabin: {
-    label: '獨棟景觀木屋',
-    hex: 0x527345,
-    cssFill: '#527345',
-    cssText: '#FFFFFF',
-    cssSoft: '#EBF2E8',
-  },
 };
 
 const BASE_GUEST_ROOMS: GuestRoom[] = [
@@ -409,8 +372,6 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 10,
     detail: '園區左側主停車場，緊鄰獨棟區，空間寬敞好迴轉。',
     bestFor: '獨棟別墅、獨棟小木屋、本館（A–F、A1、B1）',
-    cameraPos: [-25.5, 22.5, 31.0],
-    cameraTarget: [-9.5, 3.2, 0.4],
   },
   {
     id: 'parking-lower',
@@ -419,8 +380,6 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 2,
     detail: '下層木屋階梯旁平緩空地，可前後停 2 台，卸行李最近。',
     bestFor: '景觀四人兩房木屋、景觀木屋',
-    cameraPos: [-21.5, 19.5, 35.5],
-    cameraTarget: [-6.5, 1.8, 5.8],
   },
   {
     id: 'parking-rear',
@@ -429,8 +388,6 @@ export const PARKING_SPOTS: ParkingSpotInfo[] = [
     capacity: 2,
     detail: '後方斜坡頂端小平台，可通往本館後排客房。',
     bestFor: '本館後排 E1、C1、D1',
-    cameraPos: [25.0, 26.5, 21.5],
-    cameraTarget: [11.0, 6.8, -6.0],
   },
 ];
 
@@ -442,8 +399,6 @@ const BASE_PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '供應每日早餐；其餘時段室內與棚下皆可自炊聚餐。',
     highlights: ['中西式早餐', '可自炊聚餐', '蛋奶素請先告知'],
     zoneId: 'dining-cook',
-    cameraPos: [7.5, 22.0, 34.5],
-    cameraTarget: [16.0, 3.0, -0.4],
   },
   {
     id: 'deck',
@@ -452,8 +407,6 @@ const BASE_PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '園區中央 180° 觀景露台，適合看雲海、夕陽與星空。',
     highlights: ['180° 山谷視野', '夜間賞星'],
     zoneId: 'lower-cabins',
-    cameraPos: [-11.0, 21.5, 37.0],
-    cameraTarget: [1.2, 3.0, 4.8],
   },
   {
     id: 'cook-areas',
@@ -462,8 +415,6 @@ const BASE_PUBLIC_FACILITIES: FacilityInfo[] = [
     detail: '全區共 6 處（餐廳旁 2 處、獨棟與景觀木屋各附專屬區）。',
     highlights: ['共 6 處', '適合煮火鍋、泡茶'],
     zoneId: 'dining-cook',
-    cameraPos: [-9.5, 24.5, 38.5],
-    cameraTarget: [4.2, 3.0, 2.0],
   },
 ];
 
@@ -471,74 +422,3 @@ export const PUBLIC_FACILITIES: FacilityInfo[] = BASE_PUBLIC_FACILITIES.map((fac
   ...fac,
   ...OFFICIAL_FACILITY_MEDIA[fac.id],
 }));
-
-export const ZONE_TABS: Array<{ id: HighlightZoneId; label: string }> = [
-  { id: 'all', label: '全園區' },
-  { id: 'lodge-3F', label: '本館 3F' },
-  { id: 'lodge-2F', label: '本館 2F' },
-  { id: 'lodge-1F', label: '本館 1F' },
-  { id: 'upper-cabins', label: '上層木屋' },
-  { id: 'lower-cabins', label: '下層木屋' },
-  { id: 'dining-cook', label: '餐廳烹煮' },
-];
-
-export const ZONE_CAMERA_PRESETS: Record<
-  HighlightZoneId,
-  { pos: [number, number, number]; target: [number, number, number] }
-> = {
-  all: { pos: [-4.8, 16.4, 44.2], target: [2.2, 3.6, 0.8] },
-  'lodge-3F': { pos: [-4.5, 19.5, 36.5], target: [4.4, 7.2, 0.0] },
-  'lodge-2F': { pos: [-4.8, 18.0, 36.8], target: [4.4, 5.8, 0.0] },
-  'lodge-1F': { pos: [-4.8, 16.6, 37.2], target: [4.4, 4.4, 0.2] },
-  'upper-cabins': { pos: [-14.2, 16.8, 35.5], target: [-3.8, 3.6, 0.8] },
-  'lower-cabins': { pos: [-6.8, 15.8, 38.2], target: [1.0, 2.6, 5.2] },
-  'dining-cook': { pos: [9.5, 17.5, 37.0], target: [16.4, 3.2, -0.4] },
-};
-
-/**
- * Exact 3D world centers of all 15 rooms, blended cleanly with campus center
- * so focusing a room shows BOTH the exact orange-highlighted room AND where it sits in the campus.
- */
-const ROOM_WORLD_CENTERS: Record<string, [number, number, number]> = {
-  A: [2.58, 4.3, 0.64],
-  B: [7.42, 4.3, 0.64],
-  A1: [2.78, 4.3, -2.74],
-  B1: [7.22, 4.3, -2.74],
-  C: [2.58, 7.0, 0.64],
-  D: [7.42, 7.0, 0.64],
-  C1: [2.78, 7.0, -2.74],
-  D1: [7.22, 7.0, -2.74],
-  E: [2.58, 9.6, 0.64],
-  F: [7.42, 9.6, 0.64],
-  E1: [5.0, 9.6, -2.74],
-  獨棟別墅: [-7.8, 4.3, -1.1],
-  獨棟木屋: [-2.5, 4.2, -1.0],
-  景觀四人兩房木屋: [-2.05, 1.4, 7.15],
-  景觀四人木屋: [3.45, 1.4, 7.15],
-};
-
-export function getRoomFocusCamera(room: GuestRoom): {
-  pos: [number, number, number];
-  target: [number, number, number];
-} {
-  const center = ROOM_WORLD_CENTERS[room.code];
-  if (!center) {
-    return ZONE_CAMERA_PRESETS[room.zoneId];
-  }
-
-  // Blend 58% exact room center + 42% campus center so guests immediately see
-  // both the highlighted room AND its position relative to the whole campus!
-  const tx = center[0] * 0.58 + 2.2 * 0.42;
-  const ty = center[1] * 0.6 + 3.4 * 0.4;
-  const tz = center[2] * 0.58 + 1.2 * 0.42;
-
-  const isRearLodge = room.building === 'xinyue' && room.code.endsWith('1');
-  const offsetX = room.building !== 'xinyue' ? -10.5 : -8.5;
-  const offsetY = isRearLodge ? 18.0 : 15.2;
-  const offsetZ = 34.5;
-
-  return {
-    pos: [tx + offsetX, ty + offsetY, tz + offsetZ],
-    target: [tx, ty, tz],
-  };
-}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Camera,
   SlidersHorizontal,
   X,
@@ -7,6 +8,7 @@ import {
 import {
   GUEST_ROOMS,
   PARKING_SPOTS,
+  PROPERTY_INFO,
   PUBLIC_FACILITIES,
   type FacilityInfo,
   type GuestRoom,
@@ -141,23 +143,16 @@ export function GuestDirectory({
         key={room.id}
         className={`guide-room-card ${isSelected ? 'is-selected' : ''}`}
       >
-        <div
+        <button
+          type="button"
           className="guide-room-media"
-          role="button"
-          tabIndex={0}
-          aria-label={`查看 ${room.name} 官網實景照片與詳情`}
+          aria-label={`查看 ${room.name} 實景照片與詳情`}
           onClick={() => onPreviewRoom(room)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onPreviewRoom(room);
-            }
-          }}
         >
           {cover ? (
             <img
               src={cover}
-              alt={`${room.name} 官網實景封面`}
+              alt={`${room.name} 實景封面`}
               loading="lazy"
               referrerPolicy="no-referrer"
             />
@@ -171,7 +166,7 @@ export function GuestDirectory({
               {photoCount} 張
             </span>
           )}
-        </div>
+        </button>
 
         <header className="guide-room-card-head">
           <span className="guide-card-eyebrow">{eyebrow}</span>
@@ -365,14 +360,20 @@ export function GuestDirectory({
                   className={`guide-fac-card ${isSelected ? 'is-selected' : ''}`}
                 >
                   {cover && (
-                    <img
-                      src={cover}
-                      alt={fac.title}
-                      className="guide-fac-img"
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
+                    <button
+                      type="button"
+                      className="guide-fac-media"
+                      aria-label={`查看 ${fac.title} 實景照片`}
                       onClick={() => onPreviewFacility(fac)}
-                    />
+                    >
+                      <img
+                        src={cover}
+                        alt={fac.title}
+                        className="guide-fac-img"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    </button>
                   )}
                   <header className="guide-fac-head">
                     <span className="guide-card-eyebrow">{fac.badge}</span>
@@ -455,6 +456,25 @@ export function GuestDirectory({
           </div>
         </section>
       )}
+
+      {/* Subtle Hospitality Footer */}
+      <footer className="guide-dir-footer">
+        <div className="guide-dir-footer-brand">
+          <strong>{PROPERTY_INFO.brandName}</strong>
+          <span>
+            {PROPERTY_INFO.checkInTime} · {PROPERTY_INFO.checkOutTime} · {PROPERTY_INFO.breakfastNote}
+          </span>
+        </div>
+        <a
+          href={PROPERTY_INFO.officialWebsite}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="guide-dir-footer-link"
+        >
+          <span>官方網站</span>
+          <ArrowUpRight size={13} aria-hidden="true" />
+        </a>
+      </footer>
     </div>
   );
 }
